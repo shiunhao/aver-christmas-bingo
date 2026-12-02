@@ -1,44 +1,62 @@
 /**
- * Web Audio API 溫馨聖誕音樂盒與互動音效引擎
- * 無須外部 MP3 檔案，100% 離線可用且零載入延遲
+ * Web Audio API 溫馨聖誕音樂盒與互動音效引擎（v8 專業抗漂移＋雙遊戲等響度母帶版）
+ * - 採 Web Audio 精準 lookahead 排程器，動畫與紙花噴發絕不拖慢節奏
+ * - 內建防破音限幅器 (DynamicsCompressor) ＋ 獨立 BGM 總線 (bgmBus)，切離頁 25ms 絲滑歸零停音零尾音殘留
+ * - 與「聖誕祝福抽獎」100% 鎖定相同樂譜、相同節拍（精準 16 小節無縫循環）與完全一致的輸出響度！
  */
 
 class SoundEngine {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
+    this.limiter = null;
+    this.bgmBus = null;
+    this.bgmSources = [];
+
     this.musicEnabled = true;
     this.sfxEnabled = true;
     this.voiceEnabled = false;
     this.isPlayingMusic = false;
     this.musicTimer = null;
-    this.noteIndex = 0;
+    this.bgmBaseTime = 0;
+    this.bgmEventIdx = 0;
+    this.volume = 1.0;
 
-    // 經典聖誕音樂盒旋律 (Jingle Bells + We Wish You a Merry Christmas 溫馨慢板音樂盒編曲)
-    // 頻率對照 (Hz): C4=261.6, D4=293.7, E4=329.6, F4=349.2, G4=392.0, A4=440.0, B4=493.9,
-    // C5=523.3, D5=587.3, E5=659.3, F5=698.5, G5=784.0, A5=880.0
+    // 經典聖誕音樂盒旋律：Jingle Bells 16 小節完整雙樂段（C 大調，每小節嚴格 4 拍 × 0.32s = 1.28s，總長 20.48s 無縫循環！）
     this.melody = [
-      // Jingle Bells 主歌
-      { f: 659.3, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 523.3, d: 0.64 },
-      { f: 659.3, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 523.3, d: 0.64 },
-      { f: 659.3, b: 392.0, d: 0.32 }, { f: 784.0, b: 0, d: 0.32 }, { f: 523.3, b: 329.6, d: 0.48 }, { f: 587.3, b: 0, d: 0.16 },
-      { f: 659.3, b: 523.3, d: 0.96 }, { f: 0, b: 392.0, d: 0.32 },
+      // 第一段（Bar 1-4）
+      { f: 659.3, b: 261.6, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 392.0, d: 0.64 },
+      { f: 659.3, b: 261.6, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 392.0, d: 0.64 },
+      { f: 659.3, b: 261.6, d: 0.32 }, { f: 784.0, b: 0, d: 0.32 }, { f: 523.3, b: 329.6, d: 0.48 }, { f: 587.3, b: 0, d: 0.16 },
+      { f: 659.3, b: 261.6, d: 0.96 }, { f: 0, b: 392.0, d: 0.32 },
 
+      // 第一段（Bar 5-8：半終止收於 G7，每 2 拍精準換和弦零撞音）
       { f: 698.5, b: 349.2, d: 0.32 }, { f: 698.5, b: 0, d: 0.32 }, { f: 698.5, b: 440.0, d: 0.48 }, { f: 698.5, b: 0, d: 0.16 },
-      { f: 698.5, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 523.3, d: 0.32 }, { f: 659.3, b: 0, d: 0.16 }, { f: 659.3, b: 0, d: 0.16 },
-      { f: 659.3, b: 293.7, d: 0.32 }, { f: 587.3, b: 0, d: 0.32 }, { f: 587.3, b: 440.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 },
+      { f: 698.5, b: 349.2, d: 0.32 }, { f: 659.3, b: 261.6, d: 0.32 }, { f: 659.3, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.16 }, { f: 659.3, b: 0, d: 0.16 },
+      { f: 659.3, b: 293.7, d: 0.32 }, { f: 587.3, b: 0, d: 0.32 }, { f: 587.3, b: 349.2, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 },
       { f: 587.3, b: 392.0, d: 0.64 }, { f: 784.0, b: 493.9, d: 0.64 },
 
-      // Jingle Bells 第二段結尾
-      { f: 659.3, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 523.3, d: 0.64 },
-      { f: 659.3, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 523.3, d: 0.64 },
-      { f: 659.3, b: 392.0, d: 0.32 }, { f: 784.0, b: 0, d: 0.32 }, { f: 523.3, b: 329.6, d: 0.48 }, { f: 587.3, b: 0, d: 0.16 },
-      { f: 659.3, b: 523.3, d: 0.96 }, { f: 0, b: 392.0, d: 0.32 },
+      // 第二段（Bar 9-12）
+      { f: 659.3, b: 261.6, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 392.0, d: 0.64 },
+      { f: 659.3, b: 261.6, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 392.0, d: 0.64 },
+      { f: 659.3, b: 261.6, d: 0.32 }, { f: 784.0, b: 0, d: 0.32 }, { f: 523.3, b: 329.6, d: 0.48 }, { f: 587.3, b: 0, d: 0.16 },
+      { f: 659.3, b: 261.6, d: 0.96 }, { f: 0, b: 392.0, d: 0.32 },
 
+      // 第二段（Bar 13-16：完美 4 拍收尾 0.96+0.32=1.28s，無縫循環回 Bar 1！）
       { f: 698.5, b: 349.2, d: 0.32 }, { f: 698.5, b: 0, d: 0.32 }, { f: 698.5, b: 440.0, d: 0.48 }, { f: 698.5, b: 0, d: 0.16 },
-      { f: 698.5, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 }, { f: 659.3, b: 523.3, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 },
+      { f: 698.5, b: 349.2, d: 0.32 }, { f: 659.3, b: 261.6, d: 0.32 }, { f: 659.3, b: 392.0, d: 0.32 }, { f: 659.3, b: 0, d: 0.32 },
       { f: 784.0, b: 392.0, d: 0.32 }, { f: 784.0, b: 0, d: 0.32 }, { f: 698.5, b: 493.9, d: 0.32 }, { f: 587.3, b: 0, d: 0.32 },
-      { f: 523.3, b: 261.6, d: 0.96 }, { f: 0, b: 392.0, d: 0.48 }
+      { f: 523.3, b: 261.6, d: 0.96 }, { f: 0, b: 392.0, d: 0.32 }
     ];
+
+    // 預先建立絕對時間事件表
+    this.bgmEvents = [];
+    let acc = 0;
+    for (const item of this.melody) {
+      this.bgmEvents.push({ t: acc, f: item.f, b: item.b, d: item.d });
+      acc += item.d;
+    }
+    this.bgmLoopLen = acc; // 精準 20.48 秒
   }
 
   ensureContext() {
@@ -46,82 +64,147 @@ class SoundEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.volume;
+        // 與祝福卡抽獎完全一致的輸出限幅器，確保兩款遊戲響度與聽感 100% 一致
+        this.limiter = this.ctx.createDynamicsCompressor();
+        try {
+          this.limiter.threshold.value = -2;
+          this.limiter.knee.value = 0;
+          this.limiter.ratio.value = 20;
+          this.limiter.attack.value = 0.003;
+          this.limiter.release.value = 0.12;
+        } catch {
+          // 忽略瀏覽器差異
+        }
+        this.masterGain.connect(this.limiter);
+        this.limiter.connect(this.ctx.destination);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    return this.ctx;
   }
 
-  // 播放單顆音樂盒泛音音符
-  playMusicBoxNote(freq, bassFreq, duration) {
-    if (!this.ctx || !this.musicEnabled) return;
-    const now = this.ctx.currentTime;
+  setVolume(v) {
+    const safe = Math.max(0, Math.min(1, Number(v)));
+    if (Number.isNaN(safe)) return;
+    this.volume = safe;
+    if (this.masterGain && this.ctx) {
+      try {
+        this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.masterGain.gain.setTargetAtTime(safe, this.ctx.currentTime, 0.015);
+      } catch {
+        this.masterGain.gain.value = safe;
+      }
+    }
+  }
+
+  // 在精準音訊時間軸 at 排程單顆音樂盒泛音音符（與祝福卡抽獎 100% 相同增益：0.145 / 0.032 / 0.072）
+  scheduleMusicBoxNote(bus, at, freq, bassFreq, duration) {
+    if (!this.ctx || !bus || !this.musicEnabled) return;
+    const t = Math.max(at, this.ctx.currentTime + 0.002);
+
+    const trackOsc = (osc) => {
+      this.bgmSources.push(osc);
+      osc.onended = () => {
+        const idx = this.bgmSources.indexOf(osc);
+        if (idx >= 0) this.bgmSources.splice(idx, 1);
+        osc.onended = null;
+      };
+    };
 
     if (freq > 0) {
+      const mainDur = Math.max(duration * 1.65, 0.5);
       const osc = this.ctx.createOscillator();
       const harmonic = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       const hGain = this.ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(freq, t);
 
       harmonic.type = 'triangle';
-      harmonic.frequency.setValueAtTime(freq * 2, now);
+      harmonic.frequency.setValueAtTime(freq * 2, t);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.055, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(duration * 1.6, 0.45));
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.145, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + mainDur);
 
-      hGain.gain.setValueAtTime(0.001, now);
-      hGain.gain.linearRampToValueAtTime(0.012, now + 0.01);
-      hGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.22);
+      hGain.gain.setValueAtTime(0.0001, t);
+      hGain.gain.exponentialRampToValueAtTime(0.032, t + 0.01);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
 
       osc.connect(gain);
       harmonic.connect(hGain);
-      gain.connect(this.ctx.destination);
-      hGain.connect(this.ctx.destination);
+      gain.connect(bus);
+      hGain.connect(bus);
 
-      osc.start(now);
-      harmonic.start(now);
-      osc.stop(now + Math.max(duration * 1.65, 0.5));
-      harmonic.stop(now + 0.25);
+      osc.start(t);
+      harmonic.start(t);
+      osc.stop(t + mainDur + 0.02);
+      harmonic.stop(t + 0.26);
+      trackOsc(osc);
+      trackOsc(harmonic);
     }
 
     if (bassFreq > 0) {
       const bOsc = this.ctx.createOscillator();
       const bGain = this.ctx.createGain();
       bOsc.type = 'sine';
-      bOsc.frequency.setValueAtTime(bassFreq, now);
+      bOsc.frequency.setValueAtTime(bassFreq, t);
 
-      bGain.gain.setValueAtTime(0.001, now);
-      bGain.gain.linearRampToValueAtTime(0.028, now + 0.02);
-      bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+      bGain.gain.setValueAtTime(0.0001, t);
+      bGain.gain.exponentialRampToValueAtTime(0.072, t + 0.02);
+      bGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
 
       bOsc.connect(bGain);
-      bGain.connect(this.ctx.destination);
-      bOsc.start(now);
-      bOsc.stop(now + 0.6);
+      bGain.connect(bus);
+      bOsc.start(t);
+      bOsc.stop(t + 0.62);
+      trackOsc(bOsc);
     }
   }
 
   startMusic() {
     this.ensureContext();
-    if (this.isPlayingMusic || !this.musicEnabled) return;
-    this.isPlayingMusic = true;
+    if (!this.ctx || !this.musicEnabled) return;
+    if (this.isPlayingMusic) return;
 
-    const scheduleNext = () => {
-      if (!this.isPlayingMusic || !this.musicEnabled) return;
-      const item = this.melody[this.noteIndex % this.melody.length];
-      this.noteIndex = (this.noteIndex + 1) % this.melody.length;
-      if (this.ctx && this.ctx.state === 'running') {
-        this.playMusicBoxNote(item.f, item.b, item.d);
+    this.isPlayingMusic = true;
+    const bus = this.ctx.createGain();
+    bus.gain.setValueAtTime(0.001, this.ctx.currentTime);
+    bus.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.06);
+    bus.connect(this.masterGain);
+    this.bgmBus = bus;
+
+    this.bgmBaseTime = this.ctx.currentTime + 0.06;
+    this.bgmEventIdx = 0;
+
+    const pump = () => {
+      if (!this.isPlayingMusic || !this.musicEnabled || !this.ctx || this.bgmBus !== bus) return;
+      if (this.ctx.state === 'running') {
+        // 若先前因 suspended 導致 baseTime 落後太久，自動對齊現在時間避免一次爆發多音重疊！
+        if (this.bgmBaseTime + this.bgmEvents[this.bgmEventIdx].t < this.ctx.currentTime - 0.15) {
+          this.bgmBaseTime = this.ctx.currentTime + 0.04 - this.bgmEvents[this.bgmEventIdx].t;
+        }
+        const horizon = this.ctx.currentTime + 0.38;
+        let guard = 0;
+        while (this.bgmBaseTime + this.bgmEvents[this.bgmEventIdx].t < horizon && guard++ < 64) {
+          const ev = this.bgmEvents[this.bgmEventIdx];
+          this.scheduleMusicBoxNote(bus, this.bgmBaseTime + ev.t, ev.f, ev.b, ev.d);
+          this.bgmEventIdx += 1;
+          if (this.bgmEventIdx >= this.bgmEvents.length) {
+            this.bgmEventIdx = 0;
+            this.bgmBaseTime += this.bgmLoopLen;
+          }
+        }
       }
-      this.musicTimer = setTimeout(scheduleNext, item.d * 1000);
+      this.musicTimer = setTimeout(pump, 90);
     };
 
-    scheduleNext();
+    pump();
   }
 
   stopMusic() {
@@ -129,6 +212,38 @@ class SoundEngine {
     if (this.musicTimer) {
       clearTimeout(this.musicTimer);
       this.musicTimer = null;
+    }
+    const bus = this.bgmBus;
+    this.bgmBus = null;
+    const sources = this.bgmSources.slice();
+    this.bgmSources = [];
+
+    if (bus && this.ctx) {
+      const t = this.ctx.currentTime;
+      try {
+        bus.gain.cancelScheduledValues(t);
+        bus.gain.setValueAtTime(Math.max(0.001, bus.gain.value || 1), t);
+        bus.gain.linearRampToValueAtTime(0.0001, t + 0.025);
+      } catch {
+        // 忽略淡出例外
+      }
+      setTimeout(() => {
+        sources.forEach((s) => {
+          try { s.stop(); } catch {}
+        });
+        try { bus.disconnect(); } catch {}
+      }, 35);
+    } else {
+      sources.forEach((s) => {
+        try { s.stop(); } catch {}
+      });
+    }
+  }
+
+  suspendForLeave() {
+    this.stopMusic();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
     }
   }
 
@@ -149,11 +264,11 @@ class SoundEngine {
     this.voiceEnabled = enabled;
   }
 
-  // 滾輪跳號音效 (木質清脆跳動聲)
+  // 滾輪跳號音效 (木質清脆跳動聲，響度與祝福卡抽獎 flip 對齊)
   playTick(progress = 0) {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -164,22 +279,23 @@ class SoundEngine {
     osc.frequency.setValueAtTime(baseFreq, now);
     osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.045);
 
-    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.06);
   }
 
-  // 號碼開出定格時的歡樂叮咚音效
+  // 號碼開出定格時的歡樂叮咚音效（與祝福卡 reveal 對齊）
   playDrawReveal() {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, idx) => {
       const now = this.ctx.currentTime + idx * 0.075;
       const osc = this.ctx.createOscillator();
@@ -189,21 +305,21 @@ class SoundEngine {
       osc.frequency.setValueAtTime(freq, now);
 
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, now + (idx === notes.length - 1 ? 0.65 : 0.25));
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(now);
       osc.stop(now + 0.7);
     });
   }
 
-  // 按鈕點擊木牌音效
+  // 按鈕點擊木牌音效（與祝福卡 click 對齊）
   playClick() {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -212,11 +328,12 @@ class SoundEngine {
     osc.frequency.setValueAtTime(480, now);
     osc.frequency.exponentialRampToValueAtTime(240, now + 0.04);
 
-    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.05);
   }
@@ -225,7 +342,7 @@ class SoundEngine {
   playTreeChime() {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
     const chimes = [1046.5, 1174.7, 1318.5, 1568.0, 2093.0];
     chimes.forEach((f, i) => {
@@ -234,10 +351,11 @@ class SoundEngine {
       const gain = this.ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(f, now);
-      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.12, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(now);
       osc.stop(now + 0.38);
     });
@@ -247,7 +365,7 @@ class SoundEngine {
   playBingoFanfare() {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
     const fanfare = [
       { f: 523.25, t: 0, d: 0.14 },
@@ -266,42 +384,41 @@ class SoundEngine {
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(n.f, now);
-      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.001, now + n.d);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(now);
       osc.stop(now + n.d + 0.05);
     });
   }
 
-  // 玩家端：點選賓果格標記音效（清脆雙音叮咚）
   playTileMark() {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
-    const notes = [587.33, 880.0]; // D5 -> A5
+    const notes = [587.33, 880.0];
     notes.forEach((f, idx) => {
       const now = this.ctx.currentTime + idx * 0.055;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(f, now);
-      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(now);
       osc.stop(now + 0.18);
     });
   }
 
-  // 玩家端：取消賓果格標記音效（柔和退回音）
   playTileUnmark() {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -309,21 +426,19 @@ class SoundEngine {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(440, now);
     osc.frequency.exponentialRampToValueAtTime(293.66, now + 0.08);
-    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.1);
   }
 
-  // 玩家端：達成新連線時的璀璨星芒慶祝音效
   playLineComplete(lineCount = 1) {
     if (!this.sfxEnabled) return;
     this.ensureContext();
-    if (!this.ctx) return;
+    if (!this.ctx || !this.masterGain) return;
 
-    // 隨著連線數增加，結尾音高更華麗
     const chord =
       lineCount >= 3
         ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
@@ -343,12 +458,12 @@ class SoundEngine {
 
       const dur = idx === chord.length - 1 ? 0.65 : 0.28;
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
 
       osc.connect(gain);
       sub.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
 
       osc.start(now);
       sub.start(now);
@@ -357,7 +472,6 @@ class SoundEngine {
     });
   }
 
-  // 中文語音報號 (選配)
   speakNumber(num, phrase) {
     if (!this.voiceEnabled || !('speechSynthesis' in window)) return;
     try {

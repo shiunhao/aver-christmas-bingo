@@ -1,5 +1,5 @@
 /**
- * 批次產生 100 張（測試版上限，可隨時調整 TOTAL_CARDS 擴充至 600+ 張）完整排列互不相同的標準 5x5 聖誕賓果卡
+ * 批次產生 300 張（支援 300 人滿場活動，可隨時調整 TOTAL_CARDS 擴充）完整排列互不相同的標準 5x5 聖誕賓果卡
  * 規則：
  * - B 欄 (col 0): 1 ~ 15 (抽 5 個不重複)
  * - I 欄 (col 1): 16 ~ 30 (抽 5 個不重複)
@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-const TOTAL_CARDS = 100;
+const TOTAL_CARDS = 300;
 const OUT_DIR = path.resolve('public/data');
 const OUT_FILE = path.join(OUT_DIR, 'cards_pool.json');
 

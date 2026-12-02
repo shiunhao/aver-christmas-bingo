@@ -64,7 +64,73 @@ export function getOrCreateDeviceId() {
 }
 
 /**
- * 載入靜態 100 張預製卡池 (public/data/cards_pool.json)
+ * 判斷是否為 Firestore 高併發搶卡競爭錯誤（應換下一個空槽位重試，絕不可誤降級成重複卡！）
+ */
+function isTransactionContentionError(err) {
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    err?.message === 'SLOT_ALREADY_CLAIMED' ||
+    code.includes('aborted') ||
+    code.includes('failed-precondition') ||
+    code.includes('resource-exhausted') ||
+    msg.includes('aborted') ||
+    msg.includes('contention') ||
+    msg.includes('transaction')
+  );
+}
+
+/**
+ * 嘗試以 Firestore 原子交易搶下指定槽位卡片（成功回傳卡片物件；若已被他人搶走拋出 SLOT_ALREADY_CLAIMED）
+ */
+async function tryClaimSlotTransaction(db, candidate, deviceId, { doc, runTransaction, serverTimestamp }) {
+  const slotRef = doc(db, 'cards', candidate.cardNo);
+  return runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(slotRef);
+
+    // 若雲端尚未初始化該槽位，直接以預製卡結構寫入並領取（同時初始化進度欄位，省下後續多餘寫入）
+    if (!snap.exists()) {
+      const newDoc = {
+        cardId: candidate.cardId,
+        cardNo: candidate.cardNo,
+        grid: candidate.grid,
+        signature: candidate.signature,
+        claimed: true,
+        claimedBy: deviceId,
+        claimedAt: serverTimestamp(),
+        reportedLines: 0,
+        reportedMarkedCount: 1,
+        reportedMarked: null,
+        reportedAt: serverTimestamp()
+      };
+      transaction.set(slotRef, newDoc);
+      return candidate;
+    }
+
+    const data = snap.data();
+    if (data.claimed) {
+      throw new Error('SLOT_ALREADY_CLAIMED');
+    }
+
+    transaction.update(slotRef, {
+      claimed: true,
+      claimedBy: deviceId,
+      claimedAt: serverTimestamp(),
+      reportedLines: 0,
+      reportedMarkedCount: 1
+    });
+
+    return {
+      cardId: data.cardId || candidate.cardId,
+      cardNo: data.cardNo || candidate.cardNo,
+      grid: data.grid || candidate.grid,
+      signature: data.signature || candidate.signature
+    };
+  });
+}
+
+/**
+ * 載入靜態 300 張預製卡池 (public/data/cards_pool.json)
  */
 export async function loadCardsPool() {
   if (cachedPool) return cachedPool;
@@ -247,10 +313,20 @@ export async function getOrClaimPlayerCard() {
     try {
       const db = await getDb();
       if (db) {
-        const { doc, getDoc, runTransaction, serverTimestamp } = await import(
-          'firebase/firestore'
-        );
+        const {
+          doc,
+          getDoc,
+          runTransaction,
+          serverTimestamp,
+          collection,
+          query,
+          where,
+          limit,
+          getDocs
+        } = await import('firebase/firestore');
         const deviceId = getOrCreateDeviceId();
+        const txHelpers = { doc, runTransaction, serverTimestamp };
+        const cardsByNo = new Map(cards.map((c) => [c.cardNo, c]));
 
         // 若手機先前在 localStorage 有舊卡（含早期未連雲端的 local_pool 卡），確保它已在雲端綁定自己
         if (localCandidate) {
@@ -275,7 +351,9 @@ export async function getOrClaimPlayerCard() {
                         signature: localCandidate.signature,
                         claimed: true,
                         claimedBy: deviceId,
-                        claimedAt: serverTimestamp()
+                        claimedAt: serverTimestamp(),
+                        reportedLines: 0,
+                        reportedMarkedCount: 1
                       },
                       { merge: true }
                     );
@@ -296,66 +374,111 @@ export async function getOrClaimPlayerCard() {
           }
         }
 
-        // 將 0001 ~ 0100 槽位隨機洗牌，避免所有人同時撞同一個 doc
+        // ====================================================================
+        // 兩段式 300 人高併發防撞發卡引擎：
+        // 階段 1：先隨機挑選 3 個槽位快速原子搶卡（前 ~80% 玩家 0 查詢、單次命中！）
+        // 階段 2：若遇到已滿或併發衝突，立刻查詢尚未被領走的空位 (claimed == false, limit 30)
+        //         再隨機挑選進行原子交易，徹底杜絕最後幾位玩家盲撞 300 次或誤降級撞卡！
+        // ====================================================================
+        const triedSlotNos = new Set();
         const shuffledCards = shuffleArray(cards);
+        let networkFatal = false;
 
-        for (const candidate of shuffledCards) {
-          const slotRef = doc(db, 'cards', candidate.cardNo);
+        // 階段 1：快速隨機探測最多 3 次
+        const FAST_PROBE_LIMIT = Math.min(3, shuffledCards.length);
+        for (let i = 0; i < FAST_PROBE_LIMIT; i++) {
+          const candidate = shuffledCards[i];
+          triedSlotNos.add(candidate.cardNo);
           try {
-            const claimedCard = await runTransaction(db, async (transaction) => {
-              const snap = await transaction.get(slotRef);
-
-              // 若雲端尚未初始化該槽位，直接以預製卡結構寫入並領取
-              if (!snap.exists()) {
-                const newDoc = {
-                  cardId: candidate.cardId,
-                  cardNo: candidate.cardNo,
-                  grid: candidate.grid,
-                  signature: candidate.signature,
-                  claimed: true,
-                  claimedBy: deviceId,
-                  claimedAt: serverTimestamp()
-                };
-                transaction.set(slotRef, newDoc);
-                return candidate;
-              }
-
-              const data = snap.data();
-              if (data.claimed) {
-                // 已被他人搶走，拋出特定標記以換下一個槽位
-                throw new Error('SLOT_ALREADY_CLAIMED');
-              }
-
-              transaction.update(slotRef, {
-                claimed: true,
-                claimedBy: deviceId,
-                claimedAt: serverTimestamp()
-              });
-
-              return {
-                cardId: data.cardId || candidate.cardId,
-                cardNo: data.cardNo || candidate.cardNo,
-                grid: data.grid || candidate.grid,
-                signature: data.signature || candidate.signature
-              };
-            });
-
+            const claimedCard = await tryClaimSlotTransaction(db, candidate, deviceId, txHelpers);
             if (claimedCard) {
               return saveCardToLocal(claimedCard, 'firebase_transaction');
             }
           } catch (txErr) {
-            if (txErr.message === 'SLOT_ALREADY_CLAIMED') {
-              // 繼續嘗試下一個隨機槽位
+            if (isTransactionContentionError(txErr)) {
               continue;
             }
-            // 若為網路或權限錯誤則跳出迴圈改用本地卡池備援
-            console.warn('Firestore Transaction 異常，切換至本地預製卡池備援：', txErr);
+            console.warn('Firestore 快速搶卡網路異常，切換至本地卡池備援：', txErr);
+            networkFatal = true;
             break;
           }
         }
 
-        // 若 100 張全數被領滿，回傳專用錯誤
-        throw new Error('ALL_CARDS_CLAIMED');
+        // 階段 2：精準查詢剩餘未領取空位（最多重試 8 輪查詢，300 人同秒滿場也能秒速全數分配零撞卡！）
+        if (!networkFatal) {
+          const cardsCol = collection(db, 'cards');
+          const MAX_QUERY_ROUNDS = 8;
+
+          for (let round = 0; round < MAX_QUERY_ROUNDS; round++) {
+            let freeCandidates = [];
+            try {
+              const freeQuery = query(cardsCol, where('claimed', '==', false), limit(30));
+              const freeSnap = await getDocs(freeQuery);
+              freeSnap.forEach((d) => {
+                const slotNo = d.data()?.cardNo || d.id;
+                const matched = cardsByNo.get(slotNo);
+                if (matched) {
+                  freeCandidates.push(matched);
+                }
+              });
+            } catch (qErr) {
+              console.warn('查詢空位異常，改以全池掃描重試：', qErr);
+              networkFatal = true;
+              break;
+            }
+
+            if (freeCandidates.length === 0) {
+              // 確認一下雲端是否尚未初始化（若尚未初始化，任何未試過的本地槽位都可直接建檔領取）
+              const anySnap = await getDocs(query(cardsCol, limit(1)));
+              if (anySnap.empty) {
+                const untried = shuffledCards.find((c) => !triedSlotNos.has(c.cardNo));
+                if (untried) {
+                  freeCandidates = [untried];
+                }
+              }
+            }
+
+            if (freeCandidates.length === 0) {
+              // 300 張卡片確已 100% 全數被領滿！
+              throw new Error('ALL_CARDS_CLAIMED');
+            }
+
+            // 隨機洗牌這批空位，分散同毫秒搶最後幾張卡的併發衝突
+            const randomizedFree = shuffleArray(freeCandidates);
+            const triesThisRound = Math.min(6, randomizedFree.length);
+
+            for (let t = 0; t < triesThisRound; t++) {
+              const candidate = randomizedFree[t];
+              try {
+                const claimedCard = await tryClaimSlotTransaction(
+                  db,
+                  candidate,
+                  deviceId,
+                  txHelpers
+                );
+                if (claimedCard) {
+                  return saveCardToLocal(claimedCard, 'firebase_transaction');
+                }
+              } catch (txErr) {
+                if (isTransactionContentionError(txErr)) {
+                  continue;
+                }
+                console.warn('Firestore 空位搶卡網路異常，切換至本地卡池備援：', txErr);
+                networkFatal = true;
+                break;
+              }
+            }
+
+            if (networkFatal) break;
+
+            // 輕微隨機退避 (60~220ms) 再查最新空位，徹底消滅熱點鎖競爭
+            await new Promise((r) => setTimeout(r, 60 + Math.floor(Math.random() * 160)));
+          }
+
+          if (!networkFatal) {
+            throw new Error('ALL_CARDS_CLAIMED');
+          }
+        }
       }
     } catch (err) {
       if (err.message === 'ALL_CARDS_CLAIMED') {
@@ -385,7 +508,8 @@ export async function debugSwitchRandomCard() {
 }
 
 /**
- * 管理員工具：將 100 張預製賓果卡批次匯入/重置至 Firebase Firestore
+ * 管理員工具：將所有預製賓果卡（目前 300 張）自動分批匯入/重置至 Firebase Firestore
+ * （每批最多 400 筆，安全低於 Firestore 單批 500 筆上限）
  */
 export async function seedCardsPoolToFirestore() {
   if (!isFirebaseConfigured()) {
@@ -396,24 +520,28 @@ export async function seedCardsPoolToFirestore() {
   const poolData = await loadCardsPool();
   const cards = poolData.cards || [];
 
-  const batch = writeBatch(db);
-  for (const card of cards) {
-    const ref = doc(db, 'cards', card.cardNo);
-    batch.set(ref, {
-      cardId: card.cardId,
-      cardNo: card.cardNo,
-      grid: card.grid,
-      signature: card.signature,
-      claimed: false,
-      claimedBy: null,
-      claimedAt: null,
-      reportedLines: 0,
-      reportedMarkedCount: 1,
-      reportedMarked: null,
-      reportedAt: null
-    });
+  const BATCH_LIMIT = 400;
+  for (let i = 0; i < cards.length; i += BATCH_LIMIT) {
+    const chunk = cards.slice(i, i + BATCH_LIMIT);
+    const batch = writeBatch(db);
+    for (const card of chunk) {
+      const ref = doc(db, 'cards', card.cardNo);
+      batch.set(ref, {
+        cardId: card.cardId,
+        cardNo: card.cardNo,
+        grid: card.grid,
+        signature: card.signature,
+        claimed: false,
+        claimedBy: null,
+        claimedAt: null,
+        reportedLines: 0,
+        reportedMarkedCount: 1,
+        reportedMarked: null,
+        reportedAt: null
+      });
+    }
+    await batch.commit();
   }
-  await batch.commit();
   return cards.length;
 }
 

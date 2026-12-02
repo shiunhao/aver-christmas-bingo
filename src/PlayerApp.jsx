@@ -59,8 +59,22 @@ export default function PlayerApp() {
   const prevLineIdsRef = useRef(new Set());
   const celebrationTimerRef = useRef(null);
   const resetToastTimerRef = useRef(null);
+  const cloudSyncTimerRef = useRef(null);
   const isInitialLoadRef = useRef(true);
   const handlingRoundRef = useRef('');
+
+  // 防抖合併同步玩家進度至雲端（連續點格只寫入 1 次，大幅節省 300 人同場時的 Firebase 寫入額度）
+  const scheduleCloudProgressSync = useCallback((cardNo, lineCount, markedArr, immediate = false) => {
+    if (cloudSyncTimerRef.current) {
+      clearTimeout(cloudSyncTimerRef.current);
+      cloudSyncTimerRef.current = null;
+    }
+    const delayMs = immediate ? 300 : 1500;
+    cloudSyncTimerRef.current = setTimeout(() => {
+      syncPlayerProgressToCloud(cardNo, lineCount, markedArr);
+      cloudSyncTimerRef.current = null;
+    }, delayMs);
+  }, []);
 
   // 初始化自動領卡或還原已綁定卡片，並於載入完成後開始監聽主持人的「重新開始」訊號
   useEffect(() => {
@@ -80,9 +94,10 @@ export default function PlayerApp() {
         setMarked(savedMarks);
         setLoading(false);
 
-        // 將玩家還原或剛取得的卡片進度立即同步至雲端，讓大螢幕可即時反映戰況
-        if (claimed.claimMode !== 'url_preview') {
-          syncPlayerProgressToCloud(claimed.cardNo, initialEval.lineCount, savedMarks);
+        // 僅在玩家已有實際標記進度（大於中央 FREE 1 格）時才補同步至雲端，全新領卡不重複寫入（省下 300 次寫入！）
+        const markedCount = savedMarks.filter(Boolean).length;
+        if (claimed.claimMode !== 'url_preview' && markedCount > 1) {
+          scheduleCloudProgressSync(claimed.cardNo, initialEval.lineCount, savedMarks, false);
         }
 
         setTimeout(() => {
@@ -105,8 +120,8 @@ export default function PlayerApp() {
           setMarked(freshMarks);
           setLoading(true);
 
-          // 輕微錯開數十手機同時搶卡的毫秒峰值
-          const jitterMs = 80 + Math.floor(Math.random() * 480);
+          // 300 人大場平順錯峰：隨機分散於 0.1 ~ 3.5 秒間領取新卡，避免瞬間全體擠爆
+          const jitterMs = 100 + Math.floor(Math.random() * 3400);
           await new Promise((r) => setTimeout(r, jitterMs));
           if (!mounted) return;
 
@@ -116,9 +131,6 @@ export default function PlayerApp() {
             setCard(newClaimed);
             setMarked(freshMarks);
             setLoading(false);
-            if (newClaimed.claimMode !== 'url_preview') {
-              syncPlayerProgressToCloud(newClaimed.cardNo, 0, freshMarks);
-            }
             soundEngine.playTreeChime();
             setRoundResetToast(true);
             if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
@@ -129,7 +141,7 @@ export default function PlayerApp() {
             if (!mounted) return;
             setErrorMsg(
               err.message === 'ALL_CARDS_CLAIMED'
-                ? '目前 100 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
+                ? '目前 300 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
                 : '重新領取賓果卡時發生異常，請重新整理頁面。'
             );
             setLoading(false);
@@ -138,7 +150,7 @@ export default function PlayerApp() {
       } catch (err) {
         if (!mounted) return;
         if (err.message === 'ALL_CARDS_CLAIMED') {
-          setErrorMsg('目前 100 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
+          setErrorMsg('目前 300 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
         } else {
           setErrorMsg('載入賓果卡時發生異常，請重新整理頁面再試一次。');
         }
@@ -151,8 +163,9 @@ export default function PlayerApp() {
       unsubscribeRound();
       if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
       if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
+      if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
     };
-  }, []);
+  }, [scheduleCloudProgressSync]);
 
   // 計算當前連線狀態
   const { lineCount, completedLines, winningCellIndices } = evaluateBingoLines(marked);
@@ -233,18 +246,19 @@ export default function PlayerApp() {
 
     // 評估更新後的連線數
     const nextEval = evaluateBingoLines(nextMarked);
-
-    if (card) {
-      saveMarksToLocal(card.cardNo, nextMarked);
-      if (card.claimMode !== 'url_preview') {
-        syncPlayerProgressToCloud(card.cardNo, nextEval.lineCount, nextMarked);
-      }
-    }
     const currentLineIds = new Set(nextEval.completedLines.map((l) => l.id));
     const newlyCompleted = nextEval.completedLines.filter(
       (l) => !prevLineIdsRef.current.has(l.id)
     );
     prevLineIdsRef.current = currentLineIds;
+
+    if (card) {
+      saveMarksToLocal(card.cardNo, nextMarked);
+      if (card.claimMode !== 'url_preview') {
+        // 達成新連線時加速至 300ms 回報讓大螢幕即時亮起；一般標記合併 1.5s 防抖大幅節省寫入量
+        scheduleCloudProgressSync(card.cardNo, nextEval.lineCount, nextMarked, newlyCompleted.length > 0);
+      }
+    }
 
     if (newlyCompleted.length > 0 && !isInitialLoadRef.current) {
       // 達成新連線！播放連線完成特效與慶祝音效

@@ -94,8 +94,50 @@ export default function App() {
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
 
-  // 首次使用者互動時自動喚醒 Web Audio 背景音樂
+  // 追蹤是否受導播系統嵌入控管，非賓果頁時絕不允許任何背景殘響或誤觸發聲
+  const isEmbeddedInDirector = typeof window !== 'undefined' && window.self !== window.top;
+  const directorActiveRef = useRef(!isEmbeddedInDirector);
+
+  // 監聽來自雙螢幕導播系統 (DirectorApp) 之音控指令：切進賓果頁自動開啟音樂，切離開立刻靜止背景音樂（進度 100% 保留）
+  useEffect(() => {
+    const onDirectorMsg = (e) => {
+      const data = e.data;
+      if (!data || data.type !== 'DIRECTOR_BINGO_CMD') return;
+      if (typeof data.volume === 'number') {
+        soundEngine.setVolume(data.volume);
+      }
+      if (data.cmd === 'enter') {
+        directorActiveRef.current = true;
+        setMusicOn(true);
+        setSfxOn(true);
+        soundEngine.ensureContext();
+        soundEngine.setSfxEnabled(true);
+        soundEngine.setMusicEnabled(true);
+      } else if (data.cmd === 'leave') {
+        directorActiveRef.current = false;
+        soundEngine.suspendForLeave();
+      } else if (data.cmd === 'set-muted') {
+        const enabled = !data.muted && directorActiveRef.current;
+        setMusicOn(enabled);
+        if (enabled) {
+          soundEngine.ensureContext();
+          soundEngine.setMusicEnabled(true);
+        } else {
+          soundEngine.stopMusic();
+        }
+      } else if (data.cmd === 'set-volume') {
+        if (typeof data.volume === 'number') {
+          soundEngine.setVolume(data.volume);
+        }
+      }
+    };
+    window.addEventListener('message', onDirectorMsg);
+    return () => window.removeEventListener('message', onDirectorMsg);
+  }, []);
+
+  // 首次使用者互動時自動喚醒 Web Audio 背景音樂（嵌入導播且非本頁時鎖定不發聲）
   const unlockAudio = useCallback(() => {
+    if (!directorActiveRef.current) return;
     soundEngine.ensureContext();
     if (musicOn && !soundEngine.isPlayingMusic) {
       soundEngine.startMusic();

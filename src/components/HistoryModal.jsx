@@ -52,10 +52,12 @@ export default function HistoryModal({
       setVerifyError('');
       return;
     }
+    const maxCardNo = cardsPool.length > 0 ? cardsPool.length : 300;
+    const maxPadded = String(maxCardNo).padStart(4, '0');
     const numVal = parseInt(trimmed.replace(/^card_/i, ''), 10);
-    if (Number.isNaN(numVal) || numVal < 1 || numVal > 100) {
+    if (Number.isNaN(numVal) || numVal < 1 || numVal > maxCardNo) {
       setVerifiedResult(null);
-      setVerifyError('請輸入 0001 ~ 0100 之間的卡片編號');
+      setVerifyError(`請輸入 0001 ~ ${maxPadded} 之間的卡片編號`);
       return;
     }
     const padded = String(numVal).padStart(4, '0');

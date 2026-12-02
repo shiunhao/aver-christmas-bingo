@@ -9,12 +9,16 @@ export default defineConfig(({ command }) => ({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        player: resolve(__dirname, 'player.html')
+        player: resolve(__dirname, 'player.html'),
+        blessing: resolve(__dirname, 'blessing.html'),
+        opening: resolve(__dirname, 'opening.html'),
+        director: resolve(__dirname, 'director.html')
       }
     }
   },
   server: {
     host: true,
-    port: 5173
+    port: 5173,
+    allowedHosts: true
   }
 }));

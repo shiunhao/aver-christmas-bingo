@@ -1,0 +1,1658 @@
+@font-face {
+  font-family: 'Cubic 11';
+  src: url('./assets/fonts/Cubic_11.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --u: min(1vw, calc(1vh * 1.7777778));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body,
+#blessing-root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #161c42;
+  font-family: 'Noto Sans TC', 'Cubic 11', sans-serif;
+  color: #ffffff;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 滿版置中視窗容器（雪夜深藍紫漸層背景） */
+.blessing-viewport {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #303c87 0%, #141838 100%);
+  position: relative;
+}
+
+/* 16:9 像素級鎖定比例舞台容器 (1024 x 576 座標空間) */
+.blessing-stage {
+  position: relative;
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 56.25);
+  flex: 0 0 auto;
+  box-shadow: 0 22px 64px rgba(8, 12, 36, 0.82), 0 0 0 2px #4c5ca8;
+  overflow: hidden;
+  background: #6c7ee8;
+}
+
+.blessing-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.base-scene-img {
+  z-index: 1;
+}
+
+/* 獨立高解析平滑向量 AVer 企業 Logo（嚴格停用 pixelated，無限放大永保 100% 平滑銳利！） */
+.vector-overlay {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: auto;
+  object-fit: contain;
+  z-index: 3;
+}
+
+.aver-plaque-vector {
+  left: 67.3%;
+  top: 15.37%;
+  width: 11.32%;
+  height: 6.12%;
+}
+
+.aver-camera-vector {
+  left: 80.95%;
+  top: 90.19%;
+  width: 4.58%;
+  height: 2.96%;
+  opacity: 0.94;
+}
+
+/* 獨立高解析微點陣 MERRY CHRISTMAS（清晰銳利且保有可愛點陣階梯感） */
+.merry-crisp-overlay {
+  position: absolute;
+  left: 52.03%;
+  top: 26.17%;
+  width: 41.79%;
+  height: 8.98%;
+  pointer-events: none;
+  image-rendering: auto;
+  object-fit: contain;
+  z-index: 3;
+}
+
+.blessing-scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* ==========================================================================
+   頂部右上角精巧雪夜像素控制列（低調融景、完全不遮擋主構圖）
+   ========================================================================== */
+.blessing-top-bar {
+  position: absolute;
+  top: 1.75%;
+  right: 1.35%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.55);
+  z-index: 30;
+}
+
+.snow-pill-btn {
+  --px: calc(var(--u) * 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.34);
+  height: calc(var(--u) * 2.55);
+  padding: 0 calc(var(--u) * 0.72);
+  background: rgba(34, 46, 114, 0.88);
+  border: none;
+  color: #f4f7ff;
+  font-family: 'Cubic 11', 'Noto Sans TC', monospace;
+  font-size: calc(var(--u) * 1.05);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-shadow: calc(var(--u) * 0.12) calc(var(--u) * 0.12) 0 #131942;
+  cursor: pointer;
+  transition: transform 0.08s steps(2), filter 0.12s ease;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 #9bb4ff,
+    0 var(--px) 0 0 #1c2461,
+    calc(var(--px) * -1) 0 0 0 #7b98f2,
+    var(--px) 0 0 0 #1c2461,
+    calc(var(--px) * -1) calc(var(--px) * -1) 0 0 #121740,
+    var(--px) calc(var(--px) * -1) 0 0 #121740,
+    calc(var(--px) * -1) var(--px) 0 0 #121740,
+    var(--px) var(--px) 0 0 #121740,
+    0 calc(var(--px) * 2.4) 0 0 rgba(12, 16, 48, 0.48);
+}
+
+.snow-pill-btn:hover {
+  transform: translateY(calc(var(--u) * -0.14));
+  filter: brightness(1.12);
+}
+
+.snow-pill-btn:active {
+  transform: translateY(calc(var(--u) * 0.12));
+}
+
+.snow-pill-btn.is-roster {
+  background: rgba(27, 102, 54, 0.92);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 #95ebaa,
+    0 var(--px) 0 0 #124726,
+    calc(var(--px) * -1) 0 0 0 #6fd689,
+    var(--px) 0 0 0 #124726,
+    calc(var(--px) * -1) calc(var(--px) * -1) 0 0 #0e2e19,
+    var(--px) calc(var(--px) * -1) 0 0 #0e2e19,
+    calc(var(--px) * -1) var(--px) 0 0 #0e2e19,
+    var(--px) var(--px) 0 0 #0e2e19,
+    0 calc(var(--px) * 2.4) 0 0 rgba(12, 16, 48, 0.45);
+}
+
+.snow-pill-btn.is-history {
+  background: rgba(168, 46, 36, 0.9);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 #ffac99,
+    0 var(--px) 0 0 #6e1a13,
+    calc(var(--px) * -1) 0 0 0 #eb7d6a,
+    var(--px) 0 0 0 #6e1a13,
+    calc(var(--px) * -1) calc(var(--px) * -1) 0 0 #3d0c08,
+    var(--px) calc(var(--px) * -1) 0 0 #3d0c08,
+    calc(var(--px) * -1) var(--px) 0 0 #3d0c08,
+    var(--px) var(--px) 0 0 #3d0c08,
+    0 calc(var(--px) * 2.4) 0 0 rgba(12, 16, 48, 0.45);
+}
+
+.snow-pill-btn.is-reset {
+  background: rgba(94, 59, 138, 0.9);
+}
+
+.snow-pill-btn.is-muted {
+  background: rgba(45, 50, 82, 0.8);
+  color: #b8c0e0;
+}
+
+.snow-pill-btn.icon-only {
+  padding: 0 calc(var(--u) * 0.56);
+}
+
+.pill-px-icon {
+  width: calc(var(--u) * 1.25);
+  height: calc(var(--u) * 1.25);
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.pill-emoji-label {
+  font-size: calc(var(--u) * 0.92);
+  letter-spacing: 0;
+}
+
+.pill-fs-text {
+  font-size: calc(var(--u) * 0.96);
+}
+
+/* ==========================================================================
+   左側大型像素祝福卡片內容區 (精準對應 V3 白色內框)
+   ========================================================================== */
+.blessing-card-zone {
+  position: absolute;
+  left: 11.7%;
+  top: 25.4%;
+  width: 26.6%;
+  height: 72.5%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--u) * 0.35) calc(var(--u) * 0.9) calc(var(--u) * 0.52);
+  text-align: center;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: calc(var(--u) * 95);
+}
+
+/* 開獎瞬間金色微光掃過卡片 */
+.blessing-card-zone.is-revealed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 240, 150, 0.58) 48%,
+    rgba(255, 255, 255, 0.78) 52%,
+    transparent 78%
+  );
+  transform: translateX(-130%);
+  animation: cardSheenSweep 0.78s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes cardSheenSweep {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+.card-idle-layout,
+.card-shuffle-layout,
+.card-revealed-layout {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 3D 翻面展開揭曉正面內容（無縫銜接金卡翻轉至 90deg） */
+.card-revealed-layout {
+  transform-origin: center center;
+  animation: cardRevealFlipIn 0.46s cubic-bezier(0.2, 1.25, 0.36, 1) forwards;
+}
+
+@keyframes cardRevealFlipIn {
+  0% {
+    opacity: 0.15;
+    transform: rotateY(-88deg) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: rotateY(8deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+/* 卡片頂部紅色主標：聖誕祝福卡 / 挑選幸運卡... / 恭喜中獎！ */
+.card-red-heading {
+  color: #b52019;
+  font-size: calc(var(--u) * 2.8);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-shadow: 0 calc(var(--u) * 0.12) 0 rgba(255, 214, 178, 0.85);
+  padding-top: calc(var(--u) * 0.25);
+  flex-shrink: 0;
+}
+
+.card-revealed-layout .card-red-heading {
+  font-size: calc(var(--u) * 2.65);
+  margin-bottom: calc(var(--u) * 0.85);
+}
+
+.card-red-heading.is-pulsing {
+  animation: headingPulse 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes headingPulse {
+  from {
+    transform: scale(0.97);
+    color: #b8221a;
+  }
+  to {
+    transform: scale(1.04);
+    color: #e02c22;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   V3 待機狀態：「聖誕祝福卡」+ 中央獨秀發光紅蝴蝶結神秘問號信封（無三行綠字）
+   -------------------------------------------------------------------------- */
+.card-envelope-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: calc(var(--u) * 0.4) 0;
+}
+
+.envelope-golden-halo {
+  position: absolute;
+  width: calc(var(--u) * 23);
+  height: calc(var(--u) * 21);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 118, 0.52) 0%,
+    rgba(255, 214, 102, 0.22) 48%,
+    rgba(255, 214, 102, 0) 74%
+  );
+  animation: haloBreathe 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes haloBreathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.82;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.mystery-envelope-img {
+  position: relative;
+  z-index: 2;
+  width: 82%;
+  max-height: calc(var(--u) * 18.2);
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 calc(var(--u) * 0.5) calc(var(--u) * 0.9) rgba(210, 148, 36, 0.38));
+  animation: envelopeFloat 2.8s ease-in-out infinite;
+}
+
+.mystery-envelope-img.is-solo-hero {
+  width: 86%;
+  max-height: calc(var(--u) * 20.5);
+}
+
+@keyframes envelopeFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(calc(var(--u) * -0.6)) scale(1.02);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   抽獎動畫：多張復古像素聖誕祝福卡洗牌翻動 → 金光幸運卡 3D 翻面（0% 劇透名單！）
+   -------------------------------------------------------------------------- */
+.card-shuffle-arena {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: calc(var(--u) * 80);
+}
+
+.shuffle-deck-stage {
+  position: relative;
+  width: 100%;
+  height: calc(var(--u) * 23);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.pixel-mini-card {
+  position: absolute;
+  width: calc(var(--u) * 11.2);
+  height: calc(var(--u) * 15.2);
+  padding: calc(var(--u) * 0.55);
+  border: calc(var(--u) * 0.28) solid #2b140c;
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.22) rgba(255, 255, 255, 0.35),
+    calc(var(--u) * 0.35) calc(var(--u) * 0.48) 0 rgba(35, 16, 10, 0.28);
+  transition:
+    transform 0.13s cubic-bezier(0.24, 0.92, 0.36, 1),
+    opacity 0.12s ease,
+    filter 0.12s ease;
+  backface-visibility: visible;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.mini-card-inner-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: calc(var(--u) * 0.18) dashed rgba(255, 248, 220, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.55);
+}
+
+.mini-card-corner {
+  position: absolute;
+  font-size: calc(var(--u) * 0.9);
+  opacity: 0.85;
+}
+
+.mini-card-corner.tl {
+  top: calc(var(--u) * 0.25);
+  left: calc(var(--u) * 0.35);
+}
+
+.mini-card-corner.br {
+  bottom: calc(var(--u) * 0.25);
+  right: calc(var(--u) * 0.35);
+}
+
+.mini-card-emblem {
+  font-family: 'Cubic 11', 'Noto Sans TC', monospace;
+  font-size: calc(var(--u) * 4.1);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: calc(var(--u) * 0.18) calc(var(--u) * 0.18) 0 rgba(25, 10, 5, 0.38);
+}
+
+.mini-card-tag {
+  font-family: 'Cubic 11', monospace;
+  font-size: calc(var(--u) * 1.12);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.92;
+}
+
+/* 四款聖誕像素卡背配色 */
+.pixel-mini-card.deck-red {
+  background: linear-gradient(180deg, #dc2e26 0%, #a81c17 100%);
+  color: #fff3c4;
+}
+
+.pixel-mini-card.deck-green {
+  background: linear-gradient(180deg, #277d40 0%, #175429 100%);
+  color: #ffe98a;
+}
+
+.pixel-mini-card.deck-gold {
+  background: linear-gradient(180deg, #f0b52e 0%, #c98614 100%);
+  color: #fffef2;
+}
+
+.pixel-mini-card.deck-cream {
+  background: linear-gradient(180deg, #fff5dc 0%, #eed7aa 100%);
+  color: #c2261e;
+}
+
+.pixel-mini-card.deck-cream .mini-card-inner-frame {
+  border-color: rgba(186, 36, 28, 0.65);
+}
+
+/* 5 個空間槽位：隨 shuffleTick 循環位移形成高速洗牌翻飛！ */
+.pixel-mini-card.slot-0 {
+  transform: translate3d(calc(var(--u) * -5.4), calc(var(--u) * 1.1), 0) rotateZ(-17deg)
+    rotateY(32deg) scale(0.84);
+  z-index: 2;
+  opacity: 0.88;
+}
+
+.pixel-mini-card.slot-1 {
+  transform: translate3d(calc(var(--u) * -2.8), calc(var(--u) * -0.9), 0) rotateZ(-8deg)
+    rotateY(165deg) scale(0.94);
+  z-index: 4;
+  opacity: 0.96;
+}
+
+.pixel-mini-card.slot-2 {
+  transform: translate3d(0, calc(var(--u) * -1.4), 0) rotateZ(0deg) rotateY(0deg) scale(1.08);
+  z-index: 6;
+  opacity: 1;
+  filter: brightness(1.06) drop-shadow(0 0 calc(var(--u) * 0.9) rgba(255, 208, 72, 0.72));
+}
+
+.pixel-mini-card.slot-3 {
+  transform: translate3d(calc(var(--u) * 2.9), calc(var(--u) * -0.6), 0) rotateZ(9deg)
+    rotateY(-165deg) scale(0.94);
+  z-index: 5;
+  opacity: 0.96;
+}
+
+.pixel-mini-card.slot-4 {
+  transform: translate3d(calc(var(--u) * 5.4), calc(var(--u) * 1.2), 0) rotateZ(18deg)
+    rotateY(-32deg) scale(0.84);
+  z-index: 1;
+  opacity: 0.88;
+}
+
+/* 洗牌期間環繞飛舞的像素星芒 */
+.shuffle-spark {
+  position: absolute;
+  width: calc(var(--u) * 2.1);
+  height: calc(var(--u) * 2.1);
+  pointer-events: none;
+  z-index: 8;
+  animation: sparkTwinkle 0.42s ease-in-out infinite alternate;
+}
+
+.shuffle-spark.sp-1 {
+  top: calc(var(--u) * 1.2);
+  left: calc(var(--u) * 2.0);
+}
+
+.shuffle-spark.sp-2 {
+  top: calc(var(--u) * 2.6);
+  right: calc(var(--u) * 1.6);
+  animation-delay: 0.15s;
+}
+
+.shuffle-spark.sp-3 {
+  bottom: calc(var(--u) * 1.8);
+  left: calc(var(--u) * 3.4);
+  animation-delay: 0.28s;
+}
+
+@keyframes sparkTwinkle {
+  from {
+    transform: scale(0.7) rotate(0deg);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.18) rotate(15deg);
+    opacity: 1;
+  }
+}
+
+/* 階段二：抽出一張發光金色幸運卡放大並 3D 翻開 */
+.chosen-card-flip-stage {
+  position: relative;
+  width: 100%;
+  height: calc(var(--u) * 23);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: calc(var(--u) * 85);
+}
+
+.chosen-card-burst {
+  position: absolute;
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 22);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 232, 120, 0.88) 0%,
+    rgba(255, 198, 66, 0.38) 45%,
+    rgba(255, 198, 66, 0) 74%
+  );
+  animation: chosenBurst 0.42s ease-out forwards;
+}
+
+@keyframes chosenBurst {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0.7;
+  }
+}
+
+.chosen-gold-card {
+  position: relative;
+  z-index: 3;
+  width: calc(var(--u) * 14.5);
+  height: calc(var(--u) * 18.8);
+  background: linear-gradient(160deg, #fff4bd 0%, #f5be3b 52%, #d88f14 100%);
+  border: calc(var(--u) * 0.34) solid #5c270b;
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.3) #fff9df,
+    0 0 calc(var(--u) * 1.8) rgba(255, 214, 72, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: chosenCardFlipOut 0.42s cubic-bezier(0.45, 0.05, 0.75, 0.45) forwards;
+}
+
+.chosen-envelope-icon {
+  width: 78%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+@keyframes chosenCardFlipOut {
+  0% {
+    transform: scale(0.88) rotateY(0deg);
+  }
+  45% {
+    transform: scale(1.14) rotateY(16deg);
+  }
+  100% {
+    transform: scale(1.16) rotateY(90deg);
+  }
+}
+
+/* 下方跳動像素等待圓點 */
+.shuffle-status-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.75);
+  margin-top: calc(var(--u) * 1.2);
+}
+
+.shuffle-status-dots .dot {
+  width: calc(var(--u) * 0.75);
+  height: calc(var(--u) * 0.75);
+  background: #c7241c;
+  animation: dotJump 0.52s ease-in-out infinite alternate;
+}
+
+.shuffle-status-dots .dot.d2 {
+  background: #237c3b;
+  animation-delay: 0.14s;
+}
+
+.shuffle-status-dots .dot.d3 {
+  background: #e09f1f;
+  animation-delay: 0.28s;
+}
+
+@keyframes dotJump {
+  from {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateY(calc(var(--u) * -0.55));
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   中獎揭曉：姓名、部門、點點分隔線、聖誕祝福內文
+   -------------------------------------------------------------------------- */
+.card-winner-identity {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--u) * 0.45) calc(var(--u) * 1.0) calc(var(--u) * 0.45);
+  flex-shrink: 0;
+}
+
+.card-winner-name {
+  color: #134121;
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: 0.07em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-winner-name.name-size-lg {
+  font-size: calc(var(--u) * 4.35);
+}
+
+.card-winner-name.name-size-md {
+  font-size: calc(var(--u) * 3.35);
+}
+
+.card-winner-name.name-size-sm {
+  font-size: calc(var(--u) * 2.55);
+  letter-spacing: 0.02em;
+}
+
+.card-winner-dept {
+  margin-top: calc(var(--u) * 0.4);
+  color: #174625;
+  font-size: calc(var(--u) * 2.15);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 像素點點分隔線 */
+.card-dotted-divider {
+  width: 94%;
+  height: 0;
+  border-bottom: calc(var(--u) * 0.3) dotted #1d4b29;
+  margin: calc(var(--u) * 0.35) 0 calc(var(--u) * 0.6);
+  opacity: 0.92;
+  flex-shrink: 0;
+}
+
+.card-blessing-section {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 calc(var(--u) * 0.2);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card-blessing-subtitle {
+  color: #154322;
+  font-size: calc(var(--u) * 2.15);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  margin-bottom: calc(var(--u) * 0.42);
+  flex-shrink: 0;
+}
+
+.card-blessing-message {
+  width: 100%;
+  color: #194525;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  text-align: center;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.card-blessing-message.msg-size-lg {
+  font-size: calc(var(--u) * 1.92);
+  line-height: 1.48;
+  padding-top: calc(var(--u) * 0.6);
+}
+
+.card-blessing-message.msg-size-md {
+  font-size: calc(var(--u) * 1.64);
+  line-height: 1.4;
+}
+
+.card-blessing-message.msg-size-sm {
+  font-size: calc(var(--u) * 1.38);
+  line-height: 1.36;
+}
+
+.card-blessing-message.msg-size-xs {
+  font-size: calc(var(--u) * 1.18);
+  line-height: 1.32;
+}
+
+/* 底部淡灰小字（按空白鍵也能抽獎 / 示範資料），安全居中於兩個禮物盒之間 */
+.card-bottom-caption {
+  color: #7c7264;
+  font-size: calc(var(--u) * 1.16);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  padding: calc(var(--u) * 0.2) calc(var(--u) * 2.8) 0;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   右側紅色 16-bit 立體像素主抽獎按鈕（0px 誤差對齊 V3 中軸線 x=747/1024）
+   實測座標：left=58.21%, top=39.06%, width=29.51%, height=12.37%
+   ========================================================================== */
+.blessing-action-zone {
+  position: absolute;
+  left: 58.21%;
+  top: 39.06%;
+  width: 29.51%;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.blessing-draw-btn {
+  position: relative;
+  width: 100%;
+  height: calc(var(--u) * 6.96);
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.09s steps(2), filter 0.14s ease;
+  filter: drop-shadow(0 calc(var(--u) * 0.42) calc(var(--u) * 0.72) rgba(24, 14, 58, 0.48));
+}
+
+.blessing-draw-btn:hover:not(:disabled) {
+  transform: translateY(calc(var(--u) * -0.22)) scale(1.02);
+  filter: brightness(1.08)
+    drop-shadow(0 calc(var(--u) * 0.55) calc(var(--u) * 1.05) rgba(255, 204, 96, 0.6));
+}
+
+.blessing-draw-btn:active:not(:disabled) {
+  transform: translateY(calc(var(--u) * 0.18)) scale(0.985);
+}
+
+.blessing-draw-btn.is-rolling {
+  cursor: wait;
+  animation: drawBtnPulse 0.24s ease-in-out infinite alternate;
+}
+
+@keyframes drawBtnPulse {
+  from {
+    transform: scale(0.99);
+    filter: brightness(1.04);
+  }
+  to {
+    transform: scale(1.02);
+    filter: brightness(1.16)
+      drop-shadow(0 0 calc(var(--u) * 1.15) rgba(255, 224, 120, 0.78));
+  }
+}
+
+.blessing-draw-btn.is-finished {
+  filter: saturate(0.82) brightness(0.96);
+}
+
+.blessing-draw-btn-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.blessing-draw-btn-label {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  font-size: calc(var(--u) * 3.05);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+  line-height: 1;
+  text-shadow:
+    0 calc(var(--u) * 0.22) 0 #7a0d0e,
+    0 0 calc(var(--u) * 0.45) rgba(80, 0, 0, 0.45);
+}
+
+/* ==========================================================================
+   V3 場景互動彩蛋熱區（聖誕老人、麋鹿、AVer 攝影機、左右雙原木小木屋）
+   ========================================================================== */
+.blessing-hotspot {
+  position: absolute;
+  z-index: 12;
+  cursor: pointer;
+}
+
+.hotspot-santa {
+  left: 13%;
+  top: 1%;
+  width: 21%;
+  height: 21%;
+}
+
+.hotspot-reindeer {
+  left: 54%;
+  top: 58%;
+  width: 21%;
+  height: 42%;
+}
+
+.hotspot-camera {
+  left: 74%;
+  top: 64%;
+  width: 18%;
+  height: 36%;
+}
+
+.hotspot-cabin-left {
+  left: 45%;
+  top: 60%;
+  width: 11%;
+  height: 18%;
+}
+
+.hotspot-cabin-right {
+  left: 79%;
+  top: 51%;
+  width: 18%;
+  height: 22%;
+}
+
+/* ==========================================================================
+   雪夜聖誕像素風格彈出視窗（名單管理 / 中獎紀錄 / 確認視窗）
+   ========================================================================== */
+.blessing-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 16, 46, 0.74);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.blessing-modal-card {
+  width: min(920px, 95vw);
+  max-height: 88vh;
+  background: #1b2458;
+  border: 4px solid #8ea8ff;
+  box-shadow:
+    0 0 0 4px #0e1438,
+    0 24px 60px rgba(4, 8, 28, 0.78);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f4f7ff;
+}
+
+.history-blessing-modal {
+  width: min(860px, 95vw);
+}
+
+.confirm-blessing-modal {
+  width: min(500px, 92vw);
+}
+
+.blessing-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, #2b3a8c 0%, #202b6b 100%);
+  border-bottom: 3px solid #6a82db;
+}
+
+.blessing-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff8de;
+}
+
+.blessing-modal-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.mode-chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  font-weight: 700;
+  border: 2px solid #0e1438;
+}
+
+.mode-chip.is-demo {
+  background: #ffd966;
+  color: #3a2300;
+}
+
+.mode-chip.is-live {
+  background: #48c774;
+  color: #072914;
+}
+
+.blessing-close-btn {
+  width: 34px;
+  height: 34px;
+  background: #b82925;
+  border: 2px solid #ffb4a2;
+  box-shadow: 0 0 0 2px #290908;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.blessing-close-btn:hover {
+  filter: brightness(1.15);
+}
+
+.blessing-close-svg {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+
+.blessing-modal-body {
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+/* 分頁列與摘要 */
+.roster-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px 0;
+  border-bottom: 2px solid #354699;
+}
+
+.roster-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.roster-tab-btn {
+  padding: 8px 14px;
+  background: #141c47;
+  border: 2px solid #4c60ba;
+  border-bottom: none;
+  color: #c7d4ff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.roster-tab-btn.active {
+  background: #2f429e;
+  border-color: #9fb7ff;
+  color: #fff6d6;
+}
+
+.roster-summary-badges {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.summary-pill {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  background: #131a42;
+  border: 2px solid #566bc4;
+  color: #dce5ff;
+}
+
+.summary-pill.is-accent {
+  background: #1d5c33;
+  border-color: #7ee39b;
+  color: #eaffef;
+}
+
+.roster-feedback {
+  margin: 12px 18px 0;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 2px solid;
+}
+
+.roster-feedback.is-ok {
+  background: rgba(34, 134, 69, 0.25);
+  border-color: #6ce092;
+  color: #d9ffe5;
+}
+
+.roster-feedback.is-err {
+  background: rgba(196, 45, 45, 0.28);
+  border-color: #ff8c8c;
+  color: #ffe2e2;
+}
+
+/* 匯入分頁 */
+.import-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.import-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: rgba(15, 22, 58, 0.65);
+  padding: 10px 14px;
+  border: 2px solid #4457ad;
+}
+
+.import-mode-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.toolbar-label {
+  font-weight: 700;
+  color: #ffe699;
+}
+
+.radio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.file-dropzone {
+  border: 3px dashed #8faaff;
+  background: rgba(25, 37, 94, 0.65);
+  padding: 24px 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.file-dropzone:hover,
+.file-dropzone.dragging {
+  background: rgba(54, 78, 173, 0.55);
+  border-color: #ffe380;
+}
+
+.hidden-file-input {
+  display: none;
+}
+
+.dropzone-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #fff6d1;
+  margin-bottom: 8px;
+}
+
+.dropzone-sub {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #cdd8ff;
+}
+
+.dropzone-sub code {
+  background: rgba(12, 16, 46, 0.65);
+  padding: 2px 6px;
+  color: #ffe58a;
+}
+
+.paste-import-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paste-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e4ecff;
+}
+
+.paste-textarea,
+.snow-textarea,
+.snow-input {
+  width: 100%;
+  background: #10173d;
+  border: 2px solid #586ec9;
+  color: #ffffff;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.paste-textarea:focus,
+.snow-textarea:focus,
+.snow-input:focus {
+  border-color: #ffe27d;
+}
+
+/* 通用按鈕 */
+.snow-btn {
+  padding: 8px 14px;
+  background: #2b3c8a;
+  border: 2px solid #8ca6ff;
+  box-shadow: 0 3px 0 #101742;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.snow-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.snow-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.snow-btn.is-primary {
+  background: #238646;
+  border-color: #8bf0a9;
+}
+
+.snow-btn.is-gold {
+  background: #c48414;
+  border-color: #ffe68c;
+  color: #fffdf0;
+}
+
+.snow-btn.is-danger {
+  background: #bd2824;
+  border-color: #ffa599;
+}
+
+/* 清單分頁 */
+.list-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quick-add-form {
+  background: rgba(15, 22, 58, 0.72);
+  border: 2px solid #4d62bd;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-add-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffe89e;
+}
+
+.quick-add-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.quick-add-msg-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.add-submit-btn {
+  flex-shrink: 0;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-input {
+  max-width: 340px;
+}
+
+.list-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.roster-cards-list,
+.winners-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.roster-card-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(17, 25, 66, 0.85);
+  border: 2px solid #4458b3;
+  padding: 10px 12px;
+}
+
+.roster-card-item.is-drawn {
+  border-color: #5bc97e;
+  background: rgba(20, 56, 44, 0.48);
+}
+
+.roster-card-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.roster-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.roster-idx {
+  font-size: 12px;
+  color: #9cb0f5;
+  font-weight: 700;
+}
+
+.roster-name {
+  font-size: 16px;
+  color: #fff6d4;
+}
+
+.roster-dept {
+  font-size: 13px;
+  padding: 2px 8px;
+  background: #2b3c8f;
+  color: #dce6ff;
+}
+
+.drawn-tag {
+  font-size: 12px;
+  padding: 2px 7px;
+  background: #228745;
+  color: #e8ffef;
+  font-weight: 700;
+}
+
+.roster-msg-preview {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d6e0ff;
+  white-space: pre-wrap;
+}
+
+.roster-card-ops {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mini-op-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #2e4091;
+  border: 2px solid #7d98f5;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mini-op-btn:hover {
+  filter: brightness(1.15);
+}
+
+.mini-op-btn.is-accent {
+  background: #1f7a41;
+  border-color: #82eb9f;
+}
+
+.mini-op-btn.is-danger {
+  background: #9e2724;
+  border-color: #ff9c94;
+}
+
+.edit-inline-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.empty-list-hint {
+  text-align: center;
+  padding: 36px 16px;
+  color: #bac8fa;
+  font-size: 15px;
+}
+
+/* 設定分頁 */
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(16, 23, 61, 0.8);
+  border: 2px solid #4a5fb8;
+  cursor: pointer;
+}
+
+.setting-row input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: #4bd178;
+}
+
+.setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.setting-text strong {
+  font-size: 15px;
+  color: #fff6d4;
+}
+
+.setting-text span {
+  font-size: 13px;
+  color: #c9d5ff;
+}
+
+.settings-tip-card {
+  background: rgba(16, 23, 61, 0.65);
+  border: 2px solid #4458b0;
+  padding: 14px 16px;
+}
+
+.settings-tip-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffe699;
+  margin-bottom: 8px;
+}
+
+.settings-tip-card ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #d8e2ff;
+}
+
+.settings-tip-card code {
+  display: inline-block;
+  min-width: 48px;
+  text-align: center;
+  background: #293985;
+  border: 1px solid #7f9aff;
+  padding: 1px 6px;
+  margin-right: 6px;
+  color: #fff5cc;
+  font-weight: 700;
+}
+
+/* 中獎紀錄彈窗 */
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  background: rgba(15, 22, 58, 0.7);
+  border-bottom: 2px solid #3c4fa6;
+}
+
+.history-hint {
+  font-size: 13px;
+  color: #d2ddff;
+}
+
+.history-export-group {
+  display: flex;
+  gap: 8px;
+}
+
+.winner-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: rgba(18, 27, 72, 0.88);
+  border: 2px solid #4e64c4;
+}
+
+.winner-row.is-viewing {
+  border-color: #ffe37d;
+  background: rgba(48, 62, 138, 0.85);
+}
+
+.winner-rank-badge {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  background: #c72822;
+  border: 2px solid #ffbaab;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.winner-info-col {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.winner-head-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.winner-name {
+  font-size: 18px;
+  color: #fff7d6;
+}
+
+.winner-dept {
+  font-size: 13px;
+  padding: 2px 8px;
+  background: #2f439c;
+  color: #e2eaff;
+  font-weight: 700;
+}
+
+.winner-time {
+  font-size: 12px;
+  color: #9cb0f0;
+}
+
+.winner-msg-text {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #dbe4ff;
+  white-space: pre-wrap;
+}
+
+.winner-ops-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 確認視窗 */
+.confirm-blessing-desc {
+  padding: 18px 20px 10px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #e6eeff;
+}
+
+.confirm-blessing-desc strong {
+  color: #ffe587;
+}
+
+.confirm-blessing-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px 18px;
+}

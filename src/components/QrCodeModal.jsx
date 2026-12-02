@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { PixelUiIcon, PixelCloseIcon } from './PixelOrnamentArt';
 
 const PRODUCTION_PLAYER_URL = 'https://shiunhao.github.io/aver-christmas-bingo/player.html';
 
 export default function QrCodeModal({ isOpen, onClose }) {
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
   // 在 localhost 開發時自動指向線上正式網址，方便同仁直接使用手機 4G/5G 掃描領卡
   const currentOriginUrl =
     typeof window !== 'undefined'
@@ -14,12 +17,31 @@ export default function QrCodeModal({ isOpen, onClose }) {
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  if (!isOpen) return null;
-
   const targetUrl = isLocalhost ? PRODUCTION_PLAYER_URL : currentOriginUrl;
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&ecc=M&margin=12&data=${encodeURIComponent(
-    targetUrl
-  )}`;
+
+  // 100% 本機前端離線產生高解析度 QR Code，絕不依賴外部免費 API、零斷線破圖風險
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    QRCode.toDataURL(targetUrl, {
+      width: 600,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#141414',
+        light: '#ffffff'
+      }
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen, targetUrl]);
+
+  if (!isOpen) return null;
 
   return (
     <div className="pixel-modal-backdrop" onClick={onClose}>
@@ -40,12 +62,14 @@ export default function QrCodeModal({ isOpen, onClose }) {
 
         <div className="qr-modal-body">
           <div className="qr-code-frame">
-            <img
-              src={qrImageUrl}
-              alt="掃描進入玩家賓果卡"
-              className="qr-code-img"
-            />
-            <div className="qr-scan-caption">請使用手機相機或 LINE 掃描領取</div>
+            {qrDataUrl && (
+              <img
+                src={qrDataUrl}
+                alt="掃描進入玩家賓果卡"
+                className="qr-code-img"
+              />
+            )}
+            <div className="qr-scan-caption">請使用手機相機或 LINE 掃描領取（支援 300 人同時掃碼）</div>
           </div>
         </div>
       </div>
