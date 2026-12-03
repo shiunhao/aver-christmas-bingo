@@ -294,25 +294,24 @@ export function HotelShowcaseOverlay({ open, onClose }) {
                 }}
               >
                 <img
-                  src={withBase('assets/hotel/palais_exterior.jpg')}
-                  alt="頤品大飯店新莊外觀地標"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 82%', display: 'block' }}
+                  src={withBase('assets/hotel/palais_exterior.jpg?v=2')}
+                  alt="新莊晶冠廣場大門外觀"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '56% 42%', display: 'block' }}
                 />
-                {/* 左下實底深黑金地標膠囊：優雅呈現館別並自然遮飾左下角落 */}
+                {/* 精巧深黑金角標：不遮擋「晶冠廣場 CROWN PLAZA」金色皇冠招牌 */}
                 <div
                   style={{
                     position: 'absolute',
-                    left: 0,
-                    bottom: 0,
-                    width: '62%',
-                    height: '62px',
-                    background: 'linear-gradient(12deg, rgba(12, 9, 20, 0.96) 0%, rgba(16, 12, 26, 0.92) 68%, rgba(16, 12, 26, 0) 100%)',
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    padding: '10px 14px',
+                    left: '12px',
+                    bottom: '12px',
+                    background: 'rgba(12, 9, 22, 0.86)',
+                    border: '1.5px solid rgba(226, 184, 87, 0.72)',
+                    borderRadius: '999px',
+                    padding: '5px 14px',
+                    backdropFilter: 'blur(6px)',
                   }}
                 >
-                  <span style={{ fontSize: '14.5px', fontWeight: 900, color: '#FDE68A', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: '13.5px', fontWeight: 900, color: '#FDE68A', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
                     🏛️ 新莊晶冠廣場 6F・7F
                   </span>
                 </div>

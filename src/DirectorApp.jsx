@@ -798,9 +798,14 @@ function StageView() {
           setHotelShowcaseAndSync(Boolean(msg.open));
         }
       } else if (msg.type === 'UPDATE_BOTTLE' && msg.state) {
+        const wasRosterOpen = Boolean(bottleStateRef.current?.rosterOverlayOpen);
+        const nowRosterOpen = Boolean(msg.state.rosterOverlayOpen);
         setBottleState(msg.state);
         bottleStateRef.current = msg.state;
         saveBottleState(msg.state);
+        if (nowRosterOpen && !wasRosterOpen && activeSceneRef.current !== 'bottle-push') {
+          switchScene('bottle-push');
+        }
       } else if (msg.type === 'SWITCH_SCENE') {
         if (msg.transitionMode) setTransitionMode(msg.transitionMode);
         switchScene(msg.sceneId, msg.transitionMode);
@@ -890,7 +895,14 @@ function StageView() {
         hotelShowcaseRef.current = openVal;
       }
     };
+    const onFocusResync = () => {
+      const fresh = loadBottleState();
+      setBottleState(fresh);
+      bottleStateRef.current = fresh;
+    };
     window.addEventListener('storage', onStorageSync);
+    window.addEventListener('focus', onFocusResync);
+    document.addEventListener('visibilitychange', onFocusResync);
 
     ch.postMessage({
       type: 'PONG',
@@ -906,6 +918,8 @@ function StageView() {
     return () => {
       clearTimers();
       window.removeEventListener('storage', onStorageSync);
+      window.removeEventListener('focus', onFocusResync);
+      document.removeEventListener('visibilitychange', onFocusResync);
       ch.close();
     };
   }, [switchScene, sendOpeningCmd, sendSpeechVideoCmd, broadcastStageState, setHotelShowcaseAndSync, customAwardAudio.name, customBreakAudio.name, customRaceAudio.name]);
@@ -919,6 +933,13 @@ function StageView() {
       }
       if (key === 'm' || key === 'M') {
         setShowDock((v) => !v);
+        return true;
+      }
+      if ((key === 'l' || key === 'L') && activeSceneRef.current === 'bottle-push') {
+        updateBottleStateAndSync((prev) => ({
+          ...prev,
+          rosterOverlayOpen: !prev.rosterOverlayOpen,
+        }));
         return true;
       }
       if (key === 'f' || key === 'F') {
