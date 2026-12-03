@@ -1022,10 +1022,10 @@ export function BottlePushStageScene({
 
 /**
  * =====================================================================
- * 第 11 舞台：《推倒吧!水瓶君》榮耀排行頒獎台＆全隊總榜（快捷鍵 -）
- * - 100% 沿用第 8 頁「頒獎時刻（AwardStageScene）」高訂建築美學（品牌深藍 × 慶典紅 × 奶油暖白斜切台座 × 香檳金雙線）
+ * 第 9 舞台：《推倒吧!水瓶君》榮耀排行頒獎台＆全隊總榜（快捷鍵 9）
+ * - 100% 沿用「頒獎時刻（AwardStageScene）」高訂建築美學（品牌深藍 × 慶典紅 × 奶油暖白斜切台座 × 香檳金雙線）
  * - 左側：當代高訂「流光建築 2-1-3 階梯頒獎台」（高低落差 196 / 270 / 150px）＋ 加大王者大皇冠與大銀銅牌
- * - 右側：100% 原裝元素「由右進入」裁切特寫（原裝 AverSantaCamSvg ＋ 原裝淺橡木黑鐵長桌從右緣進入 ＋ 原裝水瓶君 10 分壓線 vs 0 分翻飛）
+ * - 右側：100% 原裝元素「由右進入」60fps 動態推瓶秀（原裝純白 Logo AverSantaCamSvg ＋ 小比例原裝水瓶君由右向左動態滑行壓線 10 分 vs 衝過頭 0 分翻飛循環）
  * - 底部台座右側提供一鍵切換「📋 查看全部隊伍分數排行 ↔ 🏆 返回 TOP 3 榮耀頒獎台」，並與筆電後台雙向同步
  * =====================================================================
  */
@@ -1047,6 +1047,194 @@ export function BottlePushRankingStageScene({
   const [localView, setLocalView] = useState('podium');
   const currentView = stateRankingView === 'all' || stateRankingView === 'podium' ? stateRankingView : localView;
   const isAllView = currentView === 'all';
+
+  // 右側小比例原裝水瓶君 60fps 雙幕循環動態引擎（第 1 幕：由右滑向左 10 分壓線王煞停慶祝 ↔ 第 2 幕：衝過頭桌左緣翻飛 0 分彩蛋）
+  const [rightBottleAnim, setRightBottleAnim] = useState({
+    x: 1544,
+    y: 668,
+    rot: 0,
+    opacity: 1,
+    shadowOpacity: 1,
+    trailAlpha: 0,
+    trailLen: 0,
+    activeTick: 10,
+    showTenBadge: true,
+    showDropBadge: false,
+    flashAlpha: 0,
+  });
+
+  useEffect(() => {
+    if (!isActive) return undefined;
+    let rafId = null;
+    const CYCLE_MS = 8800;
+    const startTs = performance.now() + Math.max(0, entryDelay * 1000);
+
+    const tick = (now) => {
+      const rawElapsed = now - startTs;
+      if (rawElapsed < 0) {
+        setRightBottleAnim({
+          x: 1955,
+          y: 668,
+          rot: 0,
+          opacity: 0,
+          shadowOpacity: 0,
+          trailAlpha: 0,
+          trailLen: 0,
+          activeTick: 0,
+          showTenBadge: false,
+          showDropBadge: false,
+          flashAlpha: 0,
+        });
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      const t = (rawElapsed % CYCLE_MS) / 1000; // 0.00 ~ 8.80 秒循環
+
+      if (t < 4.8) {
+        // ===== 第 1 幕：10 分壓線王（由右向左物理減速滑行 → 急煞微晃站穩 → 攝影機閃光抓拍慶祝！） =====
+        if (t < 1.35) {
+          const p = t / 1.35;
+          const ease = 1 - Math.pow(1 - p, 3.0);
+          const x = 1955 - (1955 - 1544) * ease;
+          let rot = 0;
+          if (p < 0.28) {
+            rot = Math.sin((p / 0.28) * Math.PI) * 6.0;
+          } else if (p > 0.72) {
+            const wp = (p - 0.72) / 0.28;
+            rot = Math.sin(wp * Math.PI * 2.5) * (1 - wp) * 8.5;
+          }
+          const activeTick = x <= 1595 ? 10 : x <= 1715 ? 9 : x <= 1835 ? 8 : 0;
+          setRightBottleAnim({
+            x,
+            y: 668,
+            rot,
+            opacity: Math.min(1, p * 5),
+            shadowOpacity: Math.min(1, p * 5),
+            trailAlpha: p < 0.88 ? Math.sin(p * Math.PI) * 0.88 : 0,
+            trailLen: Math.max(0, Math.min(220, (1 - p) * 260)),
+            activeTick,
+            showTenBadge: false,
+            showDropBadge: false,
+            flashAlpha: 0,
+          });
+        } else if (t < 4.3) {
+          const ct = t - 1.35;
+          const bounceY = ct < 0.42 ? -Math.abs(Math.sin((ct / 0.42) * Math.PI)) * 9 : 0;
+          const flashAlpha = ct < 0.45 ? Math.sin((ct / 0.45) * Math.PI) * 0.75 : 0;
+          setRightBottleAnim({
+            x: 1544,
+            y: 668 + bounceY,
+            rot: 0,
+            opacity: 1,
+            shadowOpacity: ct < 0.42 ? 0.82 : 1,
+            trailAlpha: 0,
+            trailLen: 0,
+            activeTick: 10,
+            showTenBadge: true,
+            showDropBadge: false,
+            flashAlpha,
+          });
+        } else {
+          const fp = (t - 4.3) / 0.5;
+          const op = Math.max(0, 1 - fp);
+          setRightBottleAnim({
+            x: 1544,
+            y: 668,
+            rot: 0,
+            opacity: op,
+            shadowOpacity: op,
+            trailAlpha: 0,
+            trailLen: 0,
+            activeTick: 10,
+            showTenBadge: op > 0.25,
+            showDropBadge: false,
+            flashAlpha: 0,
+          });
+        }
+      } else {
+        // ===== 第 2 幕：衝過頭 0 分彩蛋（高速狂飆衝出桌左緣 → 拋物線翻滾墜落！） =====
+        const dt = t - 4.8; // 0.00 ~ 4.00
+        if (dt < 1.05) {
+          const p = dt / 1.05;
+          const ease = 1 - Math.pow(1 - p, 1.55);
+          const x = 1955 - (1955 - 1452) * ease;
+          const activeTick = x <= 1585 ? 10 : x <= 1715 ? 9 : x <= 1835 ? 8 : 0;
+          setRightBottleAnim({
+            x,
+            y: 668,
+            rot: 5.5 * (1 - p * 0.4),
+            opacity: Math.min(1, p * 6),
+            shadowOpacity: Math.min(1, p * 6),
+            trailAlpha: 0.92,
+            trailLen: 235,
+            activeTick,
+            showTenBadge: false,
+            showDropBadge: false,
+            flashAlpha: 0,
+          });
+        } else if (dt < 1.7) {
+          const dp = (dt - 1.05) / 0.65;
+          const de = 1 - Math.pow(1 - dp, 2.05);
+          const x = 1452 - 86 * de;
+          const y = 668 - 32 * Math.sin(dp * Math.PI) + 74 * de * de;
+          const rot = -52 * de;
+          setRightBottleAnim({
+            x,
+            y,
+            rot,
+            opacity: 1,
+            shadowOpacity: Math.max(0, 1 - dp * 4),
+            trailAlpha: Math.max(0, (1 - dp * 2.5) * 0.65),
+            trailLen: Math.max(0, 140 * (1 - dp * 2)),
+            activeTick: 0,
+            showTenBadge: false,
+            showDropBadge: dp > 0.55,
+            flashAlpha: dp > 0.3 && dp < 0.7 ? Math.sin(((dp - 0.3) / 0.4) * Math.PI) * 0.55 : 0,
+          });
+        } else if (dt < 3.5) {
+          const wt = dt - 1.7;
+          const sway = Math.sin(wt * Math.PI * 2.2) * 3.2;
+          setRightBottleAnim({
+            x: 1366,
+            y: 742,
+            rot: -52 + sway,
+            opacity: 1,
+            shadowOpacity: 0,
+            trailAlpha: 0,
+            trailLen: 0,
+            activeTick: 0,
+            showTenBadge: false,
+            showDropBadge: true,
+            flashAlpha: 0,
+          });
+        } else {
+          const fp = (dt - 3.5) / 0.5;
+          const op = Math.max(0, 1 - fp);
+          setRightBottleAnim({
+            x: 1366,
+            y: 742,
+            rot: -52,
+            opacity: op,
+            shadowOpacity: 0,
+            trailAlpha: 0,
+            trailLen: 0,
+            activeTick: 0,
+            showTenBadge: false,
+            showDropBadge: op > 0.25,
+            flashAlpha: 0,
+          });
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isActive, animKey, entryDelay]);
 
   const setRankingView = (nextView) => {
     setLocalView(nextView);
@@ -1352,13 +1540,35 @@ export function BottlePushRankingStageScene({
             <circle cx="1558" cy="252" r="6" fill="#FFFFFF" opacity="0.72" />
           </g>
 
-          {/* 鏡頭射向左下 10 分壓線水瓶君的柔美香檳金聚光錐 */}
-          <polygon points="1720,458 1466,542 1528,726 1748,506" fill="url(#bpCamBeamLeft)" />
+          {/* 鏡頭射向左下 10 分壓線水瓶君的柔美香檳金聚光錐（隨抓拍瞬間柔和閃亮！） */}
+          <polygon
+            points="1716,448 1456,542 1528,726 1746,502"
+            fill="url(#bpCamBeamLeft)"
+            opacity={0.78 + rightBottleAnim.flashAlpha * 0.45}
+          />
 
-          {/* 1. 100% 原裝 AVer 聖誕攝影機立於右側桌後高處抓拍 10 分壓線 */}
-          <AverSantaCamSvg x={1760} y={492} scale={1.16} mood="celebrate" idPrefix="bp-rank-" />
-          <g transform="translate(1754, 330)">
-            <rect x="-92" y="-20" width="184" height="38" rx="19" fill="#111542" stroke="#FDE047" strokeWidth="2.5" />
+          {/* 1. 100% 原裝純白 Logo AVer 聖誕攝影機立於右側桌後高處（scale=1.24 體積明顯大於水瓶君！） */}
+          <AverSantaCamSvg x={1756} y={484} scale={1.24} mood="celebrate" idPrefix="bp-rank-" />
+          {rightBottleAnim.flashAlpha > 0.05 && (
+            <circle
+              cx="1766"
+              cy="442"
+              r="72"
+              fill="url(#bpTenGlowR)"
+              opacity={rightBottleAnim.flashAlpha}
+            />
+          )}
+          <g transform="translate(1752, 314)">
+            <rect
+              x="-92"
+              y="-20"
+              width="184"
+              height="38"
+              rx="19"
+              fill="#111542"
+              stroke={rightBottleAnim.flashAlpha > 0.15 ? '#FFFFFF' : '#FDE047'}
+              strokeWidth="2.5"
+            />
             <text
               x="0"
               y="5"
@@ -1390,82 +1600,121 @@ export function BottlePushRankingStageScene({
           <polygon points="1512,606 1940,606 1940,742 1418,742" fill="none" stroke="#5A3C22" strokeWidth="3.2" strokeLinejoin="round" />
           <polygon points="1418,742 1940,742 1940,758 1418,758" fill="#9A724B" fillOpacity="0.28" stroke="#472E19" strokeWidth="2.8" strokeLinejoin="round" />
 
-          {/* 單點透視刻度線與深松綠數字（從右進入向左衝向 10 分終點壓線：8 ← 9 ← 10） */}
-          <ellipse cx="1522" cy="708" rx="44" ry="20" fill="#FDE047" opacity="0.58" />
-          <line x1="1802" y1="626" x2="1772" y2="712" stroke="#B08A62" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="5 6" />
-          <line x1="1810" y1="610" x2="1802" y2="626" stroke="#C62820" strokeWidth="5.5" strokeLinecap="round" />
-          <line x1="1768" y1="720" x2="1760" y2="738" stroke="#C62820" strokeWidth="5.8" strokeLinecap="round" />
-          <text x="1774" y="717" textAnchor="middle" fill="#133D29" style={{ fontFamily: 'Inter, sans-serif', fontSize: '36px', fontWeight: 900 }}>
+          {/* 單點透視刻度線與深松綠數字（隨小比例水瓶君滑過即時亮燈：8 ← 9 ← 10！） */}
+          {rightBottleAnim.activeTick === 8 && <ellipse cx="1774" cy="706" rx="34" ry="17" fill="#FDE047" opacity="0.52" />}
+          <line x1="1802" y1="626" x2="1772" y2="712" stroke={rightBottleAnim.activeTick === 8 ? '#E60012' : '#B08A62'} strokeOpacity={rightBottleAnim.activeTick === 8 ? 0.36 : 0.22} strokeWidth="2" strokeDasharray="5 6" />
+          <line x1="1810" y1="610" x2="1802" y2="626" stroke={rightBottleAnim.activeTick === 8 ? '#E60012' : '#C62820'} strokeWidth="5.5" strokeLinecap="round" />
+          <line x1="1768" y1="720" x2="1760" y2="738" stroke={rightBottleAnim.activeTick === 8 ? '#E60012' : '#C62820'} strokeWidth="5.8" strokeLinecap="round" />
+          <text x="1774" y="717" textAnchor="middle" fill={rightBottleAnim.activeTick === 8 ? '#D90416' : '#133D29'} style={{ fontFamily: 'Inter, sans-serif', fontSize: rightBottleAnim.activeTick === 8 ? '39px' : '36px', fontWeight: 900 }}>
             8
           </text>
 
-          <line x1="1686" y1="626" x2="1642" y2="712" stroke="#B08A62" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="5 6" />
-          <line x1="1696" y1="610" x2="1686" y2="626" stroke="#C62820" strokeWidth="5.5" strokeLinecap="round" />
-          <line x1="1638" y1="720" x2="1628" y2="738" stroke="#C62820" strokeWidth="5.8" strokeLinecap="round" />
-          <text x="1646" y="717" textAnchor="middle" fill="#133D29" style={{ fontFamily: 'Inter, sans-serif', fontSize: '36px', fontWeight: 900 }}>
+          {rightBottleAnim.activeTick === 9 && <ellipse cx="1646" cy="706" rx="36" ry="17" fill="#FDE047" opacity="0.54" />}
+          <line x1="1686" y1="626" x2="1642" y2="712" stroke={rightBottleAnim.activeTick === 9 ? '#E60012' : '#B08A62'} strokeOpacity={rightBottleAnim.activeTick === 9 ? 0.38 : 0.22} strokeWidth="2" strokeDasharray="5 6" />
+          <line x1="1696" y1="610" x2="1686" y2="626" stroke={rightBottleAnim.activeTick === 9 ? '#E60012' : '#C62820'} strokeWidth="5.5" strokeLinecap="round" />
+          <line x1="1638" y1="720" x2="1628" y2="738" stroke={rightBottleAnim.activeTick === 9 ? '#E60012' : '#C62820'} strokeWidth="5.8" strokeLinecap="round" />
+          <text x="1646" y="717" textAnchor="middle" fill={rightBottleAnim.activeTick === 9 ? '#D90416' : '#133D29'} style={{ fontFamily: 'Inter, sans-serif', fontSize: rightBottleAnim.activeTick === 9 ? '39px' : '36px', fontWeight: 900 }}>
             9
           </text>
 
-          <line x1="1570" y1="626" x2="1510" y2="712" stroke="#E60012" strokeOpacity="0.42" strokeWidth="2.8" strokeDasharray="5 6" />
+          <ellipse cx="1522" cy="708" rx="44" ry="20" fill="#FDE047" opacity={rightBottleAnim.activeTick === 10 ? 0.64 : 0.26} />
+          <line x1="1570" y1="626" x2="1510" y2="712" stroke="#E60012" strokeOpacity={rightBottleAnim.activeTick === 10 ? 0.50 : 0.30} strokeWidth="2.8" strokeDasharray="5 6" />
           <line x1="1582" y1="610" x2="1570" y2="626" stroke="#E60012" strokeWidth="6.5" strokeLinecap="round" />
           <line x1="1504" y1="720" x2="1490" y2="738" stroke="#E60012" strokeWidth="6.8" strokeLinecap="round" />
-          <text x="1522" y="719" textAnchor="middle" fill="#D90416" style={{ fontFamily: 'Inter, sans-serif', fontSize: '40px', fontWeight: 900 }}>
+          <text x="1522" y="719" textAnchor="middle" fill="#D90416" style={{ fontFamily: 'Inter, sans-serif', fontSize: rightBottleAnim.activeTick === 10 ? '42px' : '38px', fontWeight: 900 }}>
             10
           </text>
 
-          {/* 由右向左滑行的香檳金速度尾跡 */}
-          <rect x="1590" y="646" width="256" height="18" rx="9" fill="url(#bpSlideTrailRL)" />
-          <line x1="1602" y1="628" x2="1726" y2="628" stroke="#FFFDF2" strokeWidth="3.2" strokeLinecap="round" opacity="0.72" />
-
-          {/* 桌左緣外側寬敞紅幕空間：另一瓶 100% 原裝水瓶君衝過頭翻飛傾倒（-46°，與左側金線留白零碰邊！） */}
-          <path d="M 1474,650 Q 1412,612 1372,668" fill="none" stroke="#FFFDF2" strokeWidth="3.6" strokeDasharray="8 7" strokeLinecap="round" />
-          <g transform="translate(1358, 712) rotate(-46)">
-            <image href={bottleImgUrl} x="-34" y="-81" width="68" height="162" opacity="0.96" />
-          </g>
-          <g transform="translate(1354, 798)">
-            <rect x="-64" y="-17" width="128" height="32" rx="16" fill="rgba(17, 21, 66, 0.94)" stroke="#F7DE8A" strokeWidth="2" />
-            <text
-              x="0"
-              y="4"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              style={{ fontFamily: "'Microsoft JhengHei', sans-serif", fontSize: '14.5px', fontWeight: 900 }}
-            >
-              💨 衝過頭 0分!
-            </text>
-          </g>
-
-          {/* 10 分壓線終點：100% 原裝暖光戴聖誕帽水瓶君 ＋ 實木倒影 ＋ 爆星徽章 */}
-          <g transform="translate(1546, 670)">
-            <ellipse cx="18" cy="4" rx="58" ry="13" fill="rgba(92, 58, 30, 0.34)" />
-            <ellipse cx="-2" cy="2" rx="36" ry="8" fill="rgba(64, 38, 18, 0.50)" />
-            <image href={bottleImgUrl} x="-48" y="0" width="96" height="229" transform="scale(1, -0.34)" opacity="0.30" />
-            <image
-              href={bottleImgUrl}
-              x="-49"
-              y="-232"
-              width="98"
-              height="234"
-              style={{ filter: 'drop-shadow(4px 3px 5px rgba(96,62,32,0.22))' }}
-            />
-            <g>
-              <polygon points="-74,-162 -70,-152 -60,-148 -70,-144 -74,-134 -78,-144 -88,-148 -78,-152" fill="#FDE047" className="anim-bp-star-pulse" />
-              <polygon points="78,-172 82,-160 94,-156 82,-152 78,-140 74,-152 62,-156 74,-160" fill="#FDE047" className="anim-bp-star-pulse" style={{ animationDelay: '0.5s' }} />
-              <polygon points="-80,-86 -77,-78 -69,-75 -77,-72 -80,-64 -83,-72 -91,-75 -83,-78" fill="#FFFFFF" className="anim-bp-star-pulse" style={{ animationDelay: '0.9s' }} />
+          {/* 隨動態水瓶由右向左即時拉出的香檳金速度尾跡與高速氣流線 */}
+          {rightBottleAnim.trailAlpha > 0.02 && rightBottleAnim.trailLen > 8 && (
+            <g opacity={rightBottleAnim.trailAlpha}>
+              <rect
+                x={Math.max(1456, rightBottleAnim.x + 18)}
+                y="652"
+                width={Math.min(rightBottleAnim.trailLen, Math.max(0, 1938 - (rightBottleAnim.x + 18)))}
+                height="15"
+                rx="7.5"
+                fill="url(#bpSlideTrailRL)"
+              />
+              <line
+                x1={Math.max(1468, rightBottleAnim.x + 28)}
+                y1="622"
+                x2={Math.min(1930, rightBottleAnim.x + 28 + rightBottleAnim.trailLen * 0.65)}
+                y2="622"
+                stroke="#FFFDF2"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                opacity="0.72"
+              />
             </g>
-            <g transform="translate(-2, -264)">
-              <rect x="-92" y="-22" width="184" height="44" rx="22" fill="#FDE047" stroke="#FFFFFF" strokeWidth="3" />
-              <polygon points="-10,22 10,22 0,34" fill="#FDE047" />
-              <text
-                x="0"
-                y="7"
-                textAnchor="middle"
-                fill="#7A1C00"
-                style={{ fontFamily: "'Microsoft JhengHei', sans-serif", fontSize: '20px', fontWeight: 900, letterSpacing: '0.04em' }}
-              >
-                ★ 10 分壓線王!
-              </text>
+          )}
+
+          {/* 第 2 幕衝過頭拋物線虛線軌跡與 0 分氣泡 */}
+          {rightBottleAnim.showDropBadge && (
+            <g className="anim-pb-count-pop">
+              <path d="M 1468,654 Q 1412,618 1378,672" fill="none" stroke="#FFFDF2" strokeWidth="3.4" strokeDasharray="8 7" strokeLinecap="round" />
+              <g transform="translate(1354, 796)">
+                <rect x="-64" y="-17" width="128" height="32" rx="16" fill="rgba(17, 21, 66, 0.94)" stroke="#F7DE8A" strokeWidth="2" />
+                <text
+                  x="0"
+                  y="4"
+                  textAnchor="middle"
+                  fill="#FFFFFF"
+                  style={{ fontFamily: "'Microsoft JhengHei', sans-serif", fontSize: '14.5px', fontWeight: 900 }}
+                >
+                  💨 衝過頭 0分!
+                </text>
+              </g>
             </g>
+          )}
+
+          {/* 3. 小比例（58 × 139 px，明顯小於 252 px 攝影機！）60fps 動態滑行原裝水瓶君 ＋ 實木倒影 ＋ 壓線慶祝氣泡 */}
+          <g
+            transform={`translate(${rightBottleAnim.x.toFixed(1)}, ${rightBottleAnim.y.toFixed(1)})`}
+            opacity={rightBottleAnim.opacity}
+          >
+            {rightBottleAnim.shadowOpacity > 0.02 && (
+              <g opacity={rightBottleAnim.shadowOpacity}>
+                <ellipse cx="10" cy="3" rx="36" ry="9" fill="rgba(92, 58, 30, 0.34)" />
+                <ellipse cx="-1" cy="2" rx="22" ry="5.5" fill="rgba(64, 38, 18, 0.50)" />
+                <image href={bottleImgUrl} x="-28" y="0" width="56" height="134" transform="scale(1, -0.32)" opacity="0.30" />
+              </g>
+            )}
+            <g transform={`rotate(${rightBottleAnim.rot.toFixed(2)})`}>
+              <image
+                href={bottleImgUrl}
+                x="-29"
+                y="-139"
+                width="58"
+                height="139"
+                style={{ filter: 'drop-shadow(3px 2px 4px rgba(96,62,32,0.22))' }}
+              />
+            </g>
+
+            {rightBottleAnim.showTenBadge && (
+              <g>
+                <g className="anim-bp-burst-stars">
+                  <polygon points="-50,-108 -47,-100 -39,-97 -47,-94 -50,-86 -53,-94 -61,-97 -53,-100" fill="#FDE047" />
+                  <polygon points="52,-116 55,-106 65,-103 55,-100 52,-90 49,-100 39,-103 49,-106" fill="#FDE047" />
+                  <polygon points="-54,-54 -52,-48 -46,-46 -52,-44 -54,-38 -56,-44 -62,-46 -56,-48" fill="#FFFFFF" />
+                </g>
+                <g transform="translate(-2, -172)">
+                  <g className="anim-pb-count-pop">
+                    <rect x="-86" y="-21" width="172" height="42" rx="21" fill="#FDE047" stroke="#FFFFFF" strokeWidth="3" />
+                    <polygon points="-9,21 9,21 0,32" fill="#FDE047" />
+                    <text
+                      x="0"
+                      y="7"
+                      textAnchor="middle"
+                      fill="#7A1C00"
+                      style={{ fontFamily: "'Microsoft JhengHei', sans-serif", fontSize: '19px', fontWeight: 900, letterSpacing: '0.04em' }}
+                    >
+                      ★ 10 分壓線王!
+                    </text>
+                  </g>
+                </g>
+              </g>
+            )}
           </g>
         </g>
       </svg>

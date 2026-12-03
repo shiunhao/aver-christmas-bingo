@@ -102,28 +102,8 @@ const SCENES = [
     accent: '#D97706',
   },
   {
-    id: 'award',
-    keyNum: '8',
-    icon: '🏆',
-    name: '祝福卡頒獎',
-    shortName: '頒獎時刻',
-    desc: '樹下合照頒獎主視覺（自動淡入經典歡慶聖誕組曲循環）',
-    type: 'native',
-    accent: '#F59E0B',
-  },
-  {
-    id: 'break',
-    keyNum: '9',
-    icon: '⏱️',
-    name: '中場休息倒數',
-    shortName: '中場休息',
-    desc: '橫向雙欄時尚倒數計時器（自動淡入暖冬爵士咖啡聖誕配樂）',
-    type: 'native',
-    accent: '#6366F1',
-  },
-  {
     id: 'bottle-push',
-    keyNum: '0',
+    keyNum: '8',
     icon: '🍾',
     name: '推倒吧!水瓶君',
     shortName: '推水瓶',
@@ -133,13 +113,33 @@ const SCENES = [
   },
   {
     id: 'bottle-ranking',
-    keyNum: '-',
+    keyNum: '9',
     icon: '🥇',
     name: '水瓶君排行',
     shortName: '水瓶排行',
     desc: '獨立前三名榮耀頒獎台（預設顯示分數等待統計中，筆電後台填完一鍵 3→2→1 翻牌＋彩帶）',
     type: 'native',
     accent: '#EAB308',
+  },
+  {
+    id: 'award',
+    keyNum: '0',
+    icon: '🏆',
+    name: '祝福卡頒獎',
+    shortName: '頒獎時刻',
+    desc: '樹下合照頒獎主視覺（自動淡入經典歡慶聖誕組曲循環）',
+    type: 'native',
+    accent: '#F59E0B',
+  },
+  {
+    id: 'break',
+    keyNum: '-',
+    icon: '⏱️',
+    name: '中場休息倒數',
+    shortName: '中場休息',
+    desc: '橫向雙欄時尚倒數計時器（自動淡入暖冬爵士咖啡聖誕配樂）',
+    type: 'native',
+    accent: '#6366F1',
   },
 ];
 
@@ -957,7 +957,6 @@ function StageView() {
             <span>{sc.shortName}</span>
           </button>
         ))}
-        <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.18)', margin: '0 2px' }} />
         <button
           className="dock-btn"
           onClick={() => {
@@ -1734,7 +1733,7 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          {/* 🍾 推倒吧!水瓶君（鍵 0 / -）後台計分、12隊名單與大螢幕前三名揭曉總控盤 */}
+          {/* 🍾 推倒吧!水瓶君（鍵 8 / 9）後台計分、12隊名單與大螢幕前三名揭曉總控盤 */}
           <div className="remote-panel-card" style={{ borderColor: 'rgba(234, 179, 8, 0.55)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ fontSize: '14px', fontWeight: 800, color: '#FDE047' }}>
@@ -1746,14 +1745,14 @@ function RemoteConsoleView() {
                   style={{ padding: '4px 9px', fontSize: '11.5px' }}
                   onClick={() => triggerSwitch('bottle-push')}
                 >
-                  🍾 切動態舞台 (0)
+                  🍾 切動態舞台 (8)
                 </button>
                 <button
                   className={`remote-action-btn ${activeScene === 'bottle-ranking' ? 'primary' : ''}`}
                   style={{ padding: '4px 9px', fontSize: '11.5px', background: activeScene === 'bottle-ranking' ? '#B45309' : undefined, borderColor: '#F59E0B' }}
                   onClick={() => triggerSwitch('bottle-ranking')}
                 >
-                  🥇 切前三名排行 (-)
+                  🥇 切前三名排行 (9)
                 </button>
               </div>
             </div>
