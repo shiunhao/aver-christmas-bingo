@@ -162,15 +162,15 @@ export default function LivingSceneCanvas({
     girlSprites.handDown.src = './assets/girl_hand_down.png';
     girlSprites.drink.src = './assets/girl_drink.png';
 
-    // 3. 載入火爐旁中間聖誕帽男生的三態動作圖 (繪製於 x=228, y=316)
+    // 3. 載入火爐旁中間聖誕帽男生的三態透明去背動作圖 (繪製於 x=228, y=316)
     const boy1Sprites = {
       talk: new Image(),
       handDown: new Image(),
       drink: new Image()
     };
-    boy1Sprites.talk.src = './assets/boy1_talk.png';
-    boy1Sprites.handDown.src = './assets/boy1_hand_down.png';
-    boy1Sprites.drink.src = './assets/boy1_drink.png';
+    boy1Sprites.talk.src = './assets/boy1_talk.png?v=2';
+    boy1Sprites.handDown.src = './assets/boy1_hand_down.png?v=2';
+    boy1Sprites.drink.src = './assets/boy1_drink.png?v=2';
 
     // 4. 載入木頭圓凳與聖誕帽 AVer PTZ 攝影機 11 幀水平擺頭精靈列（-32° ~ +32° Yaw）
     const camSprites = {
@@ -197,14 +197,14 @@ export default function LivingSceneCanvas({
       pauseDuration: 4200
     };
 
-    // 初始化窗外三層景深雪花粒子 (範圍 x=712..956, y=108..372)
+    // 初始化窗外三層景深雪花粒子 (完整涵蓋四片微斜玻璃範圍 x=710..956, y=100..374)
     const snowflakes = [];
     const initSnow = () => {
       for (let i = 0; i < 55; i++) {
         snowflakes.push({
           layer: 0,
-          x: 712 + Math.random() * 244,
-          y: 108 + Math.random() * 264,
+          x: 710 + Math.random() * 246,
+          y: 100 + Math.random() * 274,
           size: 2,
           vy: 0.16 + Math.random() * 0.14,
           vx: (Math.random() - 0.5) * 0.08,
@@ -217,8 +217,8 @@ export default function LivingSceneCanvas({
       for (let i = 0; i < 38; i++) {
         snowflakes.push({
           layer: 1,
-          x: 712 + Math.random() * 244,
-          y: 108 + Math.random() * 264,
+          x: 710 + Math.random() * 246,
+          y: 100 + Math.random() * 274,
           size: 3,
           vy: 0.28 + Math.random() * 0.18,
           vx: (Math.random() - 0.5) * 0.12,
@@ -231,8 +231,8 @@ export default function LivingSceneCanvas({
       for (let i = 0; i < 16; i++) {
         snowflakes.push({
           layer: 2,
-          x: 712 + Math.random() * 244,
-          y: 108 + Math.random() * 264,
+          x: 710 + Math.random() * 246,
+          y: 100 + Math.random() * 274,
           size: 4,
           vy: 0.38 + Math.random() * 0.22,
           vx: (Math.random() - 0.5) * 0.15,
@@ -309,9 +309,12 @@ export default function LivingSceneCanvas({
       // ========================================================================
       sCtx.clearRect(0, 0, 1024, 576);
 
-      const cabinGlow = 0.25 + 0.15 * Math.sin(now * 0.003);
-      sCtx.fillStyle = `rgba(255, 210, 110, ${cabinGlow.toFixed(3)})`;
-      sCtx.fillRect(838, 314, 26, 12);
+      // 精準校準遠方小木屋三扇真實窗戶暖光（閣樓窗、一樓左窗、一樓右窗）
+      const cabinGlow = 0.22 + 0.14 * Math.sin(now * 0.003);
+      sCtx.fillStyle = `rgba(255, 218, 115, ${cabinGlow.toFixed(3)})`;
+      sCtx.fillRect(866, 311, 5, 6);
+      sCtx.fillRect(856, 326, 24, 8);
+      sCtx.fillRect(895, 327, 15, 7);
 
       chimneySmoke.forEach((sm) => {
         sm.age += 0.22;
@@ -329,12 +332,12 @@ export default function LivingSceneCanvas({
         f.y += f.vy;
         f.x += f.vx + Math.sin(now * f.swayFreq + f.phase) * f.swayAmp;
 
-        if (f.y > 372) {
-          f.y = 108;
-          f.x = 712 + Math.random() * 244;
+        if (f.y > 374) {
+          f.y = 100;
+          f.x = 710 + Math.random() * 246;
         }
-        if (f.x < 712) f.x = 954;
-        if (f.x > 955) f.x = 713;
+        if (f.x < 710) f.x = 955;
+        if (f.x > 956) f.x = 711;
 
         const px = Math.round(f.x);
         const py = Math.round(f.y);
@@ -758,7 +761,7 @@ export default function LivingSceneCanvas({
         className="scene-layer snow-canvas"
       />
       <img
-        src="./assets/window_fg.png?v=4"
+        src="./assets/window_fg.png?v=5"
         alt=""
         className="scene-layer window-fg-mask"
         draggable={false}
@@ -994,9 +997,9 @@ function drawPixelBubble(ctx, cx, cy, rawText, bgColor, textColor) {
  * - 開獎定格：轉向左方注目黑板開獎數字並亮起頂部錄影紅燈
  */
 function drawPtzCameraOnStool(ctx, camSprites, camState, now, rolling, revealed) {
-  const STOOL_X = 650;
+  const STOOL_X = 636;
   const STOOL_Y = 468;
-  const CAM_X = 647;
+  const CAM_X = 633;
   const CAM_Y = 406;
   const FRAME_W = 70;
   const FRAME_H = 74;

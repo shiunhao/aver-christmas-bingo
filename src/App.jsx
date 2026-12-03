@@ -373,9 +373,9 @@ export default function App() {
     <div className="app-viewport" onClick={unlockAudio}>
       {/* 16:9 像素級鎖定比例舞台容器 (1024 x 576 座標空間) */}
       <div className="stage-container">
-        {/* 底層：無字乾淨背景圖 (v5：等比微加大像素黑板木框，已清除舊字與雜訊) */}
+        {/* 底層：無字乾淨背景圖 (v6：全中軸 X=510 對齊、男生周邊木牆修復、完整窗框與斜角積雪) */}
         <img
-          src="./assets/scene_clean.png?v=5"
+          src="./assets/scene_clean.png?v=6"
           alt="AVer 聖誕幸運賓果場景"
           className="scene-layer base-scene-img"
           draggable={false}
