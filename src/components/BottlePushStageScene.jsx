@@ -1611,6 +1611,20 @@ export function BottlePushRankingStageScene({
         fontFamily: "'Microsoft JhengHei', 'Noto Sans TC', sans-serif",
       }}
     >
+      {/* 純 CSS 三色斜切穩態底層防線（於進場插接完成後無縫就位，杜絕全螢幕切換掉色塊） */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 0,
+          animation: `bpFadeIn 0.01s linear ${d(1.05)} both`,
+        }}
+      >
+        <div style={{ position: 'absolute', inset: 0, background: '#1D2088', clipPath: 'polygon(0 0, 1358px 0, 1158px 1080px, 0 1080px)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: '#E60012', clipPath: 'polygon(1380px 0, 1920px 0, 1920px 1080px, 1180px 1080px)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: '#F6F1E7', clipPath: 'polygon(0 908px, 1198px 908px, 1166px 1080px, 0 1080px)' }} />
+      </div>
       {/* 圖層 1：與第 8 頁「頒獎時刻（AwardStageScene）」100% 同源之建築三色斜切進場編舞 */}
       <svg
         width="1920"

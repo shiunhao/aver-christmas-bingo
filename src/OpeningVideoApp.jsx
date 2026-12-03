@@ -648,18 +648,34 @@ const CARD_SNOW_DOTS_RIGHT = (() => {
  * 【全新開場待機主視覺幕（0.00s ~ 3.00s）】：「聖誕活動即將開始」
  * - 升級 72 顆遠近景深六角冰晶飄雪 ＋ 底部雙區自適應粉雪顆粒感動態物理積雪
  * - 左側深藍「即將開始」襯塊與右側「AVer 懸浮名牌塊」上緣同步累積療癒粉雪小雪帽
+ * - 抗全螢幕掉層架構：左側品牌紅採純 CSS clip-path 獨立底塊，建築座標線／空心 2026／斜切雙線抽為純靜態 SVG，
+ *   斜線流光點與呼吸星芒改以純 CSS @keyframes 驅動（徹底消除 60fps React 重繪引發之 Chromium 跨 iframe SVG 蒸發 Bug！）
  */
-function SceneStandbyOpening({ t, idleSec = 0, isSleeping = false, snowResetSeed = 0 }) {
+const STANDBY_CSS_ANIM = `
+@keyframes averStandbyRunner {
+  0%   { transform: translate3d(1130px, 0px, 0); }
+  100% { transform: translate3d(985px, 1080px, 0); }
+}
+@keyframes averStandbyStarA {
+  0%, 100% { transform: scale(0.92); opacity: 0.76; }
+  50%      { transform: scale(1.06); opacity: 1; }
+}
+@keyframes averStandbyStarB {
+  0%, 100% { transform: scale(1.04); opacity: 0.95; }
+  50%      { transform: scale(0.92); opacity: 0.65; }
+}
+@keyframes averStandbyDotPulse {
+  0%, 100% { transform: scale(0.88); }
+  50%      { transform: scale(1.10); }
+}
+`;
+
+function SceneStandbyOpening({ t, isSleeping = false, snowResetSeed = 0 }) {
   const [snowFill, setSnowFill] = useState(0.2);
-  const animClock = t > 0 ? t : idleSec;
-  const pulse = 0.5 + 0.5 * Math.sin(animClock * 2.0);
-  const runnerT = (animClock * 0.35) % 1;
 
   // 斜切建築分割座標：左側大片品牌重點紅主舞台 (0..1130 -> 0..985)，右側羊絨冷白精品留白區
   const slashTopX = 1130;
   const slashBotX = 985;
-  const runnerX = slashTopX + (slashBotX - slashTopX) * runnerT;
-  const runnerY = 1080 * runnerT;
 
   // 2.42s ~ 3.00s：由右側俐落橫掃轉入純淨羊絨白畫布，無縫銜接 3.00s 的 AVer 標誌外框跑線
   const wipeToLogo = easeInOutQuart(prog(t, 2.42, 0.58));
@@ -669,7 +685,21 @@ function SceneStandbyOpening({ t, idleSec = 0, isSleeping = false, snowResetSeed
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#F5F4F0', overflow: 'hidden' }}>
-      {/* 全向量抗鋸齒建築幾何舞台與斜切分割線 */}
+      <style>{STANDBY_CSS_ANIM}</style>
+
+      {/* 圖層 1（純 CSS 防掉層底塊）：左側大片品牌重點紅斜切主舞台，絕不依賴動態 SVG，進出全螢幕 100% 永不消失 */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: BRAND_RED,
+          clipPath: `polygon(0 0, ${slashTopX}px 0, ${slashBotX}px 1080px, 0 1080px)`,
+          pointerEvents: 'none',
+          zIndex: 1,
+        }}
+      />
+
+      {/* 圖層 2（純靜態零重繪 SVG）：建築座標細線、右上空心 2026 與對角藍紅雙斜線 */}
       <svg
         width="1920"
         height="1080"
@@ -677,9 +707,6 @@ function SceneStandbyOpening({ t, idleSec = 0, isSleeping = false, snowResetSeed
         shapeRendering="geometricPrecision"
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
       >
-        {/* 左側大片品牌重點紅斜切主舞台（已移除左上角深藍梯形塊） */}
-        <polygon points={`0,0 ${slashTopX},0 ${slashBotX},1080 0,1080`} fill={BRAND_RED} />
-
         {/* 右側羊絨白留白區：精密建築座標細線 */}
         <line x1="1060" y1="295" x2="1920" y2="295" stroke="rgba(29,32,136,0.14)" strokeWidth="1.5" />
         <line x1="1495" y1="0" x2="1495" y2="1080" stroke="rgba(29,32,136,0.10)" strokeWidth="1.5" />
@@ -705,23 +732,54 @@ function SceneStandbyOpening({ t, idleSec = 0, isSleeping = false, snowResetSeed
         {/* 與斜切邊 100% 共點貼合的品牌深藍主斜線 + 平行重點紅副斜線 */}
         <line x1={slashTopX} y1="0" x2={slashBotX} y2="1080" stroke={BRAND_BLUE} strokeWidth="4" />
         <line x1={slashTopX + 18} y1="0" x2={slashBotX + 18} y2="1080" stroke={BRAND_RED} strokeWidth="2" />
+      </svg>
 
-        {/* 斜線流光領跑飾點（待機與開場期間優雅流動） */}
-        <circle cx={runnerX} cy={runnerY} r="6.5" fill="#FFFFFF" stroke={BRAND_BLUE} strokeWidth="3" />
-
-        {/* 節慶八角幾何星芒點綴（呼吸微光） */}
-        <g transform={`translate(935, 228) scale(${0.92 + 0.14 * pulse})`} opacity={0.75 + 0.25 * pulse}>
-          <path
-            d="M 0 -26 L 5 -5 L 26 0 L 5 5 L 0 26 L -5 5 L -26 0 L -5 -5 Z"
-            fill="#FFFFFF"
-          />
-        </g>
-        <g transform={`translate(1810, 355) scale(${1.04 - 0.12 * pulse})`} opacity={0.65 + 0.3 * (1 - pulse)}>
-          <path
-            d="M 0 -18 L 4 -4 L 18 0 L 4 4 L 0 18 L -4 4 L -18 0 L -4 -4 Z"
-            fill={BRAND_RED}
-          />
-        </g>
+      {/* 圖層 3（純 CSS 輕量 GPU 動態點綴）：斜線流光白點與兩顆呼吸八角星芒，完全與底層靜態圖分離 */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '-8px',
+          top: '-8px',
+          width: '16px',
+          height: '16px',
+          borderRadius: '50%',
+          background: '#FFFFFF',
+          border: `3px solid ${BRAND_BLUE}`,
+          boxSizing: 'border-box',
+          pointerEvents: 'none',
+          zIndex: 3,
+          animation: isSleeping ? 'none' : 'averStandbyRunner 2.86s linear infinite',
+        }}
+      />
+      <svg
+        width="56"
+        height="56"
+        viewBox="-28 -28 56 56"
+        style={{
+          position: 'absolute',
+          left: '907px',
+          top: '200px',
+          pointerEvents: 'none',
+          zIndex: 3,
+          animation: isSleeping ? 'none' : 'averStandbyStarA 3.14s ease-in-out infinite',
+        }}
+      >
+        <path d="M 0 -26 L 5 -5 L 26 0 L 5 5 L 0 26 L -5 5 L -26 0 L -5 -5 Z" fill="#FFFFFF" />
+      </svg>
+      <svg
+        width="40"
+        height="40"
+        viewBox="-20 -20 40 40"
+        style={{
+          position: 'absolute',
+          left: '1790px',
+          top: '335px',
+          pointerEvents: 'none',
+          zIndex: 3,
+          animation: isSleeping ? 'none' : 'averStandbyStarB 3.14s ease-in-out infinite',
+        }}
+      >
+        <path d="M 0 -18 L 4 -4 L 18 0 L 4 4 L 0 18 L -4 4 L -18 0 L -4 -4 Z" fill={BRAND_RED} />
       </svg>
 
       {/* 60fps 粉雪顆粒感 × 物理落雪累積高度場 Canvas 層 */}
@@ -837,7 +895,7 @@ function SceneStandbyOpening({ t, idleSec = 0, isSleeping = false, snowResetSeed
               height: '18px',
               background: BRAND_RED,
               display: 'inline-block',
-              transform: `scale(${0.88 + 0.22 * pulse})`,
+              animation: isSleeping ? 'none' : 'averStandbyDotPulse 3.14s ease-in-out infinite',
             }}
           />
         </div>
@@ -1037,12 +1095,12 @@ function SceneStandbyOpening({ t, idleSec = 0, isSleeping = false, snowResetSeed
  * 標誌跑線幕（3.00s ~ 5.22s，內部相對時間 t: 0.00s ~ 2.22s）：
  * 緊貼 A-V-e-r 每個字母幾何斜角與圓弧的「銳利文字外框線」從左端順時針一氣呵成跑到尾
  */
-function Scene00LogoIntro({ t }) {
-  const plateReveal = easeOutExpo(prog(t, 0.02, 0.48));
-  const logoAlpha = easeOutCubic(prog(t, 0.14, 0.38));
-  const traceP = easeInOutQuart(prog(t, 0.48, 1.26));
-  const wipeIn = easeInOutQuart(prog(t, 1.76, 0.46));
-  const axisGrow = easeOutExpo(prog(t, 0.08, 0.72));
+function Scene00LogoIntro({ t, isStandbyFrame = false }) {
+  const plateReveal = isStandbyFrame ? 1 : easeOutExpo(prog(t, 0.02, 0.48));
+  const logoAlpha = isStandbyFrame ? 1 : easeOutCubic(prog(t, 0.14, 0.38));
+  const traceP = isStandbyFrame ? 0 : easeInOutQuart(prog(t, 0.48, 1.26));
+  const wipeIn = isStandbyFrame ? 0 : easeInOutQuart(prog(t, 1.76, 0.46));
+  const axisGrow = isStandbyFrame ? 1 : easeOutExpo(prog(t, 0.08, 0.72));
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#F4F3EF', overflow: 'hidden' }}>
@@ -1783,6 +1841,20 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
         />
       </div>
 
+      {/* 純 CSS clip-path 斜切米白兜底遮罩：確保影片播映中途進出全螢幕時斜切遮罩絕不閃爍或消失 */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: '#F6F5F1',
+          clipPath: portraitOnRight
+            ? `polygon(0 0, ${slashTopX}px 0, ${slashBotX}px 1080px, 0 1080px)`
+            : `polygon(${slashTopX}px 0, 1920px 0, 1920px 1080px, ${slashBotX}px 1080px)`,
+          pointerEvents: 'none',
+          zIndex: 2,
+        }}
+      />
+
       <svg
         width="1920"
         height="1080"
@@ -2142,7 +2214,6 @@ export default function OpeningVideoApp() {
   const videoStartSec = OPENING_OFFSET; // 純影片模式一律直接由 3.00s Logo 描邊進場，絕不先顯示待機雪花頁！
 
   const [currentTime, setCurrentTime] = useState(isVideoOnly ? videoStartSec : 0);
-  const [idleSec, setIdleSec] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSleeping, setIsSleeping] = useState(isEmbedMode && isVideoOnly);
   const [snowResetSeed, setSnowResetSeed] = useState(0);
@@ -2248,26 +2319,15 @@ export default function OpeningVideoApp() {
     };
   }, [standbyAudioBlocked, isSleeping, isMuted, bgmVolume]);
 
-  // 待機時讓開場主視覺具備柔和細膩的流光呼吸與飄雪動態（被導播系統隱藏休眠時自動暫停以釋放 100% GPU/CPU）
-  useEffect(() => {
-    if (isRenderMode || isPlaying || currentTime > 0.01 || isSleeping) return;
-    let id;
-    const t0 = performance.now();
-    const loop = (now) => {
-      setIdleSec((now - t0) / 1000);
-      id = requestAnimationFrame(loop);
-    };
-    id = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(id);
-  }, [isRenderMode, isPlaying, currentTime, isSleeping]);
-
-  // 監聽全螢幕狀態與調整最佳投影縮放比例
+  // 監聽全螢幕狀態與調整最佳投影縮放比例（含 ResizeObserver + fullscreenchange + 120ms 二次校準，杜絕進出全螢幕回彈錯位）
   useEffect(() => {
     if (isRenderMode) {
       setScale(1);
       return;
     }
-    const updateScale = () => {
+    let timerId = null;
+    let rafId = null;
+    const applyScale = () => {
       const fs = Boolean(document.fullscreenElement) || isEmbedMode;
       setIsFullscreen(fs);
       const vw = window.innerWidth;
@@ -2275,12 +2335,29 @@ export default function OpeningVideoApp() {
       const s = fs ? Math.min(vw / 1920, vh / 1080) : Math.min(vw / 1920, vh / 1080) * 0.96;
       setScale(Math.max(0.2, s));
     };
+    const updateScale = () => {
+      applyScale();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyScale);
+      if (timerId) clearTimeout(timerId);
+      timerId = setTimeout(applyScale, 120);
+    };
     updateScale();
     window.addEventListener('resize', updateScale);
     document.addEventListener('fullscreenchange', updateScale);
+    document.addEventListener('webkitfullscreenchange', updateScale);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && stageContainerRef.current) {
+      ro = new ResizeObserver(updateScale);
+      ro.observe(stageContainerRef.current);
+    }
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timerId) clearTimeout(timerId);
+      if (ro) ro.disconnect();
       window.removeEventListener('resize', updateScale);
       document.removeEventListener('fullscreenchange', updateScale);
+      document.removeEventListener('webkitfullscreenchange', updateScale);
     };
   }, [isRenderMode, isEmbedMode]);
 
@@ -2291,13 +2368,40 @@ export default function OpeningVideoApp() {
       return;
     }
 
+    let lastAudioTime = -1;
+    let audioStallFrames = 0;
+
     const tick = (now) => {
       if (lastFrameTsRef.current == null) lastFrameTsRef.current = now;
-      const dt = (now - lastFrameTsRef.current) / 1000;
+      const dt = Math.min(0.1, Math.max(0, (now - lastFrameTsRef.current) / 1000));
       lastFrameTsRef.current = now;
 
       const audio = audioRef.current;
-      if (audio && !audio.paused && !Number.isNaN(audio.currentTime)) {
+      const audioPlayable =
+        audio &&
+        !audio.paused &&
+        audio.readyState >= 2 &&
+        !Number.isNaN(audio.currentTime);
+
+      let useAudioClock = false;
+      if (audioPlayable) {
+        const at = audio.currentTime;
+        if (lastAudioTime >= 0 && Math.abs(at - lastAudioTime) < 0.0005) {
+          audioStallFrames += 1;
+        } else {
+          audioStallFrames = 0;
+        }
+        lastAudioTime = at;
+        // 僅在音訊時鐘確實穩定推進時採信 audio.currentTime；若尚在緩衝或無音訊裝置則自動以 wall-clock 平滑播放，絕不卡白屏！
+        if (audioStallFrames < 4 && at > 0) {
+          useAudioClock = true;
+        }
+      } else {
+        audioStallFrames = 0;
+        lastAudioTime = -1;
+      }
+
+      if (useAudioClock) {
         const at = audio.currentTime;
         if (at >= TOTAL_DURATION) {
           setCurrentTime(TOTAL_DURATION);
@@ -2371,6 +2475,15 @@ export default function OpeningVideoApp() {
   }, [isStandbyOnly, isVideoOnly, videoStartSec, isPlaying, currentTime]);
 
   const toggleFullscreen = useCallback(() => {
+    // 嵌入導播系統時，全螢幕統一委派給外層 DirectorApp 控管，杜絕 iframe 單獨全螢幕蓋住導播選單與轉場！
+    if (isEmbedMode) {
+      try {
+        window.parent?.postMessage({ type: 'DIRECTOR_TOGGLE_FULLSCREEN' }, '*');
+      } catch {
+        // 忽略跨窗錯誤
+      }
+      return;
+    }
     const el = stageContainerRef.current;
     if (!el) return;
     if (!document.fullscreenElement) {
@@ -2378,16 +2491,16 @@ export default function OpeningVideoApp() {
     } else {
       document.exitFullscreen?.().catch(() => {});
     }
-  }, []);
+  }, [isEmbedMode]);
 
   // 支援現場控台鍵盤快捷鍵：純首頁模式（isStandbyOnly）完全禁用空白鍵與 Enter，100% 杜絕開頭誤觸播片！
-  // 嵌入導播系統時若焦點落入 iframe，自動將數字鍵 1~9 與 M 鍵轉交外層導播系統，保證切景永不失靈！
+  // 嵌入導播系統時若焦點落入 iframe，自動將數字鍵 0~9、-、M 與 F 鍵轉交外層導播系統，保證切景與全螢幕永不失靈！
   useEffect(() => {
     if (isRenderMode) return;
     const onKeyDown = (e) => {
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea') return;
-      if (isEmbedMode && (/^[1-9]$/.test(e.key) || e.key === 'm' || e.key === 'M')) {
+      if (isEmbedMode && (/^[0-9-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         try {
           window.parent?.postMessage({ type: 'DIRECTOR_HOTKEY', key: e.key }, '*');
@@ -2504,6 +2617,16 @@ export default function OpeningVideoApp() {
     return () => window.removeEventListener('message', onMessage);
   }, [isStandbyOnly, isVideoOnly, videoStartSec, togglePlay]);
 
+  // 僅於元件首次掛載時通知外層導播系統一次 READY，避免隨 currentTime 重送導致影片歸零重播！
+  useEffect(() => {
+    if (!isEmbedMode || isRenderMode) return;
+    try {
+      window.parent?.postMessage({ type: 'OPENING_READY', viewMode }, '*');
+    } catch {
+      // 忽略跨窗錯誤
+    }
+  }, [isEmbedMode, isRenderMode, viewMode]);
+
   const handleUpdateExec = (idx, field, val) => {
     setExecutives((prev) => prev.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
   };
@@ -2520,7 +2643,6 @@ export default function OpeningVideoApp() {
       return (
         <SceneStandbyOpening
           t={currentTime}
-          idleSec={idleSec}
           isSleeping={isSleeping}
           snowResetSeed={snowResetSeed}
         />
@@ -2528,7 +2650,7 @@ export default function OpeningVideoApp() {
     }
     const relT = currentTime - OPENING_OFFSET;
     if (relT < 2.22) {
-      return <Scene00LogoIntro t={relT} />;
+      return <Scene00LogoIntro t={relT} isStandbyFrame={!isRenderMode && !isPlaying && relT < 0.02} />;
     }
     if (relT < 5.5) {
       return <Scene01StaggeredIntro t={relT} executives={executives} />;

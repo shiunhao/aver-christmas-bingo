@@ -3723,13 +3723,31 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
     save();
   }
 
-  /* ---------- 舞台等比縮放 ---------- */
-  function fitStage() {
+  /* ---------- 舞台等比縮放（含二次延遲校準，避免退出全螢幕回彈錯位） ---------- */
+  var fitStageTimer = null;
+  var fitStageRaf = null;
+  function applyFitStage() {
     var vw = window.innerWidth, vh = window.innerHeight;
+    if (!vw || !vh) return;
     var s = Math.min(vw / STAGE_W, vh / STAGE_H);
     var stage = $('#stage');
+    if (!stage) return;
     stage.style.transform = 'translate(' + ((vw - STAGE_W * s) / 2) + 'px,'
       + ((vh - STAGE_H * s) / 2) + 'px) scale(' + s + ')';
+  }
+  function fitStage() {
+    applyFitStage();
+    if (fitStageRaf) cancelAnimationFrame(fitStageRaf);
+    fitStageRaf = requestAnimationFrame(applyFitStage);
+    if (fitStageTimer) clearTimeout(fitStageTimer);
+    fitStageTimer = setTimeout(applyFitStage, 120);
+  }
+  function updateFullBtn(isFs) {
+    var b = $('#btnFull');
+    if (!b) return;
+    b.innerHTML = isFs
+      ? '<span class="ico">⛶</span>退出全螢幕'
+      : '<span class="ico">🎄</span>全螢幕';
   }
 
   /* ---------- 雪花 ---------- */
@@ -4511,6 +4529,11 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
         return;
       }
       if (typing || inModal) return;
+      if (isEmbeddedInDirector && (/^[0-9-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')) {
+        e.preventDefault();
+        try { window.parent && window.parent.postMessage({ type: 'DIRECTOR_HOTKEY', key: e.key }, '*'); } catch (err) {}
+        return;
+      }
       if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
         if (window.XmasAudio) { try { window.XmasAudio.init(); } catch (err) {} }
@@ -4525,7 +4548,17 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
     });
 
     window.addEventListener('resize', fitStage);
-    document.addEventListener('fullscreenchange', fitStage);
+    document.addEventListener('fullscreenchange', function () {
+      fitStage();
+      if (!isEmbeddedInDirector) updateFullBtn(!!document.fullscreenElement);
+    });
+    document.addEventListener('webkitfullscreenchange', fitStage);
+    if (typeof ResizeObserver !== 'undefined' && $('#viewport')) {
+      try {
+        var vpObserver = new ResizeObserver(fitStage);
+        vpObserver.observe($('#viewport'));
+      } catch (err) {}
+    }
   }
 
   var exportTarget = null;   // 'list' = 名單備份 / 'record' = 中獎紀錄
@@ -4563,6 +4596,12 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
   }
 
   function toggleFull() {
+    // 嵌入導播系統時交由外層導播統一進出全螢幕，避免 iframe 單獨全螢幕蓋住導播選單與頤品大飯店尾牙介紹浮層！
+    if (window.self !== window.top) {
+      try { window.parent && window.parent.postMessage({ type: 'DIRECTOR_TOGGLE_FULLSCREEN' }, '*'); } catch (err) {}
+      sfx('click');
+      return;
+    }
     try {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen();
@@ -4687,7 +4726,13 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
   var directorEnterToken = 0;
   window.addEventListener('message', function (e) {
     var data = e && e.data;
-    if (!data || data.type !== 'DIRECTOR_BLESSING_CMD') return;
+    if (!data) return;
+    if (data.type === 'DIRECTOR_FS_STATE') {
+      updateFullBtn(!!data.isFullscreen);
+      fitStage();
+      return;
+    }
+    if (data.type !== 'DIRECTOR_BLESSING_CMD') return;
     if (typeof data.volume === 'number' && window.XmasAudio) {
       try { window.XmasAudio.setVolume(data.volume); } catch (err) {}
     }

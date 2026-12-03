@@ -994,10 +994,10 @@ function drawPixelBubble(ctx, cx, cy, rawText, bgColor, textColor) {
  * - 開獎定格：轉向左方注目黑板開獎數字並亮起頂部錄影紅燈
  */
 function drawPtzCameraOnStool(ctx, camSprites, camState, now, rolling, revealed) {
-  const STOOL_X = 630;
-  const STOOL_Y = 454;
-  const CAM_X = 627;
-  const CAM_Y = 392;
+  const STOOL_X = 650;
+  const STOOL_Y = 468;
+  const CAM_X = 647;
+  const CAM_Y = 406;
   const FRAME_W = 70;
   const FRAME_H = 74;
   const MAX_FRAME = 10;

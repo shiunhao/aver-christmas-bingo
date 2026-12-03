@@ -834,6 +834,21 @@ export function SpeechStageScene({ config, animKey, entryDelay = 0 }) {
       className="intermission-canvas"
       style={{ background: CREAM_WHITE }}
     >
+      {/* 純 CSS 穩態底層防線（於進場插接完成後無縫就位，杜絕全螢幕切換時大 SVG 偶發丟塊） */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 0,
+          animation: `bpFadeIn 0.01s linear ${d(1.0)} both`,
+        }}
+      >
+        <div style={{ position: 'absolute', inset: 0, background: BRAND_BLUE, clipPath: 'polygon(1265px 0, 1920px 0, 1920px 1080px, 1095px 1080px)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: INK_NAVY, clipPath: 'polygon(1465px 420px, 1920px 420px, 1920px 1080px, 1320px 1080px)' }} />
+        <div style={{ position: 'absolute', left: 0, top: 0, width: '76px', height: '1080px', background: BRAND_RED }} />
+        <div style={{ position: 'absolute', inset: 0, background: BRAND_RED, clipPath: 'polygon(945px 688px, 1438px 688px, 1384px 910px, 890px 910px)' }} />
+      </div>
       <svg
         width="1920"
         height="1080"
@@ -1186,6 +1201,20 @@ export function AwardStageScene({ config, animKey, entryDelay = 0 }) {
       className="intermission-canvas"
       style={{ background: '#090C24' }}
     >
+      {/* 純 CSS 三色斜切穩態底層防線（於進場插接完成後無縫就位，杜絕全螢幕切換掉色塊） */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 0,
+          animation: `bpFadeIn 0.01s linear ${d(1.05)} both`,
+        }}
+      >
+        <div style={{ position: 'absolute', inset: 0, background: BRAND_BLUE, clipPath: 'polygon(0 0, 1330px 0, 1130px 1080px, 0 1080px)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: BRAND_RED, clipPath: 'polygon(1352px 0, 1920px 0, 1920px 1080px, 1152px 1080px)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: CREAM_WHITE, clipPath: 'polygon(0 872px, 1178px 872px, 1140px 1080px, 0 1080px)' }} />
+      </div>
       <svg
         width="1920"
         height="1080"
@@ -1465,6 +1494,18 @@ export function BreakStageScene({ config, countdownSec, animKey, entryDelay = 0 
       className="intermission-canvas"
       style={{ background: CREAM_WHITE }}
     >
+      {/* 純 CSS 左紅斜塊穩態底層防線（於進場插接完成後無縫就位，杜絕全螢幕切換紅底消失） */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: BRAND_RED,
+          clipPath: 'polygon(0 0, 1020px 0, 880px 1080px, 0 1080px)',
+          pointerEvents: 'none',
+          zIndex: 0,
+          animation: `bpFadeIn 0.01s linear ${d(1.0)} both`,
+        }}
+      />
       <svg
         width="1920"
         height="1080"
@@ -1774,6 +1815,19 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
       className="intermission-canvas"
       style={{ background: '#14186B' }}
     >
+      {/* 純 CSS 紅藍滿版穩態底層防線（於進場插接完成後無縫就位） */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 0,
+          animation: `bpFadeIn 0.01s linear ${d(1.0)} both`,
+        }}
+      >
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #252BA6 0%, #181C7A 52%, #0C0F45 100%)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #BA0E29 0%, #8A081C 52%, #520410 100%)', clipPath: 'polygon(1042px 0, 1920px 0, 1920px 1080px, 878px 1080px)' }} />
+      </div>
       {/* 底層：一條建築流光金斜線 × 紅藍雙滿版高訂底色（左 AVer 皇家深藍 × 右耶誕絲絨深紅！） */}
       <svg
         width="1920"

@@ -268,20 +268,20 @@ textarea {
 }
 
 /* ==========================================================================
-   2. 中央黑板顯示區 (精準對齊原圖黑板內框 x=384..617, y=189..352)
+   2. 中央黑板顯示區 (精準對齊加大後之黑板內框 x=394..653, y=200..381)
    ========================================================================== */
 .chalkboard-zone {
   position: absolute;
-  left: 37.5%;
-  top: 34.54%;
-  width: 22.75%;
-  height: 28.3%;
+  left: 38.48%;
+  top: 34.72%;
+  width: 25.29%;
+  height: 31.42%;
   z-index: 8;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: calc(var(--u) * 1.1) calc(var(--u) * 0.8) calc(var(--u) * 0.9);
+  padding: calc(var(--u) * 1.15) calc(var(--u) * 0.85) calc(var(--u) * 0.95);
   cursor: pointer;
 }
 
@@ -289,18 +289,18 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--u) * 0.85);
+  gap: calc(var(--u) * 0.9);
   color: #f3ead2;
   font-family: 'Cubic 11', monospace;
-  font-size: calc(var(--u) * 1.88);
+  font-size: calc(var(--u) * 2.18);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-shadow: calc(var(--u) * 0.18) calc(var(--u) * 0.18) 0 #0d1f0b;
 }
 
 .chalk-star {
-  width: calc(var(--u) * 1.38);
-  height: calc(var(--u) * 1.38);
+  width: calc(var(--u) * 1.52);
+  height: calc(var(--u) * 1.52);
   display: block;
   image-rendering: pixelated;
   animation: starTwinkle 1.6s steps(2, end) infinite;
@@ -326,23 +326,23 @@ textarea {
   width: 100%;
 }
 
-/* 超大像素數字 (與原圖 24 完全同風格的米白像素大字 + 深綠立體陰影) */
+/* 超大像素數字 (遠距易讀加大版 + 深綠立體陰影) */
 .chalk-big-number {
   font-family: 'Press Start 2P', 'Silkscreen', monospace;
-  font-size: calc(var(--u) * 7.4);
+  font-size: calc(var(--u) * 9.4);
   line-height: 1;
   color: #fcf1cf;
   letter-spacing: -0.03em;
-  text-shadow: calc(var(--u) * 0.35) calc(var(--u) * 0.35) 0 #10240d,
+  text-shadow: calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 #10240d,
     calc(var(--u) * -0.1) calc(var(--u) * -0.1) 0 rgba(255, 255, 230, 0.25);
   display: inline-block;
 }
 
 .chalk-ready-number {
   font-family: 'Press Start 2P', 'Silkscreen', monospace;
-  font-size: calc(var(--u) * 3.6);
+  font-size: calc(var(--u) * 4.5);
   color: rgba(252, 241, 207, 0.78);
-  text-shadow: calc(var(--u) * 0.25) calc(var(--u) * 0.25) 0 #10240d;
+  text-shadow: calc(var(--u) * 0.28) calc(var(--u) * 0.28) 0 #10240d;
   animation: pulseReady 2s infinite ease-in-out;
 }
 
@@ -383,7 +383,7 @@ textarea {
 .chalk-footer {
   color: #d8dec8;
   font-family: 'Cubic 11', monospace;
-  font-size: calc(var(--u) * 1.32);
+  font-size: calc(var(--u) * 1.52);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-shadow: calc(var(--u) * 0.15) calc(var(--u) * 0.15) 0 #0d1f0b;
@@ -393,7 +393,7 @@ textarea {
 .chalk-phrase-badge {
   --px: calc(var(--u) * 0.16);
   position: absolute;
-  bottom: calc(var(--u) * -1.95);
+  bottom: calc(var(--u) * -2.25);
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
@@ -403,9 +403,9 @@ textarea {
   border-radius: 0;
   color: #fff4be;
   font-family: 'Cubic 11', monospace;
-  font-size: calc(var(--u) * 1.15);
+  font-size: calc(var(--u) * 1.28);
   font-weight: 700;
-  padding: calc(var(--u) * 0.24) calc(var(--u) * 0.82);
+  padding: calc(var(--u) * 0.28) calc(var(--u) * 0.9);
   text-shadow: calc(var(--u) * 0.14) calc(var(--u) * 0.14) 0 #180703;
   box-shadow:
     0 calc(var(--px) * -1) 0 0 #f2b763,
@@ -436,12 +436,12 @@ textarea {
 }
 
 /* ==========================================================================
-   3. 中央下方「抽下一號 ▶」按鈕與「空白鍵也能抽號」(座標 x=388..622, y=399..461，緊貼去背按鈕本體)
+   3. 中央下方「抽下一號 ▶」按鈕與「空白鍵也能抽號」(置中對齊加大黑板正下方)
    ========================================================================== */
 .draw-action-zone {
   position: absolute;
-  left: 37.89%;
-  top: 69.27%;
+  left: 39.7%;
+  top: 73.2%;
   width: 22.85%;
   z-index: 10;
   display: flex;

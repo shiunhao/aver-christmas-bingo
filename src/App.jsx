@@ -85,24 +85,30 @@ export default function App() {
     }
   }, [drawnNumbers]);
 
-  // 監聽全螢幕狀態變化
-  useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
-
-  // 追蹤是否受導播系統嵌入控管，非賓果頁時絕不允許任何背景殘響或誤觸發聲
+  // 監聽全螢幕狀態變化（嵌入導播時同步外層導播的全螢幕狀態，避免雙重 iframe 劫持）
   const isEmbeddedInDirector = typeof window !== 'undefined' && window.self !== window.top;
   const directorActiveRef = useRef(!isEmbeddedInDirector);
 
-  // 監聽來自雙螢幕導播系統 (DirectorApp) 之音控指令：切進賓果頁自動開啟音樂，切離開立刻靜止背景音樂（進度 100% 保留）
+  useEffect(() => {
+    const handleFsChange = () => {
+      if (!isEmbeddedInDirector) {
+        setIsFullscreen(Boolean(document.fullscreenElement));
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, [isEmbeddedInDirector]);
+
+  // 監聽來自雙螢幕導播系統 (DirectorApp) 之音控與全螢幕同步指令：切進賓果頁自動開啟音樂，切離開立刻靜止背景音樂（進度 100% 保留）
   useEffect(() => {
     const onDirectorMsg = (e) => {
       const data = e.data;
-      if (!data || data.type !== 'DIRECTOR_BINGO_CMD') return;
+      if (!data) return;
+      if (data.type === 'DIRECTOR_FS_STATE') {
+        setIsFullscreen(Boolean(data.isFullscreen));
+        return;
+      }
+      if (data.type !== 'DIRECTOR_BINGO_CMD') return;
       if (typeof data.volume === 'number') {
         soundEngine.setVolume(data.volume);
       }
@@ -214,14 +220,29 @@ export default function App() {
     };
   }, []);
 
-  // 鍵盤快捷鍵支援 (空白鍵抽號、H 開啟歷史盤面、B 慶祝煙火、ESC 關閉視窗)
+  // 鍵盤快捷鍵支援 (空白鍵抽號、H 開啟歷史盤面、B 慶祝煙火、ESC 關閉視窗；嵌入導播時同步轉發切景與全螢幕熱鍵)
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
+      const hasOpenModal = showHistory || showResetConfirm || showBingoModal || showQrModal;
+      if (
+        isEmbeddedInDirector &&
+        !hasOpenModal &&
+        (/^[0-9-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')
+      ) {
+        e.preventDefault();
+        try {
+          window.parent?.postMessage({ type: 'DIRECTOR_HOTKEY', key: e.key }, '*');
+        } catch {
+          // 忽略跨窗傳訊錯誤
+        }
+        return;
+      }
+
       if (e.code === 'Space') {
         e.preventDefault();
-        if (!showHistory && !showResetConfirm && !showBingoModal && !showQrModal) {
+        if (!hasOpenModal) {
           handleDrawNext();
         }
       } else if (e.key === 'h' || e.key === 'H') {
@@ -246,7 +267,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleDrawNext, showHistory, showResetConfirm, showBingoModal, showQrModal, isResettingCloud]);
+  }, [isEmbeddedInDirector, handleDrawNext, showHistory, showResetConfirm, showBingoModal, showQrModal, isResettingCloud]);
 
   // 切換背景音樂
   const toggleMusic = () => {
@@ -266,10 +287,18 @@ export default function App() {
     if (next) soundEngine.playClick();
   };
 
-  // 切換全螢幕
+  // 切換全螢幕（嵌入導播時委派外層導播大螢幕統一進出全螢幕，杜絕 iframe 單獨全螢幕蓋住導播選單與轉場）
   const toggleFullscreen = () => {
     unlockAudio();
     soundEngine.playClick();
+    if (isEmbeddedInDirector) {
+      try {
+        window.parent?.postMessage({ type: 'DIRECTOR_TOGGLE_FULLSCREEN' }, '*');
+      } catch {
+        // 忽略跨窗錯誤
+      }
+      return;
+    }
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {});
     } else {
@@ -344,9 +373,9 @@ export default function App() {
     <div className="app-viewport" onClick={unlockAudio}>
       {/* 16:9 像素級鎖定比例舞台容器 (1024 x 576 座標空間) */}
       <div className="stage-container">
-        {/* 底層：無字乾淨背景圖 (已清除黑板字、羊皮紙字、按鈕殘影與靜態假雪點) */}
+        {/* 底層：無字乾淨背景圖 (v5：等比微加大像素黑板木框，已清除舊字與雜訊) */}
         <img
-          src="./assets/scene_clean.png?v=4"
+          src="./assets/scene_clean.png?v=5"
           alt="AVer 聖誕幸運賓果場景"
           className="scene-layer base-scene-img"
           draggable={false}

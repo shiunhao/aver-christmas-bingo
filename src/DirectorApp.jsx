@@ -282,22 +282,53 @@ function TransitionOverlay({ mode, transKey, active }) {
 
 /**
  * 1920x1080 響應式置中縮放外框
+ * - 內建 ResizeObserver + resize + fullscreenchange + 120ms 二次校準，確保進出全螢幕瞬間零裁切、零黑縫！
  */
 function ScaledStage1080({ children, background = '#08090F' }) {
+  const outerRef = useRef(null);
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
+    let rafId = null;
+    let timerId = null;
+    const apply = () => {
+      const el = outerRef.current;
+      const vw = el ? el.clientWidth : window.innerWidth;
+      const vh = el ? el.clientHeight : window.innerHeight;
+      if (vw > 0 && vh > 0) {
+        const s = Math.min(vw / 1920, vh / 1080);
+        setScale(Math.max(0.2, s));
+      }
+    };
     const update = () => {
-      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-      setScale(Math.max(0.2, s));
+      apply();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(apply);
+      if (timerId) clearTimeout(timerId);
+      timerId = setTimeout(apply, 120);
     };
     update();
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    document.addEventListener('fullscreenchange', update);
+    document.addEventListener('webkitfullscreenchange', update);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && outerRef.current) {
+      ro = new ResizeObserver(update);
+      ro.observe(outerRef.current);
+    }
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timerId) clearTimeout(timerId);
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', update);
+      document.removeEventListener('fullscreenchange', update);
+      document.removeEventListener('webkitfullscreenchange', update);
+    };
   }, []);
 
   return (
     <div
+      ref={outerRef}
       style={{
         width: '100%',
         height: '100%',
@@ -343,6 +374,9 @@ function StageView() {
   const [animKey, setAnimKey] = useState(1);
   const [entryDelay, setEntryDelay] = useState(0);
   const [showDock, setShowDock] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
+  );
 
   const [hostsCfg, setHostsCfg] = useState(DEFAULT_HOSTS);
   const [photoboothCfg, setPhotoboothCfg] = useState(DEFAULT_PHOTOBOOTH);
@@ -660,18 +694,70 @@ function StageView() {
     [fadeAudio, safePlay, sendOpeningCmd, sendSpeechVideoCmd, sendBingoCmd, sendBlessingCmd]
   );
 
-  // 監聽來自開場 iframe 的正片播放狀態（影片一開始立刻收掉首頁暖場歌，回到雪花待機立刻淡入！）
+  // 監聽來自開場／祝福影片 iframe 的播放狀態與 READY 握手（徹底消除鍵 5 iframe onLoad 競態造成停在白畫面！）
   useEffect(() => {
     const onOpeningState = (e) => {
       const data = e.data;
-      if (!data || data.type !== 'OPENING_PLAY_STATE') return;
-      const nextStandby = Boolean(data.inStandby);
-      openingInStandbyRef.current = nextStandby;
-      setOpeningInStandby(nextStandby);
+      if (!data) return;
+      if (data.type === 'OPENING_PLAY_STATE') {
+        const nextStandby = Boolean(data.inStandby);
+        openingInStandbyRef.current = nextStandby;
+        setOpeningInStandby(nextStandby);
+      } else if (data.type === 'OPENING_READY') {
+        const { muted, volume } = bgmStateRef.current;
+        if (data.viewMode === 'video') {
+          if (activeSceneRef.current === 'speech-video') {
+            sendSpeechVideoCmd('play-main', { fromStart: true, muted, volume });
+          } else {
+            sendSpeechVideoCmd('sleep');
+          }
+        } else if (data.viewMode === 'standby') {
+          if (activeSceneRef.current === 'opening') {
+            sendOpeningCmd('wake', { muted, volume });
+          } else {
+            sendOpeningCmd('sleep');
+          }
+        }
+      }
     };
     window.addEventListener('message', onOpeningState);
     return () => window.removeEventListener('message', onOpeningState);
+  }, [sendOpeningCmd, sendSpeechVideoCmd]);
+
+  // 統一全螢幕總控與跨 iframe 狀態同步：所有內嵌子頁點「全螢幕」皆交由外層導播統一進出，絕不蓋住導播選單或頤品大飯店浮層！
+  const toggleStageFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
   }, []);
+
+  const broadcastFullscreenToFrames = useCallback((fsFlag) => {
+    const frames = [openingFrameRef.current, speechVideoFrameRef.current, bingoFrameRef.current, blessingFrameRef.current];
+    frames.forEach((fr) => {
+      try {
+        fr?.contentWindow?.postMessage({ type: 'DIRECTOR_FS_STATE', isFullscreen: Boolean(fsFlag) }, '*');
+      } catch {
+        // 忽略未就緒 iframe
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const syncFs = () => {
+      const fs = Boolean(document.fullscreenElement);
+      setIsFullscreen(fs);
+      broadcastFullscreenToFrames(fs);
+    };
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      document.removeEventListener('webkitfullscreenchange', syncFs);
+    };
+  }, [broadcastFullscreenToFrames]);
 
   // 監聽場景切換、首頁待機狀態與音控參數變化，自動同步七大舞台音樂開關與淡入淡出
   useEffect(() => {
@@ -943,11 +1029,7 @@ function StageView() {
         return true;
       }
       if (key === 'f' || key === 'F') {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-        } else {
-          document.exitFullscreen?.().catch(() => {});
-        }
+        toggleStageFullscreen();
         return true;
       }
       return false;
@@ -961,10 +1043,12 @@ function StageView() {
       }
     };
 
-    // 接收來自子 iframe 轉發的導播熱鍵（即使焦點落在子頁面內，按 1~9 或 M 依然秒切大螢幕！）
+    // 接收來自子 iframe 轉發的導播熱鍵與全螢幕切換請求（確保 11 頁任何頁面焦點下切景與全螢幕 100% 一致！）
     const onIframeHotkey = (e) => {
       if (e.data?.type === 'DIRECTOR_HOTKEY' && typeof e.data.key === 'string') {
         handleHotkey(e.data.key);
+      } else if (e.data?.type === 'DIRECTOR_TOGGLE_FULLSCREEN') {
+        toggleStageFullscreen();
       }
     };
 
@@ -974,7 +1058,7 @@ function StageView() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('message', onIframeHotkey);
     };
-  }, [switchScene]);
+  }, [switchScene, toggleStageFullscreen, updateBottleStateAndSync]);
 
   const deckClass =
     transitionMode === '3d-cube'
@@ -1035,15 +1119,9 @@ function StageView() {
         </button>
         <button
           className="dock-btn"
-          onClick={() => {
-            if (!document.fullscreenElement) {
-              document.documentElement.requestFullscreen?.().catch(() => {});
-            } else {
-              document.exitFullscreen?.().catch(() => {});
-            }
-          }}
+          onClick={toggleStageFullscreen}
         >
-          ⛶ 全螢幕
+          {isFullscreen ? '⛶ 退出全螢幕' : '⛶ 全螢幕'}
         </button>
         <button
           className="dock-btn dock-close-btn"
@@ -1123,6 +1201,7 @@ function StageView() {
             className="scene-iframe"
             allow="autoplay; fullscreen"
             onLoad={() => {
+              broadcastFullscreenToFrames(Boolean(document.fullscreenElement));
               if (activeSceneRef.current === 'bingo' && !bgmStateRef.current.muted) {
                 sendBingoCmd('enter', { volume: bgmStateRef.current.volume });
               } else {
@@ -1140,6 +1219,7 @@ function StageView() {
             className="scene-iframe"
             allow="autoplay; fullscreen"
             onLoad={() => {
+              broadcastFullscreenToFrames(Boolean(document.fullscreenElement));
               if (activeSceneRef.current === 'blessing' && !bgmStateRef.current.muted) {
                 sendBlessingCmd('enter', { volume: bgmStateRef.current.volume });
               } else {
