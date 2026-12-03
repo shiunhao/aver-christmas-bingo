@@ -1036,6 +1036,16 @@ body {
   transform: translateY(0px) scale(0.99);
 }
 
+.hotel-close-btn {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.hotel-close-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 12px 28px rgba(230, 0, 18, 0.56), 0 0 20px rgba(247, 222, 138, 0.45) !important;
+  filter: brightness(1.08);
+}
+
 @keyframes bpCrownFloat {
   0%, 100% { transform: translateY(0px) scale(1); }
   50% { transform: translateY(-8px) scale(1.025); }

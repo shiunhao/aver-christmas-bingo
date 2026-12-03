@@ -11,6 +11,7 @@ import {
   BottlePushStageScene,
   BottlePushRankingStageScene,
 } from './components/BottlePushStageScene.jsx';
+import { HotelShowcaseOverlay } from './components/HotelShowcaseOverlay.jsx';
 import {
   BOTTLE_STORAGE_KEY,
   computeBottleRankings,
@@ -24,6 +25,7 @@ import {
 } from './utils/bottlePushData.js';
 
 const CHANNEL_NAME = 'aver-2026-director-v1';
+const HOTEL_SHOWCASE_STORAGE_KEY = 'aver_2026_hotel_showcase_open_v1';
 const withBase = (p) => `${import.meta.env.BASE_URL}${p.replace(/^\//, '')}`;
 
 const SCENES = [
@@ -125,9 +127,9 @@ const SCENES = [
     id: 'award',
     keyNum: '0',
     icon: '🏆',
-    name: '祝福卡頒獎',
+    name: '頒獎時刻',
     shortName: '頒獎時刻',
-    desc: '樹下合照頒獎主視覺（自動淡入經典歡慶聖誕組曲循環）',
+    desc: '通用榮耀頒獎主視覺（適用賓果連線、幸運卡抽獎與各項得主上台領獎，自動淡入歡慶聖誕組曲）',
     type: 'native',
     accent: '#F59E0B',
   },
@@ -175,8 +177,9 @@ const DEFAULT_SPEECH = {
 
 const DEFAULT_AWARD = {
   title: '頒獎時刻',
-  awardName: '祝福卡幸運得主・上台領獎',
-  subtitle: '恭喜幸運得主・把溫暖祝福帶回家',
+  badge: '幸運頒獎',
+  awardName: '恭喜幸運得主・請上台領獎',
+  subtitle: '掌聲獻給幸運得主・把耶誕好禮與祝福帶回家',
 };
 
 const DEFAULT_BREAK = {
@@ -280,7 +283,7 @@ function TransitionOverlay({ mode, transKey, active }) {
 /**
  * 1920x1080 響應式置中縮放外框
  */
-function ScaledStage1080({ children }) {
+function ScaledStage1080({ children, background = '#08090F' }) {
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
@@ -298,7 +301,7 @@ function ScaledStage1080({ children }) {
       style={{
         width: '100%',
         height: '100%',
-        background: '#08090F',
+        background,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -349,6 +352,12 @@ function StageView() {
   const [bottleState, setBottleState] = useState(() => loadBottleState());
   const bottleStateRef = useRef(bottleState);
   bottleStateRef.current = bottleState;
+  const [hotelShowcaseOpen, setHotelShowcaseOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('hotel') === '1';
+  });
+  const hotelShowcaseRef = useRef(hotelShowcaseOpen);
+  hotelShowcaseRef.current = hotelShowcaseOpen;
   const [countdownSec, setCountdownSec] = useState(600);
   const [countdownRunning, setCountdownRunning] = useState(false);
 
@@ -404,6 +413,20 @@ function StageView() {
     });
   }, []);
 
+  const setHotelShowcaseAndSync = useCallback((nextVal) => {
+    setHotelShowcaseOpen((prev) => {
+      const resolved = typeof nextVal === 'function' ? Boolean(nextVal(prev)) : Boolean(nextVal);
+      hotelShowcaseRef.current = resolved;
+      try {
+        window.localStorage.setItem(HOTEL_SHOWCASE_STORAGE_KEY, resolved ? '1' : '0');
+      } catch {
+        // 忽略無痕模式儲存限制
+      }
+      channelRef.current?.postMessage({ type: 'STAGE_STATE', hotelShowcaseOpen: resolved });
+      return resolved;
+    });
+  }, []);
+
   const broadcastStageState = useCallback(
     (overrides = {}) => {
       channelRef.current?.postMessage({
@@ -415,6 +438,7 @@ function StageView() {
         breakTrackName: overrides.breakTrackName ?? customBreakAudio.name,
         raceTrackName: overrides.raceTrackName ?? customRaceAudio.name,
         bottleState: overrides.bottleState ?? bottleStateRef.current,
+        hotelShowcaseOpen: overrides.hotelShowcaseOpen ?? hotelShowcaseRef.current,
       });
     },
     [customAwardAudio.name, customBreakAudio.name, customRaceAudio.name]
@@ -692,6 +716,9 @@ function StageView() {
 
       // 離開舊頁面第一時間立刻收掉其聲音與背景動畫，絕不拖泥帶水！
       if (!isSame) {
+        if (targetId !== 'blessing' && hotelShowcaseRef.current) {
+          setHotelShowcaseAndSync(false);
+        }
         if (activeSceneRef.current === 'opening') sendOpeningCmd('sleep');
         if (activeSceneRef.current === 'speech-video') sendSpeechVideoCmd('sleep');
         if (activeSceneRef.current === 'bingo') sendBingoCmd('leave');
@@ -760,8 +787,16 @@ function StageView() {
           bgmVolume: bgmStateRef.current.volume,
           awardTrackName: customAwardAudio.name,
           breakTrackName: customBreakAudio.name,
+          raceTrackName: customRaceAudio.name,
           bottleState: bottleStateRef.current,
+          hotelShowcaseOpen: hotelShowcaseRef.current,
         });
+      } else if (msg.type === 'HOTEL_SHOWCASE_CMD') {
+        if (msg.action === 'toggle') {
+          setHotelShowcaseAndSync((prev) => !prev);
+        } else {
+          setHotelShowcaseAndSync(Boolean(msg.open));
+        }
       } else if (msg.type === 'UPDATE_BOTTLE' && msg.state) {
         setBottleState(msg.state);
         bottleStateRef.current = msg.state;
@@ -849,6 +884,10 @@ function StageView() {
         const fresh = loadBottleState();
         setBottleState(fresh);
         bottleStateRef.current = fresh;
+      } else if (ev.key === HOTEL_SHOWCASE_STORAGE_KEY && ev.newValue !== null) {
+        const openVal = ev.newValue === '1';
+        setHotelShowcaseOpen(openVal);
+        hotelShowcaseRef.current = openVal;
       }
     };
     window.addEventListener('storage', onStorageSync);
@@ -862,13 +901,14 @@ function StageView() {
       breakTrackName: customBreakAudio.name,
       raceTrackName: customRaceAudio.name,
       bottleState: bottleStateRef.current,
+      hotelShowcaseOpen: hotelShowcaseRef.current,
     });
     return () => {
       clearTimers();
       window.removeEventListener('storage', onStorageSync);
       ch.close();
     };
-  }, [switchScene, sendOpeningCmd, sendSpeechVideoCmd, broadcastStageState, customAwardAudio.name, customBreakAudio.name, customRaceAudio.name]);
+  }, [switchScene, sendOpeningCmd, sendSpeechVideoCmd, broadcastStageState, setHotelShowcaseAndSync, customAwardAudio.name, customBreakAudio.name, customRaceAudio.name]);
 
   useEffect(() => {
     const handleHotkey = (key) => {
@@ -1109,6 +1149,7 @@ function StageView() {
           <ScaledStage1080>
             <BottlePushStageScene
               state={bottleState}
+              onUpdateState={updateBottleStateAndSync}
               animKey={animKey}
               entryDelay={entryDelay}
               isActive={activeScene === 'bottle-push'}
@@ -1130,6 +1171,24 @@ function StageView() {
       </div>
 
       <TransitionOverlay mode={transitionMode} transKey={transKey} active={transPhase !== 'idle'} />
+
+      {/* 🍷 祝福卡抽獎神祕尾牙紅酒獎：頤品大飯店（新莊）高訂場地介紹浮層（不影響底層抽獎進度！） */}
+      {hotelShowcaseOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 185,
+          }}
+        >
+          <ScaledStage1080 background="rgba(8, 8, 18, 0.88)">
+            <HotelShowcaseOverlay
+              open={hotelShowcaseOpen}
+              onClose={() => setHotelShowcaseAndSync(false)}
+            />
+          </ScaledStage1080>
+        </div>
+      )}
 
       {/* 首頁待機暖場、主持人／頒獎／水瓶排行歡慶組曲、中場暖冬爵士咖啡、推水瓶聖誕競賽組曲（四軌外層單一控管零重疊！） */}
       <audio ref={standbyAudioRef} src={AUDIO_SRC.standby} loop preload="auto" />
@@ -1204,6 +1263,7 @@ function RemoteConsoleView() {
   const [awardCfg, setAwardCfg] = useState(DEFAULT_AWARD);
   const [breakCfg, setBreakCfg] = useState(DEFAULT_BREAK);
   const [bottleState, setBottleState] = useState(() => loadBottleState());
+  const [hotelShowcaseOpen, setHotelShowcaseOpen] = useState(false);
   const [countdownMin, setCountdownMin] = useState(10);
 
   // 遠端場景配樂狀態（與大螢幕即時雙向同步）
@@ -1236,6 +1296,7 @@ function RemoteConsoleView() {
         if (msg.breakTrackName) setBreakTrackName(msg.breakTrackName);
         if (msg.raceTrackName) setRaceTrackName(msg.raceTrackName);
         if (msg.bottleState) setBottleState(msg.bottleState);
+        if (typeof msg.hotelShowcaseOpen === 'boolean') setHotelShowcaseOpen(msg.hotelShowcaseOpen);
       } else if (msg.type === 'BOTTLE_STATE' && msg.state) {
         setStageConnected(true);
         setBottleState(msg.state);
@@ -1245,6 +1306,8 @@ function RemoteConsoleView() {
     const onStorageSync = (ev) => {
       if (ev.key === BOTTLE_STORAGE_KEY && ev.newValue) {
         setBottleState(loadBottleState());
+      } else if (ev.key === HOTEL_SHOWCASE_STORAGE_KEY && ev.newValue !== null) {
+        setHotelShowcaseOpen(ev.newValue === '1');
       }
     };
     window.addEventListener('storage', onStorageSync);
@@ -1733,6 +1796,71 @@ function RemoteConsoleView() {
             </div>
           </div>
 
+          {/* 🍷 祝福卡抽獎（鍵 7）・神祕尾牙紅酒獎 × 頤品大飯店（新莊）搶先介紹控盤 */}
+          <div
+            className="remote-panel-card"
+            style={{
+              borderColor: hotelShowcaseOpen ? '#FDE047' : 'rgba(244, 63, 94, 0.55)',
+              background: hotelShowcaseOpen
+                ? 'linear-gradient(145deg, rgba(136, 19, 55, 0.36) 0%, rgba(20, 23, 42, 0.9) 100%)'
+                : undefined,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#FDA4AF' }}>
+                🍷 祝福卡抽獎（鍵 7）・神祕尾牙紅酒獎 × 頤品大飯店介紹
+              </div>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  color: hotelShowcaseOpen ? '#FDE047' : '#94A3B8',
+                }}
+              >
+                {hotelShowcaseOpen ? '● 大螢幕介紹展示中' : '抽中飯店紅酒獎時一鍵揭曉'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                className="remote-action-btn"
+                style={{
+                  flex: 1,
+                  minWidth: '240px',
+                  background: hotelShowcaseOpen
+                    ? 'linear-gradient(135deg, #DC2626 0%, #991B1B 100%)'
+                    : 'linear-gradient(135deg, #9F1239 0%, #6B0B26 100%)',
+                  borderColor: '#F7DE8A',
+                  color: '#FFFDF7',
+                  fontWeight: 900,
+                }}
+                onClick={() => {
+                  const nextOpen = !hotelShowcaseOpen;
+                  setHotelShowcaseOpen(nextOpen);
+                  try {
+                    window.localStorage.setItem(HOTEL_SHOWCASE_STORAGE_KEY, nextOpen ? '1' : '0');
+                  } catch {
+                    // 忽略儲存限制
+                  }
+                  if (nextOpen && activeScene !== 'blessing') {
+                    triggerSwitch('blessing');
+                  }
+                  post({ type: 'HOTEL_SHOWCASE_CMD', open: nextOpen });
+                }}
+              >
+                {hotelShowcaseOpen
+                  ? '✕ 關閉頤品大飯店介紹（返回抽獎畫面）'
+                  : '🍷 揭曉尾牙場地：頤品大飯店（新莊）'}
+              </button>
+              <button
+                className="remote-action-btn"
+                style={{ padding: '9px 12px', fontSize: '12px' }}
+                onClick={() => triggerSwitch('blessing')}
+              >
+                🎁 切祝福卡抽獎 (7)
+              </button>
+            </div>
+          </div>
+
           {/* 🍾 推倒吧!水瓶君（鍵 8 / 9）後台計分、12隊名單與大螢幕前三名揭曉總控盤 */}
           <div className="remote-panel-card" style={{ borderColor: 'rgba(234, 179, 8, 0.55)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -1746,6 +1874,22 @@ function RemoteConsoleView() {
                   onClick={() => triggerSwitch('bottle-push')}
                 >
                   🍾 切動態舞台 (8)
+                </button>
+                <button
+                  className="remote-action-btn"
+                  style={{
+                    padding: '4px 9px',
+                    fontSize: '11.5px',
+                    background: bottleState.rosterOverlayOpen ? '#E60012' : '#0F5132',
+                    borderColor: bottleState.rosterOverlayOpen ? '#FDE047' : '#34D399',
+                  }}
+                  onClick={() => {
+                    const nextOpen = !bottleState.rosterOverlayOpen;
+                    if (nextOpen && activeScene !== 'bottle-push') triggerSwitch('bottle-push');
+                    updateRemoteBottle({ rosterOverlayOpen: nextOpen });
+                  }}
+                >
+                  {bottleState.rosterOverlayOpen ? '✕ 關閉隊伍列表' : '📋 叫出隊伍列表(不排序)'}
                 </button>
                 <button
                   className={`remote-action-btn ${activeScene === 'bottle-ranking' ? 'primary' : ''}`}
@@ -2225,10 +2369,10 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          {/* 祝福卡抽獎頒獎字卡（貼合企劃簡報當日項目！） */}
+          {/* 通用頒獎時刻字卡（適用賓果連線、幸運卡抽獎與各項得主頒獎！） */}
           <div className="remote-panel-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🏆 祝福卡頒獎・即時獎項字卡</div>
+              <div style={{ fontSize: '14px', fontWeight: 800 }}>🏆 頒獎時刻（通用）・即時獎項字卡</div>
               <button
                 className="remote-action-btn"
                 style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -2242,21 +2386,22 @@ function RemoteConsoleView() {
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               {[
-                '祝福卡幸運得主・上台領獎',
-                '聖誕賓果連線得主',
-                '加碼抽獎幸運兒',
-                '推倒吧！水瓶君優勝',
+                { label: '通用得主頒獎', badge: '幸運頒獎', awardName: '恭喜幸運得主・請上台領獎' },
+                { label: '聖誕賓果連線', badge: '賓果大獎', awardName: '聖誕賓果連線得主・請上台領獎' },
+                { label: '幸運祝福抽獎', badge: '幸運卡抽獎', awardName: '幸運卡中獎得主・請上台領獎' },
+                { label: '神祕加碼大獎', badge: '特別加碼', awardName: '神祕尾牙大獎得主・請上台領獎' },
+                { label: '推水瓶優勝', badge: '榮耀優勝', awardName: '推倒吧!水瓶君優勝・請上台領獎' },
               ].map((preset) => (
                 <button
-                  key={preset}
+                  key={preset.label}
                   onClick={() => {
-                    const next = { ...awardCfg, awardName: preset };
+                    const next = { ...awardCfg, badge: preset.badge, awardName: preset.awardName };
                     setAwardCfg(next);
                     post({ type: 'UPDATE_AWARD', config: next });
                   }}
                   style={{
-                    background: awardCfg.awardName === preset ? '#E2B857' : '#1A1E38',
-                    color: awardCfg.awardName === preset ? '#111542' : '#D4DAF5',
+                    background: awardCfg.awardName === preset.awardName ? '#E2B857' : '#1A1E38',
+                    color: awardCfg.awardName === preset.awardName ? '#111542' : '#D4DAF5',
                     border: '1px solid #353D6E',
                     borderRadius: '6px',
                     padding: '4px 10px',
@@ -2265,7 +2410,7 @@ function RemoteConsoleView() {
                     cursor: 'pointer',
                   }}
                 >
-                  {preset}
+                  {preset.label}
                 </button>
               ))}
             </div>

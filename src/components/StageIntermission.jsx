@@ -1175,8 +1175,9 @@ export function SpeechStageScene({ config, animKey, entryDelay = 0 }) {
  */
 export function AwardStageScene({ config, animKey, entryDelay = 0 }) {
   const title = config?.title || '頒獎時刻';
-  const awardName = config?.awardName || '祝福卡幸運得主・上台領獎';
-  const subtitle = config?.subtitle || '恭喜幸運得主・把溫暖祝福帶回家';
+  const badge = config?.badge || '幸運頒獎';
+  const awardName = config?.awardName || '恭喜幸運得主・請上台領獎';
+  const subtitle = config?.subtitle || '掌聲獻給幸運得主・把耶誕好禮與祝福帶回家';
   const d = (sec) => `${(entryDelay + sec).toFixed(2)}s`;
 
   return (
@@ -1258,7 +1259,7 @@ export function AwardStageScene({ config, animKey, entryDelay = 0 }) {
           strokeWidth="1.5"
         />
 
-        {/* 零交叉純淨空心巨字 BLESSING */}
+        {/* 零交叉純淨空心巨字 CONGRATS（全活動賓果／幸運卡／加碼獎通用頒獎視覺） */}
         <text
           x="138"
           y="246"
@@ -1276,7 +1277,7 @@ export function AwardStageScene({ config, animKey, entryDelay = 0 }) {
             animationDelay: d(0.28),
           }}
         >
-          BLESSING
+          CONGRATS
         </text>
 
         {/* 右側完整零裁切落地立體聖誕樹（三頁統一座標 1686, 854, scale=0.78） */}
@@ -1314,7 +1315,7 @@ export function AwardStageScene({ config, animKey, entryDelay = 0 }) {
               letterSpacing: '0.22em',
             }}
           >
-            祝福卡抽獎
+            {badge}
           </span>
           <span
             style={{

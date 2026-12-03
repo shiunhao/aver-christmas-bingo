@@ -167,6 +167,7 @@ export function createInitialBottleState() {
     panelTab: 'score', // 'score' | 'announce' | 'podium'
     podiumRevealed: { r3: false, r2: false, r1: false },
     rankingView: 'podium', // 'podium' (TOP 3 流光建築階梯頒獎台) | 'all' (全體 12 隊完整分數排行)
+    rosterOverlayOpen: false, // 推水瓶主舞台（鍵 8）不排序參賽隊伍即時戰況表浮層開關
     sfxEnabled: true,
     lastPushEvent: null, // { id, score, teamName, memberName } 供主舞台連動即時推瓶重播！
   };

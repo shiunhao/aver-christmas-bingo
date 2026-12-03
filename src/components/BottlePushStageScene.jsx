@@ -312,6 +312,7 @@ export function fireBottleConfetti(rank = 1) {
  */
 export function BottlePushStageScene({
   state,
+  onUpdateState,
   animKey = 1,
   entryDelay = 0,
   isActive = true,
@@ -320,6 +321,7 @@ export function BottlePushStageScene({
     teams = [],
     activeTeamId,
     scoreMode = 'rolls',
+    rosterOverlayOpen = false,
     lastPushEvent = null,
   } = state || {};
 
@@ -513,14 +515,15 @@ export function BottlePushStageScene({
     () => teams.find((t) => t.id === activeTeamId) || teams[0] || null,
     [teams, activeTeamId]
   );
-  const { top3 } = useMemo(
-    () => computeBottleRankings(teams, scoreMode),
-    [teams, scoreMode]
-  );
 
-  const top1Summary = top3[0]
-    ? `${top3[0].team.name}（${top3[0].total}分）`
-    : '熱烈開賽中・虛位以待';
+  const closeRosterOverlay = () => {
+    if (typeof onUpdateState === 'function') {
+      onUpdateState((prev) => ({
+        ...prev,
+        rosterOverlayOpen: false,
+      }));
+    }
+  };
 
   const isCelebrating = animPhase === 'celebrate';
   const isPushing = animPhase === 'push';
@@ -990,7 +993,7 @@ export function BottlePushStageScene({
           />
         </div>
 
-        {/* 畫面正中間上方：即時上場與暫居冠軍典雅金邊膠囊（無閃爍紅點、零遮擋兩側窗戶與人物！） */}
+        {/* 畫面正中間上方：即時上場典雅金邊膠囊（不透露暫居冠軍以製造緊張感！） */}
         <div
           style={{
             position: 'absolute',
@@ -1002,19 +1005,240 @@ export function BottlePushStageScene({
             color: '#FFFDF7',
             border: '2px solid #E2B857',
             borderRadius: '999px',
-            padding: '10px 30px',
-            fontSize: '19px',
+            padding: '10px 34px',
+            fontSize: '20px',
             fontWeight: 800,
-            letterSpacing: '0.05em',
+            letterSpacing: '0.06em',
             whiteSpace: 'nowrap',
             boxShadow: '0 10px 28px rgba(0, 0, 0, 0.28)',
             backdropFilter: 'blur(6px)',
           }}
         >
           目前上場：<b style={{ color: '#FDE047' }}>{activeTeam ? `${activeTeam.code} ${activeTeam.name}` : '待上場'}</b>
-          {' ｜ '}
-          暫居冠軍：<b style={{ color: '#FDE047' }}>{top1Summary}</b>
         </div>
+
+        {/* 後台一鍵叫出：不排序參賽隊伍即時戰況表浮層（依出場順序呈現分數，保留名次懸念製造現場緊張感！） */}
+        {rosterOverlayOpen && (
+          <div
+            className="bp-panel-backdrop"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 40,
+              background: 'rgba(6, 20, 15, 0.72)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '34px 56px',
+            }}
+          >
+            <div
+              className="bp-fancy-modal"
+              style={{
+                width: '100%',
+                maxWidth: '1760px',
+                height: '100%',
+                maxHeight: '880px',
+                background: 'linear-gradient(165deg, rgba(16, 62, 46, 0.96) 0%, rgba(9, 34, 25, 0.98) 100%)',
+                border: '3px solid #E2B857',
+                borderRadius: '24px',
+                boxShadow: '0 28px 80px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 245, 200, 0.22)',
+                padding: '28px 36px 30px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '20px',
+                position: 'relative',
+              }}
+            >
+              {/* 浮層標題列 */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px', borderBottom: '2px solid rgba(226, 184, 87, 0.36)', paddingBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+                  <div
+                    style={{
+                      background: '#E60012',
+                      color: '#FFFFFF',
+                      border: '2px solid #F7DE8A',
+                      borderRadius: '10px',
+                      padding: '8px 18px',
+                      fontSize: '18px',
+                      fontWeight: 900,
+                      letterSpacing: '0.14em',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    LIVE SCOREBOARD
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '36px', fontWeight: 900, color: '#FFFDF7', letterSpacing: '0.06em', lineHeight: 1.1 }}>
+                      《推倒吧!水瓶君》參賽隊伍即時分數表
+                    </div>
+                    <div style={{ marginTop: '4px', fontSize: '16px', fontWeight: 700, color: '#F7DE8A', letterSpacing: '0.06em' }}>
+                      依出場順序顯示各隊即時成績（暫不排序揭曉名次・緊張決戰進行中！）
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeRosterOverlay}
+                  style={{
+                    background: 'rgba(230, 0, 18, 0.25)',
+                    color: '#FFFFFF',
+                    border: '2px solid #F7DE8A',
+                    borderRadius: '999px',
+                    padding: '10px 24px',
+                    fontSize: '18px',
+                    fontWeight: 900,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  ✕ 關閉戰況表
+                </button>
+              </div>
+
+              {/* 2 × 6 不排序原始出場順序隊伍分數格線 */}
+              <div
+                style={{
+                  flex: 1,
+                  minHeight: 0,
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateRows: 'repeat(6, minmax(0, 1fr))',
+                  gap: '12px 20px',
+                  overflowY: teams.length > 12 ? 'auto' : 'visible',
+                }}
+              >
+                {teams.map((tm) => {
+                  const info = getTeamScoreInfo(tm, scoreMode);
+                  const isCurrent = activeTeam && tm.id === activeTeam.id;
+                  const isDemo = !tm.ranked;
+                  const membersStr = (tm.members || []).filter(Boolean).join('・');
+                  const rolls = Array.isArray(tm.rolls) ? tm.rolls : [null, null, null];
+
+                  return (
+                    <div
+                      key={tm.id}
+                      style={{
+                        background: isCurrent
+                          ? 'linear-gradient(90deg, rgba(230, 0, 18, 0.28) 0%, rgba(226, 184, 87, 0.18) 100%)'
+                          : 'rgba(6, 22, 16, 0.72)',
+                        border: isCurrent
+                          ? '2.5px solid #FDE047'
+                          : isDemo
+                          ? '1.8px solid rgba(147, 197, 253, 0.45)'
+                          : '1.8px solid rgba(226, 184, 87, 0.36)',
+                        borderRadius: '14px',
+                        padding: '10px 20px',
+                        display: 'grid',
+                        gridTemplateColumns: '1.25fr 1fr auto',
+                        alignItems: 'center',
+                        gap: '14px',
+                        boxShadow: isCurrent ? '0 0 24px rgba(253, 224, 71, 0.25)' : '0 6px 16px rgba(0, 0, 0, 0.24)',
+                        minWidth: 0,
+                      }}
+                    >
+                      {/* 左欄：出場隊號 ＋ 隊名 ＋ 隊員 */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                        <span
+                          style={{
+                            background: isCurrent ? '#E60012' : isDemo ? '#1D4ED8' : 'rgba(226, 184, 87, 0.22)',
+                            color: isCurrent || isDemo ? '#FFFFFF' : '#FDE047',
+                            border: isCurrent ? '1.5px solid #FFF7CC' : '1px solid rgba(247, 222, 138, 0.4)',
+                            borderRadius: '8px',
+                            padding: '5px 10px',
+                            fontSize: '15px',
+                            fontWeight: 900,
+                            minWidth: '82px',
+                            textAlign: 'center',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {tm.code}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <span style={{ fontSize: '23px', fontWeight: 900, color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {tm.name}
+                            </span>
+                            {isCurrent && (
+                              <span style={{ background: '#FDE047', color: '#451A03', fontSize: '12px', fontWeight: 900, padding: '2px 8px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                🎯 上場中
+                              </span>
+                            )}
+                            {isDemo && (
+                              <span style={{ background: 'rgba(59, 130, 246, 0.3)', color: '#BFDBFE', border: '1px solid rgba(147,197,253,0.45)', fontSize: '12px', fontWeight: 800, padding: '1px 7px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                示範
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ marginTop: '2px', fontSize: '13.5px', fontWeight: 700, color: 'rgba(220, 240, 232, 0.8)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {membersStr || tm.roleLabel}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 中欄：各棒次得分方格 */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        {scoreMode === 'manual' && tm.manualTotal !== null && tm.manualTotal !== '' ? (
+                          <span style={{ fontSize: '14px', fontWeight: 800, color: '#A7F3D0', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '8px', padding: '5px 14px' }}>
+                            總分直輸登錄
+                          </span>
+                        ) : (
+                          [0, 1, 2].map((rIdx) => {
+                            const rv = rolls[rIdx];
+                            const filled = rv !== null && rv !== '' && Number.isFinite(Number(rv));
+                            return (
+                              <div
+                                key={rIdx}
+                                style={{
+                                  width: '62px',
+                                  background: filled ? 'rgba(226, 184, 87, 0.16)' : 'rgba(255, 255, 255, 0.05)',
+                                  border: `1.5px solid ${filled ? 'rgba(253, 224, 71, 0.55)' : 'rgba(255, 255, 255, 0.14)'}`,
+                                  borderRadius: '8px',
+                                  padding: '3px 6px',
+                                  textAlign: 'center',
+                                }}
+                              >
+                                <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'rgba(255,255,255,0.62)' }}>棒 {rIdx + 1}</div>
+                                <div style={{ fontFamily: 'Inter, sans-serif', fontSize: '18px', fontWeight: 900, color: filled ? (Number(rv) >= 10 ? '#FF6B78' : '#FFF7CC') : 'rgba(255,255,255,0.35)', lineHeight: 1.15 }}>
+                                  {filled ? rv : '—'}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {/* 右欄：總分欄位（絕不標示第幾名！） */}
+                      <div
+                        style={{
+                          minWidth: '106px',
+                          textAlign: 'right',
+                          fontFamily: "Inter, 'Microsoft JhengHei', sans-serif",
+                          fontSize: info.hasScore ? '30px' : '17px',
+                          fontWeight: 900,
+                          color: info.hasScore ? '#FDE047' : 'rgba(255, 255, 255, 0.45)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {info.hasScore ? (
+                          <>
+                            {info.total} <span style={{ fontSize: '16px', color: '#F7DE8A' }}>分</span>
+                          </>
+                        ) : (
+                          '待上場'
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
