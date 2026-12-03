@@ -1121,6 +1121,7 @@ function StageView() {
           <ScaledStage1080>
             <BottlePushRankingStageScene
               state={bottleState}
+              onUpdateState={updateBottleStateAndSync}
               animKey={animKey}
               entryDelay={entryDelay}
               isActive={activeScene === 'bottle-ranking'}
@@ -2088,6 +2089,7 @@ function RemoteConsoleView() {
                           onClick={() => {
                             if (activeScene !== 'bottle-ranking') triggerSwitch('bottle-ranking');
                             updateRemoteBottle((prev) => ({
+                              rankingView: 'podium',
                               podiumRevealed: { ...(prev.podiumRevealed || {}), [btn.rk]: true },
                             }));
                           }}
@@ -2101,7 +2103,7 @@ function RemoteConsoleView() {
                       style={{ padding: '4px 8px', fontSize: '11.5px', background: '#134232', borderColor: '#E2B857' }}
                       onClick={() => {
                         if (activeScene !== 'bottle-ranking') triggerSwitch('bottle-ranking');
-                        updateRemoteBottle({ podiumRevealed: { r3: true, r2: true, r1: true } });
+                        updateRemoteBottle({ rankingView: 'podium', podiumRevealed: { r3: true, r2: true, r1: true } });
                       }}
                     >
                       ✨ 全揭曉
@@ -2109,9 +2111,26 @@ function RemoteConsoleView() {
                     <button
                       className="remote-action-btn"
                       style={{ padding: '4px 8px', fontSize: '11.5px' }}
-                      onClick={() => updateRemoteBottle({ podiumRevealed: { r3: false, r2: false, r1: false } })}
+                      onClick={() => updateRemoteBottle({ rankingView: 'podium', podiumRevealed: { r3: false, r2: false, r1: false } })}
                     >
                       ↺ 回等待統計
+                    </button>
+                    <button
+                      className="remote-action-btn"
+                      style={{
+                        padding: '4px 9px',
+                        fontSize: '11.5px',
+                        background: bottleState.rankingView === 'all' ? '#E60012' : '#1D2088',
+                        borderColor: '#E2B857',
+                      }}
+                      onClick={() => {
+                        if (activeScene !== 'bottle-ranking') triggerSwitch('bottle-ranking');
+                        updateRemoteBottle((prev) => ({
+                          rankingView: prev.rankingView === 'all' ? 'podium' : 'all',
+                        }));
+                      }}
+                    >
+                      {bottleState.rankingView === 'all' ? '🏆 回頒獎台' : '📋 全隊總榜'}
                     </button>
                   </div>
                 </div>

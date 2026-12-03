@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { AverBrandSvg } from './StageIntermission.jsx';
+import {
+  AverBrandSvg,
+  AverSantaCamSvg,
+  MiniBellsBadge,
+} from './StageIntermission.jsx';
 import {
   computeBottleRankings,
+  getTeamScoreInfo,
   playPodiumSfx,
 } from '../utils/bottlePushData.js';
 
@@ -80,57 +85,198 @@ function getScriptForScore(score) {
   return { targetScore: Math.max(1, Math.min(10, Math.round(num))), badge: `👍 成功得分！${num} 分！`, hostNote: `📝 已登分 +${num}！`, cheers: ['👏 加油加油！', '✨ 穩住！'] };
 }
 
-function PineSprig({ cx, cy, rot, scale = 1, flip = 1 }) {
+/**
+ * 王者冠軍加大立體皇冠（196 × 140 px，手雕鑲紅藍寶石與星芒光暈）
+ */
+function GiantChampionCrownSvg() {
   return (
-    <g transform={`translate(${cx}, ${cy}) rotate(${rot}) scale(${scale * flip}, ${scale})`}>
-      <path d="M 0,0 Q 32,-14 78,-6 Q 48,10 0,8 Z" fill="#0F3D2B" />
-      <path d="M 6,2 Q 44,-8 88,6 Q 52,18 6,12 Z" fill="#1B6146" />
-      <path d="M 14,4 Q 50,0 74,16 Q 42,20 14,12 Z" fill="#2F8A64" opacity="0.92" />
-      <line x1="2" y1="5" x2="76" y2="5" stroke="#53B88C" strokeWidth="1.6" opacity="0.55" />
-    </g>
+    <svg
+      width="196"
+      height="140"
+      viewBox="0 0 180 132"
+      shapeRendering="geometricPrecision"
+      className="anim-bp-crown-float"
+      style={{
+        overflow: 'visible',
+        display: 'block',
+        filter: 'drop-shadow(0 12px 24px rgba(0,0,0,0.48)) drop-shadow(0 0 34px rgba(253,224,71,0.72))',
+      }}
+    >
+      <defs>
+        <linearGradient id="bpCrownGold" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFBE0" />
+          <stop offset="32%" stopColor="#FDE047" />
+          <stop offset="68%" stopColor="#E5A92A" />
+          <stop offset="100%" stopColor="#9A640A" />
+        </linearGradient>
+        <linearGradient id="bpCrownBack" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#D99B26" />
+          <stop offset="100%" stopColor="#784705" />
+        </linearGradient>
+        <radialGradient id="bpRubyGem" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stopColor="#FF8A95" />
+          <stop offset="45%" stopColor="#E60012" />
+          <stop offset="100%" stopColor="#7A000A" />
+        </radialGradient>
+        <radialGradient id="bpSapphireGem" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stopColor="#93C5FD" />
+          <stop offset="45%" stopColor="#1D4ED8" />
+          <stop offset="100%" stopColor="#1E1B4B" />
+        </radialGradient>
+        <radialGradient id="bpCrownHalo" cx="50%" cy="55%" r="52%">
+          <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.56" />
+          <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="90" cy="70" rx="88" ry="56" fill="url(#bpCrownHalo)" />
+      <polygon points="18,24 22,34 32,38 22,42 18,52 14,42 4,38 14,34" fill="#FFF7B8" className="anim-bp-star-pulse" />
+      <polygon points="164,20 167,28 175,31 167,34 164,42 161,34 153,31 161,28" fill="#FDE047" className="anim-bp-star-pulse" style={{ animationDelay: '0.6s' }} />
+      <polygon points="90,0 93,8 101,11 93,14 90,22 87,14 79,11 87,8" fill="#FFFFFF" className="anim-bp-star-pulse" style={{ animationDelay: '1.1s' }} />
+      <path d="M 38,94 L 54,40 L 76,68 L 90,34 L 104,68 L 126,40 L 142,94 Z" fill="url(#bpCrownBack)" stroke="#633A04" strokeWidth="2" />
+      <path d="M 24,104 L 14,44 L 54,74 L 90,22 L 126,74 L 166,44 L 156,104 Z" fill="url(#bpCrownGold)" stroke="#7A4C06" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M 28,96 L 21,54 L 54,79 L 90,31 L 126,79 L 159,54 L 152,96" fill="none" stroke="rgba(255,255,255,0.58)" strokeWidth="2.4" strokeLinejoin="round" />
+      <circle cx="14" cy="40" r="8.5" fill="url(#bpCrownGold)" stroke="#7A4C06" strokeWidth="2.2" />
+      <circle cx="12" cy="38" r="2.6" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="166" cy="40" r="8.5" fill="url(#bpCrownGold)" stroke="#7A4C06" strokeWidth="2.2" />
+      <circle cx="164" cy="38" r="2.6" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="90" cy="18" r="11" fill="url(#bpCrownGold)" stroke="#7A4C06" strokeWidth="2.4" />
+      <circle cx="87" cy="15" r="3.4" fill="#FFFFFF" opacity="0.9" />
+      <rect x="22" y="96" width="136" height="22" rx="7" fill="url(#bpCrownGold)" stroke="#7A4C06" strokeWidth="2.8" />
+      <rect x="28" y="100" width="124" height="5" rx="2.5" fill="rgba(255,255,255,0.45)" />
+      <polygon points="90,62 101,75 90,88 79,75" fill="url(#bpRubyGem)" stroke="#FFF3C4" strokeWidth="2" />
+      <circle cx="52" cy="107" r="6" fill="url(#bpSapphireGem)" stroke="#FFF3C4" strokeWidth="1.6" />
+      <circle cx="90" cy="107" r="7" fill="url(#bpRubyGem)" stroke="#FFF3C4" strokeWidth="1.8" />
+      <circle cx="128" cy="107" r="6" fill="url(#bpSapphireGem)" stroke="#FFF3C4" strokeWidth="1.6" />
+    </svg>
   );
 }
 
-function VelvetBells({ cx, cy, scale = 0.72, gradId = 'fpGoldBell', swayDelay = '0s' }) {
+/**
+ * 亞軍加大立體高訂大銀牌（126 × 126 px，紅藍典禮緞帶＋雙環浮雕＋亮白星芒）
+ */
+function LargeSilverMedalSvg() {
   return (
-    <g transform={`translate(${cx}, ${cy})`}>
-      <g className="anim-sway-gentle" style={{ animationDelay: swayDelay }}>
-        <g transform={`scale(${scale})`}>
-          <g transform="translate(-14, 18) rotate(15)">
-            <path d="M -15,22 C -15,4 -9,-9 0,-9 C 9,-9 15,4 15,22 L 20,29 C 10,34 -10,34 -20,29 Z" fill={`url(#${gradId})`} />
-            <circle cx="0" cy="31" r="5.5" fill="#FCE294" />
-          </g>
-          <g transform="translate(14, 18) rotate(-15)">
-            <path d="M -15,22 C -15,4 -9,-9 0,-9 C 9,-9 15,4 15,22 L 20,29 C 10,34 -10,34 -20,29 Z" fill={`url(#${gradId})`} />
-            <circle cx="0" cy="31" r="5.5" fill="#FCE294" />
-          </g>
-          <path d="M -5,2 L -40,22 L -30,27 L -36,36 L -3,13 Z" fill="#D91628" />
-          <path d="M 5,2 L 40,22 L 30,27 L 36,36 L 3,13 Z" fill="#D91628" />
-          <path d="M -2,-2 C -18,-19 -44,-16 -40,2 C -36,15 -14,13 -2,4 Z" fill="#E60012" />
-          <path d="M 2,-2 C 18,-19 44,-16 40,2 C 36,15 14,13 2,4 Z" fill="#E60012" />
-          <circle cx="0" cy="0" r="7.5" fill="#B8000E" />
-        </g>
-      </g>
-    </g>
+    <svg
+      width="126"
+      height="126"
+      viewBox="0 0 120 124"
+      shapeRendering="geometricPrecision"
+      className="anim-bp-medal-float"
+      style={{
+        overflow: 'visible',
+        display: 'block',
+        filter: 'drop-shadow(0 10px 22px rgba(0,0,0,0.48)) drop-shadow(0 0 20px rgba(226,232,240,0.48))',
+      }}
+    >
+      <defs>
+        <linearGradient id="bpSilRim" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="48%" stopColor="#CBD5E1" />
+          <stop offset="100%" stopColor="#64748B" />
+        </linearGradient>
+        <linearGradient id="bpSilFace" x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#F8FAFC" />
+          <stop offset="45%" stopColor="#E2E8F0" />
+          <stop offset="100%" stopColor="#94A3B8" />
+        </linearGradient>
+        <radialGradient id="bpSilHalo" cx="50%" cy="62%" r="50%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="60" cy="76" r="56" fill="url(#bpSilHalo)" />
+      <polygon points="32,4 58,46 38,46 14,4" fill="#1D4ED8" stroke="#0F172A" strokeWidth="2" />
+      <polygon points="24,4 48,44 43,44 19,4" fill="rgba(255,255,255,0.34)" />
+      <polygon points="88,4 62,46 82,46 106,4" fill="#E60012" stroke="#5A0008" strokeWidth="2" />
+      <polygon points="96,4 72,44 77,44 101,4" fill="rgba(255,255,255,0.32)" />
+      <rect x="46" y="36" width="28" height="11" rx="4" fill="url(#bpSilRim)" stroke="#475569" strokeWidth="2" />
+      <circle cx="60" cy="76" r="41" fill="url(#bpSilRim)" stroke="#334155" strokeWidth="3" />
+      <circle cx="60" cy="76" r="33" fill="url(#bpSilFace)" stroke="#FFFFFF" strokeWidth="2.2" />
+      <circle cx="60" cy="76" r="27" fill="none" stroke="#64748B" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.7" />
+      <path d="M 36,64 Q 56,42 84,56" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.65" />
+      <polygon
+        points="60,48 62.5,53.5 68.5,54 64,58 65.5,64 60,60.8 54.5,64 56,58 51.5,54 57.5,53.5"
+        fill="#475569"
+        opacity="0.55"
+        transform="translate(0,-3) scale(0.75) translate(20,16)"
+      />
+      <text
+        x="60"
+        y="92"
+        textAnchor="middle"
+        fill="#0F172A"
+        stroke="#FFFFFF"
+        strokeWidth="2"
+        paintOrder="stroke fill"
+        style={{ fontFamily: 'Inter, sans-serif', fontSize: '44px', fontWeight: 900 }}
+      >
+        2
+      </text>
+      <polygon points="104,50 107,57 114,60 107,63 104,70 101,63 94,60 101,57" fill="#FFFFFF" className="anim-bp-star-pulse" />
+      <polygon points="16,58 18.5,63 23.5,65.5 18.5,68 16,73 13.5,68 8.5,65.5 13.5,63" fill="#E2E8F0" className="anim-bp-star-pulse" style={{ animationDelay: '0.8s' }} />
+    </svg>
   );
 }
 
-function RedSnowflakeBall({ cx, cy, r = 17, strLen = 26, gradId = 'fpRedBall', swayDelay = '0.3s' }) {
+/**
+ * 季軍加大立體高訂大銅牌（118 × 118 px，松綠紅緞帶＋玫瑰銅雙環浮雕＋暖金星芒）
+ */
+function LargeBronzeMedalSvg() {
   return (
-    <g transform={`translate(${cx}, ${cy})`}>
-      <g className="anim-sway-gentle" style={{ animationDelay: swayDelay }}>
-        <line x1="0" y1="0" x2="0" y2={strLen} stroke="#E2B857" strokeWidth="2" />
-        <rect x="-5" y={strLen - 3} width="10" height="7" rx="2" fill="#E2B857" />
-        <circle cx="0" cy={strLen + r + 1} r={r} fill={`url(#${gradId})`} />
-        <path
-          d={`M 0,${strLen + 6} L 0,${strLen + 2 * r - 4} M ${-r + 6},${strLen + r + 1} L ${r - 6},${strLen + r + 1} M ${(-r * 0.52).toFixed(1)},${(strLen + r + 1 - r * 0.52).toFixed(1)} L ${(r * 0.52).toFixed(1)},${(strLen + r + 1 + r * 0.52).toFixed(1)} M ${(r * 0.52).toFixed(1)},${(strLen + r + 1 - r * 0.52).toFixed(1)} L ${(-r * 0.52).toFixed(1)},${(strLen + r + 1 + r * 0.52).toFixed(1)}`}
-          stroke="rgba(255,255,255,0.82)"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <circle cx={(-r * 0.32).toFixed(1)} cy={(strLen + r - r * 0.32).toFixed(1)} r="3.2" fill="#FFFFFF" opacity="0.55" />
-      </g>
-    </g>
+    <svg
+      width="118"
+      height="118"
+      viewBox="0 0 120 124"
+      shapeRendering="geometricPrecision"
+      className="anim-bp-medal-float"
+      style={{
+        overflow: 'visible',
+        display: 'block',
+        animationDelay: '0.5s',
+        filter: 'drop-shadow(0 10px 22px rgba(0,0,0,0.48)) drop-shadow(0 0 20px rgba(251,146,60,0.45))',
+      }}
+    >
+      <defs>
+        <linearGradient id="bpBrzRim" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFF0DF" />
+          <stop offset="48%" stopColor="#DF8E52" />
+          <stop offset="100%" stopColor="#7C2D12" />
+        </linearGradient>
+        <linearGradient id="bpBrzFace" x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#FFE6CC" />
+          <stop offset="48%" stopColor="#E5985E" />
+          <stop offset="100%" stopColor="#A8521E" />
+        </linearGradient>
+        <radialGradient id="bpBrzHalo" cx="50%" cy="62%" r="50%">
+          <stop offset="0%" stopColor="#FDBA74" stopOpacity="0.44" />
+          <stop offset="100%" stopColor="#FDBA74" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="60" cy="76" r="56" fill="url(#bpBrzHalo)" />
+      <polygon points="32,4 58,46 38,46 14,4" fill="#134232" stroke="#08241A" strokeWidth="2" />
+      <polygon points="24,4 48,44 43,44 19,4" fill="rgba(255,255,255,0.28)" />
+      <polygon points="88,4 62,46 82,46 106,4" fill="#E60012" stroke="#5A0008" strokeWidth="2" />
+      <polygon points="96,4 72,44 77,44 101,4" fill="rgba(255,255,255,0.28)" />
+      <rect x="46" y="36" width="28" height="11" rx="4" fill="url(#bpBrzRim)" stroke="#7C2D12" strokeWidth="2" />
+      <circle cx="60" cy="76" r="41" fill="url(#bpBrzRim)" stroke="#5C200A" strokeWidth="3" />
+      <circle cx="60" cy="76" r="33" fill="url(#bpBrzFace)" stroke="#FFF0DF" strokeWidth="2.2" />
+      <circle cx="60" cy="76" r="27" fill="none" stroke="#7C2D12" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.65" />
+      <path d="M 36,64 Q 56,42 84,56" fill="none" stroke="#FFF7ED" strokeWidth="4" strokeLinecap="round" opacity="0.58" />
+      <text
+        x="60"
+        y="92"
+        textAnchor="middle"
+        fill="#3B1804"
+        stroke="#FFF0DF"
+        strokeWidth="2"
+        paintOrder="stroke fill"
+        style={{ fontFamily: 'Inter, sans-serif', fontSize: '44px', fontWeight: 900 }}
+      >
+        3
+      </text>
+      <polygon points="104,50 107,57 114,60 107,63 104,70 101,63 94,60 101,57" fill="#FDE68A" className="anim-bp-star-pulse" style={{ animationDelay: '0.3s' }} />
+      <polygon points="16,58 18.5,63 23.5,65.5 18.5,68 16,73 13.5,68 8.5,65.5 13.5,63" fill="#FFF0DF" className="anim-bp-star-pulse" style={{ animationDelay: '1.0s' }} />
+    </svg>
   );
 }
 
@@ -876,14 +1022,16 @@ export function BottlePushStageScene({
 
 /**
  * =====================================================================
- * 第 11 舞台：《推倒吧!水瓶君》獨立前三名榮耀排行榜＆頒獎台（快捷鍵 -）
- * - 初始狀態：三座 2-1-3 高訂獎台一律大氣呈現「⏳ 分數等待統計中」，大螢幕零表單零破梗！
- * - 此時工作人員可在筆電後台 (?mode=remote) 悄悄輸入各隊隊名、隊員與分數。
- * - 後台按下「揭曉第 3 名 / 第 2 名 / 第 1 名」或「全部揭曉」時，大螢幕毫秒同步翻牌＋金色彩帶＋音效！
+ * 第 11 舞台：《推倒吧!水瓶君》榮耀排行頒獎台＆全隊總榜（快捷鍵 -）
+ * - 100% 沿用第 8 頁「頒獎時刻（AwardStageScene）」高訂建築美學（品牌深藍 × 慶典紅 × 奶油暖白斜切台座 × 香檳金雙線）
+ * - 左側：當代高訂「流光建築 2-1-3 階梯頒獎台」（高低落差 196 / 270 / 150px）＋ 加大王者大皇冠與大銀銅牌
+ * - 右側：100% 原裝元素「由右進入」裁切特寫（原裝 AverSantaCamSvg ＋ 原裝淺橡木黑鐵長桌從右緣進入 ＋ 原裝水瓶君 10 分壓線 vs 0 分翻飛）
+ * - 底部台座右側提供一鍵切換「📋 查看全部隊伍分數排行 ↔ 🏆 返回 TOP 3 榮耀頒獎台」，並與筆電後台雙向同步
  * =====================================================================
  */
 export function BottlePushRankingStageScene({
   state,
+  onUpdateState,
   animKey = 1,
   entryDelay = 0,
   isActive = true,
@@ -892,15 +1040,87 @@ export function BottlePushRankingStageScene({
     teams = [],
     scoreMode = 'rolls',
     podiumRevealed = { r3: false, r2: false, r1: false },
+    rankingView: stateRankingView,
     sfxEnabled = true,
   } = state || {};
 
+  const [localView, setLocalView] = useState('podium');
+  const currentView = stateRankingView === 'all' || stateRankingView === 'podium' ? stateRankingView : localView;
+  const isAllView = currentView === 'all';
+
+  const setRankingView = (nextView) => {
+    setLocalView(nextView);
+    if (typeof onUpdateState === 'function') {
+      onUpdateState((prev) => ({
+        ...prev,
+        rankingView: nextView,
+      }));
+    }
+  };
+
   const d = (sec) => `${(entryDelay + sec).toFixed(2)}s`;
 
-  const { top3 } = useMemo(
+  const { rankedList, top3 } = useMemo(
     () => computeBottleRankings(teams, scoreMode),
     [teams, scoreMode]
   );
+
+  // 組合全體 12 隊完整分數總榜順序：已計排有成績（依名次）→ 已計排等待統計 → 示範隊
+  const allTeamRows = useMemo(() => {
+    const rankedIds = new Set(rankedList.map((r) => r.team.id));
+    const rows = [];
+
+    rankedList.forEach((entry) => {
+      const rk = entry.rank;
+      const kind = rk === 1 ? 'gold' : rk === 2 ? 'silver' : rk === 3 ? 'bronze' : 'norm';
+      const rkLabel = rk === 1 ? '👑 #1' : rk === 2 ? '🥈 #2' : rk === 3 ? '🥉 #3' : `#${rk}`;
+      rows.push({
+        id: entry.team.id,
+        team: entry.team,
+        rkLabel,
+        kind,
+        total: entry.total,
+        hasScore: true,
+        isTied: entry.isTied,
+      });
+    });
+
+    (teams || []).forEach((team) => {
+      if (rankedIds.has(team.id)) return;
+      const info = getTeamScoreInfo(team, scoreMode);
+      if (!team.ranked) {
+        rows.push({
+          id: team.id,
+          team,
+          rkLabel: '☆ 示範',
+          kind: 'demo',
+          total: info.total,
+          hasScore: info.hasScore,
+          isTied: false,
+        });
+      } else {
+        rows.push({
+          id: team.id,
+          team,
+          rkLabel: '—',
+          kind: 'wait',
+          total: 0,
+          hasScore: false,
+          isTied: false,
+        });
+      }
+    });
+
+    // 確保示範隊置於末尾（先列已計排待統計，再列示範隊）
+    const scoredCount = rankedList.length;
+    const tail = rows.slice(scoredCount);
+    tail.sort((a, b) => {
+      if (a.kind === 'demo' && b.kind !== 'demo') return 1;
+      if (a.kind !== 'demo' && b.kind === 'demo') return -1;
+      return 0;
+    });
+    return [...rows.slice(0, scoredCount), ...tail];
+  }, [teams, rankedList, scoreMode]);
 
   // 偵測後台觸發新揭曉名次時，在大螢幕自動噴灑金色彩帶＋播放頒獎音效！
   const prevRevealedRef = useRef(podiumRevealed);
@@ -924,305 +1144,958 @@ export function BottlePushRankingStageScene({
   const anyRevealed = Boolean(podiumRevealed.r1 || podiumRevealed.r2 || podiumRevealed.r3);
   const allRevealed = Boolean(podiumRevealed.r1 && podiumRevealed.r2 && podiumRevealed.r3);
 
+  const bannerText = isAllView
+    ? `📊 全體 ${teams.length || 12} 隊完整分數排行榜（即時依總分排序）`
+    : allRevealed
+    ? '🎉 恭喜榮耀前三名誕生・請得獎隊伍上台領獎'
+    : anyRevealed
+    ? '🔥 榮耀名次熱血揭曉中・敬請期待最終冠軍誕生'
+    : '⏳ 分數等待統計中・後台即時結算敬請期待';
+
+  const footerQuote = isAllView
+    ? '點右側按鈕可隨時返回 TOP 3 榮耀頒獎台'
+    : allRevealed
+    ? '恭喜榮耀優勝隊伍・把獎金與歡笑帶回家'
+    : anyRevealed
+    ? '榮耀前三名陸續揭曉・掌聲歡迎得獎隊伍'
+    : '後台計分統整中・即將隆重揭曉前三名';
+
+  const bottleImgUrl = withBase('assets/bottlepush/bp_bottle_warm_2x.png?v=2x');
+  const tableWoodUrl = withBase('assets/bottlepush/bp_table_wood_from_right.jpg');
+
+  const podiumCols = [
+    {
+      key: 'r2',
+      rank: 2,
+      idx: 1,
+      tierH: 196,
+      title: '亞軍・第 2 名',
+      delay: 0.44,
+    },
+    {
+      key: 'r1',
+      rank: 1,
+      idx: 0,
+      tierH: 270,
+      title: '冠軍・第 1 名',
+      delay: 0.36,
+    },
+    {
+      key: 'r3',
+      rank: 3,
+      idx: 2,
+      tierH: 150,
+      title: '季軍・第 3 名',
+      delay: 0.50,
+    },
+  ];
+
   return (
     <div
       key={`bottle-ranking-${animKey}`}
       className="intermission-canvas"
       style={{
-        background: 'radial-gradient(ellipse at 50% 0%, #164D39 0%, #0D3326 48%, #071F17 100%)',
+        background: '#090C24',
         fontFamily: "'Microsoft JhengHei', 'Noto Sans TC', sans-serif",
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
       }}
     >
-      <div
-        className="bp-fancy-modal"
-        style={{
-          animationDelay: d(0.05),
-          position: 'relative',
-          width: '1824px',
-          height: '1004px',
-          borderRadius: '28px',
-          background: 'radial-gradient(ellipse at 50% 0%, #164D39 0%, #0D3326 48%, #071F17 100%)',
-          boxShadow: '0 32px 90px rgba(0, 0, 0, 0.55), inset 0 0 0 3px #E2B857',
-          overflow: 'visible',
-        }}
+      {/* 圖層 1：與第 8 頁「頒獎時刻（AwardStageScene）」100% 同源之建築三色斜切進場編舞 */}
+      <svg
+        width="1920"
+        height="1080"
+        viewBox="0 0 1920 1080"
+        shapeRendering="geometricPrecision"
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1 }}
       >
-        {/* 花俏純向量聖誕花框（雙層香檳金弧角內框、波浪松枝暖燈、雙金鈴鐺、雪花球、拐杖糖金星） */}
-        <svg
-          width="1824"
-          height="1004"
-          viewBox="0 0 1824 1004"
-          shapeRendering="geometricPrecision"
-          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2, overflow: 'visible' }}
-        >
-          <defs>
-            <linearGradient id="fpGoldBell" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFF5C4" />
-              <stop offset="50%" stopColor="#E5B74B" />
-              <stop offset="100%" stopColor="#A87418" />
-            </linearGradient>
-            <radialGradient id="fpRedBall" cx="35%" cy="30%" r="65%">
-              <stop offset="0%" stopColor="#FF6B78" />
-              <stop offset="50%" stopColor="#D9162E" />
-              <stop offset="100%" stopColor="#8A0918" />
-            </radialGradient>
-            <radialGradient id="fpBulb" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFFDF2" stopOpacity="1" />
-              <stop offset="42%" stopColor="#FDE68A" stopOpacity="0.82" />
-              <stop offset="100%" stopColor="#E2B857" stopOpacity="0" />
-            </radialGradient>
-          </defs>
+        <polygon
+          className="anim-slab-from-left"
+          style={{ animationDelay: d(0.0) }}
+          points="-1120,-60 1358,-60 1158,1140 -1120,1140"
+          fill="#1D2088"
+        />
+        <polygon
+          className="anim-slab-from-right"
+          style={{ animationDelay: d(0.10) }}
+          points="1380,-60 3020,-60 3020,1140 1180,1140"
+          fill="#E60012"
+        />
+        <polygon
+          className="anim-slab-from-bottom"
+          style={{ animationDelay: d(0.22) }}
+          points="-360,908 1198,908 1096,1520 -360,1520"
+          fill="#F6F1E7"
+        />
 
-          <rect x="18" y="18" width="1788" height="968" rx="22" fill="none" stroke="#E2B857" strokeWidth="2.4" opacity="0.74" />
-          <rect x="28" y="28" width="1768" height="948" rx="16" fill="none" stroke="#F7DE8A" strokeWidth="1.2" opacity="0.35" />
+        {/* 對角香檳金流光雙線與品牌建築細網格 */}
+        <line
+          className="anim-line-draw"
+          style={{ animationDelay: d(0.18) }}
+          x1="1368"
+          y1="0"
+          x2="1168"
+          y2="1080"
+          stroke="#E2B857"
+          strokeWidth="4.5"
+        />
+        <line
+          className="anim-line-draw"
+          style={{ animationDelay: d(0.22) }}
+          x1="1346"
+          y1="0"
+          x2="1146"
+          y2="1080"
+          stroke="rgba(255,255,255,0.48)"
+          strokeWidth="1.6"
+        />
+        <line
+          className="anim-line-draw"
+          style={{ animationDelay: d(0.26) }}
+          x1="88"
+          y1="110"
+          x2="1346"
+          y2="110"
+          stroke="rgba(255,255,255,0.16)"
+          strokeWidth="1.5"
+        />
+        <line
+          className="anim-line-draw"
+          style={{ animationDelay: d(0.28) }}
+          x1="88"
+          y1="0"
+          x2="88"
+          y2="908"
+          stroke="rgba(255,255,255,0.16)"
+          strokeWidth="1.5"
+        />
 
-          {/* 頂端波浪松枝暖燈串 */}
-          <path
-            d="M 16,28 Q 220,92 480,46 Q 740,0 912,42 Q 1084,0 1344,46 Q 1604,92 1808,28 L 1808,6 L 16,6 Z"
-            fill="#144A36"
-            opacity="0.92"
-          />
-          <path
-            d="M 24,30 Q 220,94 480,48 Q 740,2 912,44 Q 1084,2 1344,48 Q 1604,94 1800,30"
-            fill="none"
-            stroke="#E2B857"
-            strokeWidth="2.5"
-          />
-
-          <PineSprig cx={42} cy={36} rot={16} scale={0.95} />
-          <PineSprig cx={180} cy={52} rot={10} scale={0.85} />
-          <PineSprig cx={340} cy={46} rot={-6} scale={0.8} />
-          <PineSprig cx={1782} cy={36} rot={-16} scale={0.95} flip={-1} />
-          <PineSprig cx={1644} cy={52} rot={-10} scale={0.85} flip={-1} />
-          <PineSprig cx={1484} cy={46} rot={6} scale={0.8} flip={-1} />
-
-          {[
-            [140, 56], [280, 62], [412, 46], [568, 28],
-            [1256, 28], [1412, 46], [1544, 62], [1684, 56],
-          ].map(([bx, by], i) => (
-            <circle key={i} cx={bx} cy={by} r="14" fill="url(#fpBulb)" className="anim-pb-bulb-twinkle" style={{ animationDelay: `${(i * 0.28).toFixed(2)}s` }} />
-          ))}
-
-          <VelvetBells cx={128} cy={56} scale={0.85} gradId="fpGoldBell" swayDelay="0.1s" />
-          <VelvetBells cx={1696} cy={56} scale={0.85} gradId="fpGoldBell" swayDelay="0.45s" />
-
-          {[
-            [62, 60], [74, 68], [58, 74],
-            [1762, 60], [1750, 68], [1766, 74],
-          ].map(([rx, ry], i) => (
-            <circle key={i} cx={rx} cy={ry} r="6.5" fill="#E60012" />
-          ))}
-
-          <RedSnowflakeBall cx={540} cy={28} r={16} strLen={24} gradId="fpRedBall" swayDelay="0.2s" />
-          <RedSnowflakeBall cx={1284} cy={28} r={16} strLen={24} gradId="fpRedBall" swayDelay="0.6s" />
-
-          {/* 左下＆右下經典聖誕拐杖糖與香檳金五角星 */}
-          <g transform="translate(52, 932) rotate(-26)">
-            <path d="M -8,44 L -8,-22 C -8,-42 18,-42 18,-22 C 18,-14 10,-14 10,-22 C 10,-30 2,-30 2,-22 L 2,44 Z" fill="#FFFFFF" stroke="#E60012" strokeWidth="2" />
-            <path d="M -8,32 L 2,22 M -8,14 L 2,4 M -8,-4 L 2,-14" stroke="#E60012" strokeWidth="6" />
-          </g>
-          <polygon points="24,872 30,887 46,887 33,897 38,912 24,902 10,912 15,897 2,887 18,887" fill="#FDE047" stroke="#B88322" strokeWidth="1.5" />
-
-          <g transform="translate(1772, 932) rotate(26) scale(-1, 1)">
-            <path d="M -8,44 L -8,-22 C -8,-42 18,-42 18,-22 C 18,-14 10,-14 10,-22 C 10,-30 2,-30 2,-22 L 2,44 Z" fill="#FFFFFF" stroke="#E60012" strokeWidth="2" />
-            <path d="M -8,32 L 2,22 M -8,14 L 2,4 M -8,-4 L 2,-14" stroke="#E60012" strokeWidth="6" />
-          </g>
-          <polygon points="1800,872 1806,887 1822,887 1809,897 1814,912 1800,902 1786,912 1791,897 1778,887 1794,887" fill="#FDE047" stroke="#B88322" strokeWidth="1.5" />
-        </svg>
-
-        {/* 頂端中央大紅金邊主招牌膠囊 */}
-        <div
+        {/* 零交叉純淨空心建築巨字 CHAMPIONS（呼應頒獎時刻 BLESSING） */}
+        <text
+          x="108"
+          y="184"
+          fill="#1D2088"
+          stroke="rgba(255,255,255,0.34)"
+          strokeWidth="5"
+          paintOrder="stroke fill"
+          strokeLinejoin="round"
+          className="anim-fade-scale"
           style={{
-            position: 'absolute',
-            top: '-14px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 10,
-            background: 'linear-gradient(135deg, #E60012 0%, #B8000E 60%, #8A000B 100%)',
-            border: '3px solid #F7DE8A',
-            borderRadius: '999px',
-            padding: '12px 46px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '16px',
-            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
-            whiteSpace: 'nowrap',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '124px',
+            fontWeight: 900,
+            letterSpacing: '0.05em',
+            animationDelay: d(0.28),
           }}
         >
-          <img src={withBase('assets/bottlepush/bp_bottle_warm_2x.png?v=2x')} alt="" style={{ height: '42px', width: 'auto' }} />
-          <span style={{ fontSize: '33px', fontWeight: 900, color: '#FFFDF7', letterSpacing: '0.1em' }}>
-            推倒吧!水瓶君・榮耀前三名排行榜
+          CHAMPIONS
+        </text>
+      </svg>
+
+      {/* 圖層 2：右側慶典紅區 100% 原裝元素「由右進入」PHOTO FINISH 終點線抓拍特寫 */}
+      <svg
+        width="1920"
+        height="1080"
+        viewBox="0 0 1920 1080"
+        shapeRendering="geometricPrecision"
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 3 }}
+      >
+        <defs>
+          <clipPath id="bpRightRedClip">
+            <polygon points="1376,0 1920,0 1920,1080 1176,1080" />
+          </clipPath>
+          <clipPath id="bpTableFromRightClip">
+            <polygon points="1512,606 1940,606 1940,758 1418,758 1418,742" />
+          </clipPath>
+          <linearGradient id="bpCamBeamLeft" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFFDF0" stopOpacity="0.34" />
+            <stop offset="55%" stopColor="#FDE68A" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#FDE68A" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="bpTenGlowR" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFF7B8" stopOpacity="0.50" />
+            <stop offset="100%" stopColor="#FFF7B8" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="bpSlideTrailRL" x1="100%" y1="0%" x2="0%" y2="0%">
+            <stop offset="0%" stopColor="#FFF7CC" stopOpacity="0" />
+            <stop offset="65%" stopColor="#FDE68A" stopOpacity="0.58" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.90" />
+          </linearGradient>
+          <linearGradient id="bpIronLegG" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#1E2026" />
+            <stop offset="45%" stopColor="#3A3D45" />
+            <stop offset="100%" stopColor="#14151A" />
+          </linearGradient>
+        </defs>
+
+        <g clipPath="url(#bpRightRedClip)" className="anim-fade-scale" style={{ animationDelay: d(0.36) }}>
+          <circle cx="1566" cy="595" r="245" fill="url(#bpTenGlowR)" />
+
+          {/* 高訂聖誕星芒點綴 */}
+          <g opacity="0.9">
+            <polygon
+              points="1484,218 1490,234 1506,234 1493,244 1498,260 1484,250 1470,260 1475,244 1462,234 1478,234"
+              fill="#FDE047"
+              className="anim-bp-star-pulse"
+            />
+            <polygon
+              points="1406,312 1410,322 1420,322 1412,328 1415,338 1406,332 1397,338 1400,328 1392,322 1402,322"
+              fill="#FFF7CC"
+              className="anim-bp-star-pulse"
+              style={{ animationDelay: '0.7s' }}
+            />
+            <polygon
+              points="1846,246 1850,256 1860,256 1852,262 1855,272 1846,266 1837,272 1840,262 1832,256 1842,256"
+              fill="#FDE047"
+              className="anim-bp-star-pulse"
+              style={{ animationDelay: '1.2s' }}
+            />
+            <path d="M 1430,254 Q 1396,284 1412,320" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="3.5" strokeLinecap="round" />
+            <circle cx="1558" cy="252" r="6" fill="#FFFFFF" opacity="0.72" />
+          </g>
+
+          {/* 鏡頭射向左下 10 分壓線水瓶君的柔美香檳金聚光錐 */}
+          <polygon points="1720,458 1466,542 1528,726 1748,506" fill="url(#bpCamBeamLeft)" />
+
+          {/* 1. 100% 原裝 AVer 聖誕攝影機立於右側桌後高處抓拍 10 分壓線 */}
+          <AverSantaCamSvg x={1760} y={492} scale={1.16} mood="celebrate" idPrefix="bp-rank-" />
+          <g transform="translate(1754, 330)">
+            <rect x="-92" y="-20" width="184" height="38" rx="19" fill="#111542" stroke="#FDE047" strokeWidth="2.5" />
+            <text
+              x="0"
+              y="5"
+              textAnchor="middle"
+              fill="#FDE047"
+              style={{ fontFamily: 'Inter, sans-serif', fontSize: '15px', fontWeight: 900, letterSpacing: '0.06em' }}
+            >
+              📸 PHOTO FINISH!
+            </text>
+          </g>
+
+          {/* 2. 100% 原裝淺橡木黑鐵長桌：由畫面最右邊緣 x=1920 延伸進入，左端終點收於 x=1418 */}
+          <ellipse cx="1700" cy="884" rx="330" ry="26" fill="rgba(70, 0, 8, 0.36)" />
+          <rect x="1516" y="756" width="16" height="114" fill="url(#bpIronLegG)" stroke="#101218" strokeWidth="2" />
+          <ellipse cx="1524" cy="872" rx="12" ry="5" fill="#14151A" />
+          <rect x="1450" y="756" width="22" height="130" fill="url(#bpIronLegG)" stroke="#101218" strokeWidth="2.2" />
+          <ellipse cx="1461" cy="888" rx="15" ry="6" fill="#14151A" />
+          <rect x="1450" y="754" width="490" height="18" fill="#23252C" stroke="#101218" strokeWidth="2.2" />
+
+          <image
+            href={tableWoodUrl}
+            x="1414"
+            y="596"
+            width="740"
+            height="178"
+            preserveAspectRatio="none"
+            clipPath="url(#bpTableFromRightClip)"
+          />
+          <polygon points="1512,606 1940,606 1940,742 1418,742" fill="none" stroke="#5A3C22" strokeWidth="3.2" strokeLinejoin="round" />
+          <polygon points="1418,742 1940,742 1940,758 1418,758" fill="#9A724B" fillOpacity="0.28" stroke="#472E19" strokeWidth="2.8" strokeLinejoin="round" />
+
+          {/* 單點透視刻度線與深松綠數字（從右進入向左衝向 10 分終點壓線：8 ← 9 ← 10） */}
+          <ellipse cx="1522" cy="708" rx="44" ry="20" fill="#FDE047" opacity="0.58" />
+          <line x1="1802" y1="626" x2="1772" y2="712" stroke="#B08A62" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="5 6" />
+          <line x1="1810" y1="610" x2="1802" y2="626" stroke="#C62820" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1="1768" y1="720" x2="1760" y2="738" stroke="#C62820" strokeWidth="5.8" strokeLinecap="round" />
+          <text x="1774" y="717" textAnchor="middle" fill="#133D29" style={{ fontFamily: 'Inter, sans-serif', fontSize: '36px', fontWeight: 900 }}>
+            8
+          </text>
+
+          <line x1="1686" y1="626" x2="1642" y2="712" stroke="#B08A62" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="5 6" />
+          <line x1="1696" y1="610" x2="1686" y2="626" stroke="#C62820" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1="1638" y1="720" x2="1628" y2="738" stroke="#C62820" strokeWidth="5.8" strokeLinecap="round" />
+          <text x="1646" y="717" textAnchor="middle" fill="#133D29" style={{ fontFamily: 'Inter, sans-serif', fontSize: '36px', fontWeight: 900 }}>
+            9
+          </text>
+
+          <line x1="1570" y1="626" x2="1510" y2="712" stroke="#E60012" strokeOpacity="0.42" strokeWidth="2.8" strokeDasharray="5 6" />
+          <line x1="1582" y1="610" x2="1570" y2="626" stroke="#E60012" strokeWidth="6.5" strokeLinecap="round" />
+          <line x1="1504" y1="720" x2="1490" y2="738" stroke="#E60012" strokeWidth="6.8" strokeLinecap="round" />
+          <text x="1522" y="719" textAnchor="middle" fill="#D90416" style={{ fontFamily: 'Inter, sans-serif', fontSize: '40px', fontWeight: 900 }}>
+            10
+          </text>
+
+          {/* 由右向左滑行的香檳金速度尾跡 */}
+          <rect x="1590" y="646" width="256" height="18" rx="9" fill="url(#bpSlideTrailRL)" />
+          <line x1="1602" y1="628" x2="1726" y2="628" stroke="#FFFDF2" strokeWidth="3.2" strokeLinecap="round" opacity="0.72" />
+
+          {/* 桌左緣外側寬敞紅幕空間：另一瓶 100% 原裝水瓶君衝過頭翻飛傾倒（-46°，與左側金線留白零碰邊！） */}
+          <path d="M 1474,650 Q 1412,612 1372,668" fill="none" stroke="#FFFDF2" strokeWidth="3.6" strokeDasharray="8 7" strokeLinecap="round" />
+          <g transform="translate(1358, 712) rotate(-46)">
+            <image href={bottleImgUrl} x="-34" y="-81" width="68" height="162" opacity="0.96" />
+          </g>
+          <g transform="translate(1354, 798)">
+            <rect x="-64" y="-17" width="128" height="32" rx="16" fill="rgba(17, 21, 66, 0.94)" stroke="#F7DE8A" strokeWidth="2" />
+            <text
+              x="0"
+              y="4"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              style={{ fontFamily: "'Microsoft JhengHei', sans-serif", fontSize: '14.5px', fontWeight: 900 }}
+            >
+              💨 衝過頭 0分!
+            </text>
+          </g>
+
+          {/* 10 分壓線終點：100% 原裝暖光戴聖誕帽水瓶君 ＋ 實木倒影 ＋ 爆星徽章 */}
+          <g transform="translate(1546, 670)">
+            <ellipse cx="18" cy="4" rx="58" ry="13" fill="rgba(92, 58, 30, 0.34)" />
+            <ellipse cx="-2" cy="2" rx="36" ry="8" fill="rgba(64, 38, 18, 0.50)" />
+            <image href={bottleImgUrl} x="-48" y="0" width="96" height="229" transform="scale(1, -0.34)" opacity="0.30" />
+            <image
+              href={bottleImgUrl}
+              x="-49"
+              y="-232"
+              width="98"
+              height="234"
+              style={{ filter: 'drop-shadow(4px 3px 5px rgba(96,62,32,0.22))' }}
+            />
+            <g>
+              <polygon points="-74,-162 -70,-152 -60,-148 -70,-144 -74,-134 -78,-144 -88,-148 -78,-152" fill="#FDE047" className="anim-bp-star-pulse" />
+              <polygon points="78,-172 82,-160 94,-156 82,-152 78,-140 74,-152 62,-156 74,-160" fill="#FDE047" className="anim-bp-star-pulse" style={{ animationDelay: '0.5s' }} />
+              <polygon points="-80,-86 -77,-78 -69,-75 -77,-72 -80,-64 -83,-72 -91,-75 -83,-78" fill="#FFFFFF" className="anim-bp-star-pulse" style={{ animationDelay: '0.9s' }} />
+            </g>
+            <g transform="translate(-2, -264)">
+              <rect x="-92" y="-22" width="184" height="44" rx="22" fill="#FDE047" stroke="#FFFFFF" strokeWidth="3" />
+              <polygon points="-10,22 10,22 0,34" fill="#FDE047" />
+              <text
+                x="0"
+                y="7"
+                textAnchor="middle"
+                fill="#7A1C00"
+                style={{ fontFamily: "'Microsoft JhengHei', sans-serif", fontSize: '20px', fontWeight: 900, letterSpacing: '0.04em' }}
+              >
+                ★ 10 分壓線王!
+              </text>
+            </g>
+          </g>
+        </g>
+      </svg>
+
+      {/* 圖層 3：左側頂部標題區塊（與頒獎時刻完全統一結構） */}
+      <div style={{ position: 'absolute', left: '108px', top: '176px', zIndex: 6 }}>
+        <div
+          className="anim-clip-reveal"
+          style={{
+            animationDelay: d(0.30),
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '14px',
+            marginBottom: '6px',
+          }}
+        >
+          <MiniBellsBadge size={42} />
+          <span
+            style={{
+              background: '#E2B857',
+              color: '#111542',
+              padding: '5px 18px',
+              fontSize: '18px',
+              fontWeight: 900,
+              letterSpacing: '0.2em',
+            }}
+          >
+            推倒吧!水瓶君
+          </span>
+          <span
+            style={{
+              color: 'rgba(255,255,255,0.94)',
+              fontSize: '21px',
+              fontWeight: 700,
+              letterSpacing: '0.22em',
+            }}
+          >
+            2026 AVer 耶誕活動
           </span>
         </div>
 
-        {/* 右上純白 AVer 品牌標誌 */}
-        <div style={{ position: 'absolute', right: '54px', top: '96px', zIndex: 8, opacity: 0.92 }}>
-          <AverBrandSvg whiteMode width={126} />
-        </div>
-
-        {/* 內部主頒獎台舞台 */}
         <div
+          className="anim-clip-reveal"
           style={{
-            position: 'relative',
-            zIndex: 5,
-            height: '100%',
-            padding: '108px 72px 62px',
+            animationDelay: d(0.36),
             display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '26px',
           }}
         >
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '46px', fontWeight: 900, color: '#FDE047', letterSpacing: '0.1em', textShadow: '0 6px 20px rgba(0,0,0,0.38)' }}>
-              {allRevealed ? '🎉 恭喜榮耀前三名隊伍誕生！ 🎉' : '🏆 《推倒吧!水瓶君》TOP 3 榮耀頒獎台 🏆'}
-            </div>
-            <div
-              style={{
-                marginTop: '12px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '10px',
-                background: 'rgba(8, 30, 22, 0.72)',
-                border: '1.5px solid rgba(247, 222, 138, 0.5)',
-                borderRadius: '999px',
-                padding: '8px 28px',
-                fontSize: '21px',
-                color: '#F7DE8A',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-              }}
-            >
-              {allRevealed
-                ? '✨ 感謝全體參賽夥伴熱情參與！請得獎隊伍上台領獎！'
-                : anyRevealed
-                ? '🔥 榮耀名次熱血揭曉中・敬請期待最終冠軍誕生！'
-                : '⏳ 分數等待統計中・後台結算完成後將隆重揭曉前三名！'}
-            </div>
+          <div
+            style={{
+              fontSize: '74px',
+              fontWeight: 900,
+              color: '#FFFFFF',
+              lineHeight: 1.05,
+              letterSpacing: '0.08em',
+              textShadow: '0 14px 36px rgba(0,0,0,0.34)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            榮耀排行
           </div>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: '#E60012',
+              color: '#FFFFFF',
+              padding: '10px 26px',
+              borderLeft: '8px solid #E2B857',
+              boxShadow: '0 14px 34px rgba(0,0,0,0.32)',
+              fontSize: '21px',
+              fontWeight: 900,
+              letterSpacing: '0.06em',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {bannerText}
+          </div>
+        </div>
+      </div>
 
-          {/* 經典 2 - 1 - 3 高訂頒獎台陣型 */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.18fr 1fr', gap: '36px', alignItems: 'end', padding: '0 24px' }}>
-            {[
-              {
-                key: 'r2',
-                idx: 1,
-                title: '🥈 亞軍・第 2 名',
-                height: '470px',
-                bg: 'linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%)',
-                ink: '#0F172A',
-              },
-              {
-                key: 'r1',
-                idx: 0,
-                title: '👑 冠軍・第 1 名',
-                height: '565px',
-                bg: 'linear-gradient(180deg, #FFF5BD 0%, #EAB308 100%)',
-                ink: '#3B2300',
-              },
-              {
-                key: 'r3',
-                idx: 2,
-                title: '🥉 季軍・第 3 名',
-                height: '415px',
-                bg: 'linear-gradient(180deg, #FDE2C4 0%, #D98245 100%)',
-                ink: '#3B1B05',
-              },
-            ].map((col) => {
-              const revealed = Boolean(podiumRevealed[col.key]);
-              const entry = top3[col.idx];
-              return (
+      {/* 圖層 4：左側核心切換區（預設：流光建築 2-1-3 階梯頒獎台 ↔ 點按鈕展開全體 12 隊完整分數排行） */}
+      {!isAllView ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: '102px',
+            bottom: '172px',
+            width: '1058px',
+            zIndex: 6,
+            display: 'grid',
+            gridTemplateColumns: '1fr 1.22fr 1fr',
+            gap: '8px',
+            alignItems: 'end',
+          }}
+        >
+          {podiumCols.map((col) => {
+            const isChamp = col.rank === 1;
+            const isSilver = col.rank === 2;
+            const revealed = Boolean(podiumRevealed[col.key]);
+            const entry = top3[col.idx];
+
+            const spotGrad = isChamp
+              ? 'radial-gradient(ellipse at 50% 100%, rgba(253,224,71,0.34) 0%, rgba(253,224,71,0.08) 52%, rgba(253,224,71,0) 80%)'
+              : isSilver
+              ? 'radial-gradient(ellipse at 50% 100%, rgba(226,232,240,0.22) 0%, rgba(226,232,240,0.04) 55%, rgba(226,232,240,0) 80%)'
+              : 'radial-gradient(ellipse at 50% 100%, rgba(251,146,60,0.22) 0%, rgba(251,146,60,0.04) 55%, rgba(251,146,60,0) 80%)';
+
+            const topBar = !revealed
+              ? isChamp
+                ? 'linear-gradient(90deg, #D99B1E 0%, #FFF7B8 50%, #D99B1E 100%)'
+                : isSilver
+                ? 'linear-gradient(90deg, #94A3B8 0%, #FFFFFF 50%, #94A3B8 100%)'
+                : 'linear-gradient(90deg, #9A4A1C 0%, #FDBA74 50%, #9A4A1C 100%)'
+              : isChamp
+              ? 'linear-gradient(90deg, #E5A92A 0%, #FFFFFF 50%, #E5A92A 100%)'
+              : isSilver
+              ? 'linear-gradient(90deg, #94A3B8 0%, #FFFFFF 50%, #94A3B8 100%)'
+              : 'linear-gradient(90deg, #B45309 0%, #FFEDD5 50%, #B45309 100%)';
+
+            const barGlow = !revealed
+              ? isChamp
+                ? '0 0 24px rgba(253,224,71,0.78)'
+                : isSilver
+                ? '0 0 18px rgba(226,232,240,0.45)'
+                : '0 0 18px rgba(251,146,60,0.45)'
+              : isChamp
+              ? '0 0 28px rgba(253,224,71,0.92)'
+              : isSilver
+              ? '0 0 22px rgba(255,255,255,0.75)'
+              : '0 0 22px rgba(251,146,60,0.72)';
+
+            const bodyBg = !revealed
+              ? isChamp
+                ? 'linear-gradient(180deg, rgba(253,224,71,0.16) 0%, rgba(16,22,92,0.82) 32%, rgba(9,13,58,0.96) 100%)'
+                : 'linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(14,19,82,0.78) 36%, rgba(8,11,50,0.94) 100%)'
+              : isChamp
+              ? 'linear-gradient(165deg, rgba(255,244,184,0.96) 0%, rgba(235,180,50,0.95) 54%, rgba(186,126,14,0.98) 100%)'
+              : isSilver
+              ? 'linear-gradient(165deg, rgba(255,255,255,0.96) 0%, rgba(214,224,238,0.95) 55%, rgba(148,163,184,0.98) 100%)'
+              : 'linear-gradient(165deg, rgba(255,232,210,0.96) 0%, rgba(217,130,69,0.95) 55%, rgba(158,76,28,0.98) 100%)';
+
+            const strokeNum = !revealed
+              ? isChamp
+                ? 'rgba(253,224,71,0.42)'
+                : isSilver
+                ? 'rgba(226,232,240,0.34)'
+                : 'rgba(251,146,60,0.38)'
+              : isChamp
+              ? 'rgba(122, 68, 0, 0.34)'
+              : isSilver
+              ? 'rgba(15, 23, 42, 0.24)'
+              : 'rgba(59, 24, 4, 0.28)';
+
+            const sideBorder = !revealed
+              ? isChamp
+                ? '1.5px solid rgba(253,224,71,0.52)'
+                : '1px solid rgba(255,255,255,0.22)'
+              : isChamp
+              ? '2px solid rgba(255,251,224,0.85)'
+              : isSilver
+              ? '2px solid rgba(255,255,255,0.88)'
+              : '2px solid rgba(255,237,213,0.78)';
+
+            const scoreBg = isChamp ? '#2A1600' : isSilver ? '#0F172A' : '#3B1804';
+            const scoreColor = isChamp ? '#FFF7B8' : isSilver ? '#FFFFFF' : '#FFF0DF';
+            const badgeBg = isChamp ? '#E60012' : revealed ? (isSilver ? '#1D2088' : '#7C2D12') : 'rgba(13,18,74,0.88)';
+            const badgeBorder = isChamp ? (revealed ? '#FFF7CC' : '#FDE047') : '#E2B857';
+
+            return (
+              <div
+                key={col.key}
+                className="anim-bp-podium-rise"
+                style={{
+                  animationDelay: d(col.delay),
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'stretch',
+                  position: 'relative',
+                  zIndex: isChamp ? 4 : 2,
+                }}
+              >
+                {/* 頒獎台上方榮耀站立區（加大王者皇冠／大銀牌／大銅牌 ＋ 隊名／等待提示） */}
                 <div
-                  key={col.key}
                   style={{
-                    height: col.height,
-                    background: revealed
-                      ? col.bg
-                      : 'linear-gradient(180deg, rgba(16, 62, 46, 0.92) 0%, rgba(9, 34, 25, 0.96) 100%)',
-                    border: `4px solid ${revealed ? '#FFFFFF' : '#E2B857'}`,
-                    borderRadius: '28px 28px 18px 18px',
-                    padding: '32px 28px',
+                    position: 'relative',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
                     textAlign: 'center',
-                    color: revealed ? col.ink : '#FFFDF7',
-                    boxShadow: revealed
-                      ? '0 26px 58px rgba(0, 0, 0, 0.48), 0 0 36px rgba(253, 224, 71, 0.25)'
-                      : '0 16px 36px rgba(0, 0, 0, 0.36)',
-                    transition: 'all 0.4s cubic-bezier(0.22, 1.28, 0.36, 1)',
+                    padding: '12px 10px 14px',
+                    background: spotGrad,
                   }}
                 >
+                  <div style={{ marginBottom: isChamp ? '-4px' : '2px', position: 'relative', zIndex: 6 }}>
+                    {isChamp ? (
+                      <GiantChampionCrownSvg />
+                    ) : isSilver ? (
+                      <LargeSilverMedalSvg />
+                    ) : (
+                      <LargeBronzeMedalSvg />
+                    )}
+                  </div>
+
                   <div
                     style={{
-                      background: revealed ? 'rgba(0,0,0,0.12)' : '#E60012',
-                      color: revealed ? col.ink : '#FFFFFF',
-                      borderRadius: '999px',
-                      padding: '9px 28px',
-                      fontSize: '24px',
+                      marginTop: '2px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      background: badgeBg,
+                      border: `2px solid ${badgeBorder}`,
+                      padding: '4px 18px',
+                      fontSize: isChamp ? (revealed ? '17px' : '18px') : revealed ? '14.5px' : '15.5px',
                       fontWeight: 900,
-                      letterSpacing: '0.08em',
-                      border: revealed ? 'none' : '2px solid rgba(247, 222, 138, 0.7)',
+                      color: '#FFFFFF',
+                      letterSpacing: revealed ? '0.1em' : '0.12em',
+                      boxShadow: '0 6px 16px rgba(0,0,0,0.34)',
+                      whiteSpace: 'nowrap',
                     }}
                   >
-                    {col.title}
+                    {revealed && entry
+                      ? `${col.title}・${entry.team.code}${entry.isTied ? '（並列）' : ''}`
+                      : col.title}
                   </div>
 
                   {revealed ? (
                     entry ? (
-                      <div className="anim-pb-count-pop" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ fontSize: '20px', fontWeight: 800, opacity: 0.84 }}>
-                          {entry.team.code} {entry.isTied ? '（同分並列）' : ''}
-                        </div>
-                        <div style={{ fontSize: col.key === 'r1' ? '62px' : '50px', fontWeight: 900, lineHeight: 1.12 }}>
+                      <div key={`rev-${col.key}-${entry.team.id}`} className="anim-pb-count-pop">
+                        <div
+                          style={{
+                            marginTop: '6px',
+                            fontSize: isChamp ? '42px' : '32px',
+                            fontWeight: 900,
+                            color: isChamp ? '#FFF7B8' : '#FFFFFF',
+                            lineHeight: 1.1,
+                            letterSpacing: '0.04em',
+                            textShadow: '0 6px 20px rgba(0,0,0,0.52)',
+                          }}
+                        >
                           {entry.team.name}
                         </div>
-                        <div style={{ fontSize: '22px', fontWeight: 800, opacity: 0.86 }}>
-                          {(entry.team.members || []).filter(Boolean).join('・')}
+                        <div
+                          style={{
+                            marginTop: '3px',
+                            fontSize: isChamp ? '16px' : '14.5px',
+                            fontWeight: 800,
+                            color: 'rgba(255,255,255,0.88)',
+                          }}
+                        >
+                          {(entry.team.members || []).filter(Boolean).join('・') || entry.team.roleLabel}
                         </div>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', opacity: 0.78 }}>
-                        <div style={{ fontSize: '30px', fontWeight: 900 }}>分數等待統計中</div>
-                        <div style={{ fontSize: '18px', fontWeight: 700 }}>尚無本名次登分資料</div>
+                      <div style={{ marginTop: '8px' }}>
+                        <div style={{ fontSize: isChamp ? '24px' : '20px', fontWeight: 900, color: '#FDE047' }}>
+                          分數等待統計中
+                        </div>
+                        <div style={{ marginTop: '2px', fontSize: '13.5px', fontWeight: 700, color: 'rgba(255,255,255,0.74)' }}>
+                          尚無本名次登分資料
+                        </div>
                       </div>
                     )
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+                    <>
                       <div
-                        className="anim-bp-star-pulse"
-                        style={{ fontSize: col.key === 'r1' ? '74px' : '62px', lineHeight: 1 }}
+                        style={{
+                          marginTop: '8px',
+                          fontSize: isChamp ? '26px' : '21px',
+                          fontWeight: 900,
+                          color: '#FDE047',
+                          letterSpacing: '0.08em',
+                          textShadow: '0 4px 12px rgba(0,0,0,0.45)',
+                        }}
                       >
-                        ⏳
+                        ⏳ 分數等待統計中
                       </div>
-                      <div style={{ fontSize: col.key === 'r1' ? '34px' : '28px', fontWeight: 900, color: '#FDE047', letterSpacing: '0.08em' }}>
-                        分數等待統計中
-                      </div>
-                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#C6E6D9', opacity: 0.88 }}>
+                      <div style={{ marginTop: '2px', fontSize: '13.5px', fontWeight: 700, color: 'rgba(255,255,255,0.74)' }}>
                         後台計分統整中…
                       </div>
-                    </div>
+                    </>
                   )}
+                </div>
 
+                {/* 頂部璀璨發光金屬光帶 */}
+                <div
+                  style={{
+                    height: isChamp ? '9px' : '7px',
+                    background: topBar,
+                    boxShadow: barGlow,
+                    position: 'relative',
+                    zIndex: 4,
+                    transition: 'all 0.45s ease',
+                  }}
+                />
+
+                {/* 當代高訂建築斜切光澤階梯基座 */}
+                <div
+                  style={{
+                    position: 'relative',
+                    height: `${col.tierH}px`,
+                    background: bodyBg,
+                    borderLeft: sideBorder,
+                    borderRight: sideBorder,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    overflow: 'hidden',
+                    boxShadow: isChamp ? '0 0 42px rgba(253,224,71,0.28)' : '0 10px 26px rgba(0,0,0,0.28)',
+                    transition: 'all 0.45s cubic-bezier(0.22, 1.24, 0.36, 1)',
+                  }}
+                >
+                  {/* 對角斜切建築高光面 */}
                   <div
                     style={{
-                      width: '100%',
-                      borderTop: `2px dashed ${revealed ? 'rgba(0,0,0,0.18)' : 'rgba(247, 222, 138, 0.35)'}`,
-                      paddingTop: '16px',
-                      fontFamily: "Inter, 'Noto Sans TC', sans-serif",
-                      fontSize: revealed ? '54px' : '22px',
-                      fontWeight: 900,
-                      color: revealed ? col.ink : '#F7DE8A',
+                      position: 'absolute',
+                      inset: 0,
+                      background:
+                        'linear-gradient(118deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 44%, rgba(0,0,0,0.04) 44.5%, rgba(0,0,0,0.16) 100%)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+
+                  {/* 呼應 CHAMPIONS 的空心建築線框巨字 01 / 02 / 03 */}
+                  <svg
+                    width="260"
+                    height="150"
+                    viewBox="0 0 260 150"
+                    shapeRendering="geometricPrecision"
+                    style={{
+                      position: 'absolute',
+                      top: isChamp ? '12px' : isSilver ? '4px' : '2px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      pointerEvents: 'none',
+                      overflow: 'visible',
                     }}
                   >
-                    {revealed ? (entry ? `${entry.total} 分` : '-- 分') : '敬請期待揭曉'}
+                    <text
+                      x="130"
+                      y={isChamp ? 112 : isSilver ? 92 : 66}
+                      textAnchor="middle"
+                      fill="none"
+                      stroke={strokeNum}
+                      strokeWidth={isChamp ? '4.5' : '3.5'}
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: isChamp ? '132px' : isSilver ? '96px' : '70px',
+                        fontWeight: 900,
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      0{col.rank}
+                    </text>
+                  </svg>
+
+                  {/* 階梯基座底部：等待提示或金屬左邊條分數牌 */}
+                  {revealed ? (
+                    <div
+                      key={`sc-${col.key}-${entry?.total ?? 'na'}`}
+                      className="anim-pb-count-pop"
+                      style={{
+                        position: 'relative',
+                        zIndex: 3,
+                        marginTop: 'auto',
+                        marginBottom: '16px',
+                        fontFamily: "Inter, 'Microsoft JhengHei', sans-serif",
+                        fontSize: isChamp ? '38px' : '30px',
+                        fontWeight: 900,
+                        color: scoreColor,
+                        background: scoreBg,
+                        padding: '4px 26px',
+                        borderLeft: '5px solid #E2B857',
+                        boxShadow: '0 8px 20px rgba(0,0,0,0.28)',
+                        lineHeight: 1.25,
+                      }}
+                    >
+                      {entry ? (
+                        <>
+                          {entry.total} <span style={{ fontSize: '17px' }}>分</span>
+                        </>
+                      ) : (
+                        '-- 分'
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        position: 'relative',
+                        zIndex: 3,
+                        marginTop: 'auto',
+                        marginBottom: '16px',
+                        fontSize: '15px',
+                        fontWeight: 800,
+                        color: '#F7DE8A',
+                        letterSpacing: '0.14em',
+                        padding: '4px 16px',
+                        borderBottom: '2px solid rgba(247,222,138,0.55)',
+                      }}
+                    >
+                      敬請期待揭曉
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* 全體 12 隊完整分數排行榜（2×6 高訂卡片總榜） */
+        <div
+          className="bp-fancy-modal"
+          style={{
+            position: 'absolute',
+            left: '108px',
+            top: '358px',
+            width: '1058px',
+            bottom: '192px',
+            zIndex: 6,
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gridTemplateRows: 'repeat(6, minmax(0, 1fr))',
+            gap: '10px 16px',
+            overflowY: allTeamRows.length > 12 ? 'auto' : 'visible',
+          }}
+        >
+          {allTeamRows.map((row) => {
+            const tm = row.team;
+            const membersText = (tm.members || []).filter(Boolean).join('・');
+            const rollsText =
+              scoreMode === 'manual' && tm.manualTotal !== null && tm.manualTotal !== ''
+                ? '總分直輸'
+                : `各棒：${(tm.rolls || [null, null, null])
+                    .map((v) => (v === null || v === '' ? '—' : v))
+                    .join(' / ')}`;
+
+            let bg = 'rgba(12, 18, 76, 0.86)';
+            let bd = 'rgba(226,184,87,0.38)';
+            let ink = '#FFFFFF';
+            let rkBg = 'rgba(226,184,87,0.22)';
+            let rkC = '#FDE047';
+
+            if (row.kind === 'gold') {
+              bg = 'linear-gradient(90deg, #FFF5BD, #EAB308)';
+              bd = '#FFFFFF';
+              ink = '#3B2100';
+              rkBg = '#E60012';
+              rkC = '#FFFFFF';
+            } else if (row.kind === 'silver') {
+              bg = 'linear-gradient(90deg, #FFFFFF, #CBD5E1)';
+              bd = '#FFFFFF';
+              ink = '#0F172A';
+              rkBg = '#1D2088';
+              rkC = '#FFFFFF';
+            } else if (row.kind === 'bronze') {
+              bg = 'linear-gradient(90deg, #FFEBD6, #D98245)';
+              bd = '#FFF1E0';
+              ink = '#3B1804';
+              rkBg = '#7C2D12';
+              rkC = '#FFF7ED';
+            } else if (row.kind === 'demo') {
+              bg = 'rgba(14, 30, 86, 0.85)';
+              bd = 'rgba(147,197,253,0.45)';
+              ink = '#E0F2FE';
+              rkBg = '#2563EB';
+              rkC = '#FFFFFF';
+            }
+
+            return (
+              <div
+                key={row.id}
+                style={{
+                  background: bg,
+                  border: `2px solid ${bd}`,
+                  borderRadius: '10px',
+                  padding: '8px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  color: ink,
+                  boxShadow: '0 8px 18px rgba(0,0,0,0.24)',
+                  minWidth: 0,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <span
+                    style={{
+                      background: rkBg,
+                      color: rkC,
+                      minWidth: '68px',
+                      textAlign: 'center',
+                      padding: '4px 8px',
+                      borderRadius: '6px',
+                      fontSize: '15px',
+                      fontWeight: 900,
+                      flexShrink: 0,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {row.rkLabel}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0 }}>
+                      <span
+                        style={{
+                          fontSize: '20px',
+                          fontWeight: 900,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {tm.name}
+                      </span>
+                      <span style={{ fontSize: '13px', fontWeight: 700, opacity: 0.74, whiteSpace: 'nowrap' }}>
+                        {tm.code}{row.isTied ? '・並列' : ''}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        opacity: 0.78,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {membersText ? `${membersText} ｜ ${rollsText}` : rollsText}
+                    </div>
                   </div>
                 </div>
-              );
-            })}
+                <div
+                  style={{
+                    fontFamily: "Inter, 'Microsoft JhengHei', sans-serif",
+                    fontSize: row.hasScore ? '24px' : '15px',
+                    fontWeight: 900,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    color: row.hasScore
+                      ? row.kind === 'norm' || row.kind === 'demo'
+                        ? '#FDE047'
+                        : ink
+                      : ink,
+                    opacity: row.hasScore ? 1 : 0.65,
+                  }}
+                >
+                  {row.hasScore ? `${row.total} 分` : '等待統計'}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 圖層 5：底部奶油暖白台座（原裝 AVer Logo ＋ 典雅引言 ＋ 一鍵切換所有隊伍分數排行按鈕） */}
+      <div
+        className="anim-block-up"
+        style={{
+          animationDelay: d(0.42),
+          position: 'absolute',
+          left: '112px',
+          top: '962px',
+          width: '1044px',
+          zIndex: 8,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '24px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '50px' }}>
+          <AverBrandSvg width={176} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <span style={{ width: '28px', height: '4px', background: '#E60012', display: 'inline-block' }} />
+            <span style={{ fontSize: '23px', fontWeight: 800, color: '#0E3125', letterSpacing: '0.07em', whiteSpace: 'nowrap' }}>
+              {footerQuote}
+            </span>
           </div>
+        </div>
+
+        <button
+          type="button"
+          className="bp-ranking-toggle-btn"
+          onClick={() => setRankingView(isAllView ? 'podium' : 'all')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '10px',
+            background: isAllView
+              ? 'linear-gradient(135deg, #E60012 0%, #B8000E 100%)'
+              : 'linear-gradient(135deg, #1D2088 0%, #111542 100%)',
+            color: '#FFFFFF',
+            border: '2.5px solid #E2B857',
+            borderRadius: '999px',
+            padding: '13px 28px',
+            fontSize: '19px',
+            fontWeight: 900,
+            letterSpacing: '0.06em',
+            cursor: 'pointer',
+            boxShadow: '0 10px 26px rgba(17, 21, 66, 0.34)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {isAllView ? '🏆 返回 TOP 3 榮耀頒獎台' : '📋 查看全部隊伍分數排行'}
+        </button>
+      </div>
+
+      {/* 圖層 6：右下角年分與聖誕字標（與頒獎時刻完全同款） */}
+      <div
+        className="anim-block-up"
+        style={{
+          animationDelay: d(0.46),
+          position: 'absolute',
+          right: '78px',
+          bottom: '54px',
+          zIndex: 6,
+          textAlign: 'right',
+          color: '#FFFFFF',
+          pointerEvents: 'none',
+        }}
+      >
+        <div style={{ fontFamily: 'Inter, sans-serif', fontSize: '76px', fontWeight: 900, lineHeight: 0.9, letterSpacing: '0.02em' }}>
+          2026
+        </div>
+        <div style={{ fontFamily: 'Inter, sans-serif', fontSize: '18px', fontWeight: 800, letterSpacing: '0.2em', marginTop: '10px', opacity: 0.95 }}>
+          MERRY CHRISTMAS
         </div>
       </div>
     </div>

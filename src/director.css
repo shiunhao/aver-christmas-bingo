@@ -1004,6 +1004,50 @@ body {
   animation: bpModalPopIn 0.38s cubic-bezier(0.22, 1.24, 0.36, 1) both;
 }
 
+.anim-bp-crown-float {
+  will-change: transform;
+  animation: bpCrownFloat 3.4s ease-in-out infinite;
+}
+
+.anim-bp-medal-float {
+  will-change: transform;
+  animation: bpMedalFloat 3.8s ease-in-out infinite;
+}
+
+.anim-bp-podium-rise {
+  will-change: transform, opacity;
+  animation: bpPodiumRise 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bp-ranking-toggle-btn {
+  transition: transform 0.22s cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease;
+}
+
+.bp-ranking-toggle-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 14px 32px rgba(17, 21, 66, 0.46), 0 0 24px rgba(226, 184, 87, 0.55) !important;
+  filter: brightness(1.07);
+}
+
+.bp-ranking-toggle-btn:active {
+  transform: translateY(0px) scale(0.99);
+}
+
+@keyframes bpCrownFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-8px) scale(1.025); }
+}
+
+@keyframes bpMedalFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes bpPodiumRise {
+  0% { opacity: 0; transform: translate3d(0, 68px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 @keyframes bpStarPulse {
   0%, 100% { transform: scale(0.95); opacity: 0.88; }
   50% { transform: scale(1.1); opacity: 1; }

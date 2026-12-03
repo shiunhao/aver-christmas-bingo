@@ -533,40 +533,41 @@ function ChristmasWreathSvg({ x = 0, y = 0, scale = 1 }) {
  * - mood="record"（長官致詞）：左右溫柔擺頭對焦 ＋ 專注微笑閃亮眼 ＋ 紅色 REC 錄影燈閃爍
  * - mood="chill"（中場休息）：悠閒輕晃 ＋ 定時俏皮眨眼微笑
  */
-function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
+export function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate', idPrefix = '' }) {
   const bodyAnimClass =
     mood === 'celebrate'
       ? 'anim-cam-cheer'
       : mood === 'chill'
       ? 'anim-cam-chill'
       : '';
+  const pid = `${idPrefix}${mood}`;
 
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
       <defs>
-        <linearGradient id={`camBody-${mood}`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`camBody-${pid}`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#4A4E5C" />
           <stop offset="48%" stopColor="#2B2E38" />
           <stop offset="100%" stopColor="#171920" />
         </linearGradient>
-        <linearGradient id={`camArm-${mood}`} x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`camArm-${pid}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#585D6E" />
           <stop offset="35%" stopColor="#323540" />
           <stop offset="100%" stopColor="#1B1D24" />
         </linearGradient>
-        <radialGradient id={`camLens-${mood}`} cx="48%" cy="48%" r="54%">
+        <radialGradient id={`camLens-${pid}`} cx="48%" cy="48%" r="54%">
           <stop offset="0%" stopColor="#141326" />
           <stop offset="46%" stopColor="#1A1836" />
           <stop offset="72%" stopColor="#463082" />
           <stop offset="88%" stopColor="#5D3D99" />
           <stop offset="100%" stopColor="#262E66" />
         </radialGradient>
-        <radialGradient id={`camStarGlow-${mood}`} cx="50%" cy="50%" r="50%">
+        <radialGradient id={`camStarGlow-${pid}`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#FFF5B8" stopOpacity="0.9" />
           <stop offset="55%" stopColor="#E2B857" stopOpacity="0.38" />
           <stop offset="100%" stopColor="#E2B857" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id={`santaHatRed-${mood}`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`santaHatRed-${pid}`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FF3342" />
           <stop offset="55%" stopColor="#E60012" />
           <stop offset="100%" stopColor="#99000C" />
@@ -580,7 +581,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
         {/* 1. AVer 攝影機立體圓弧梯形底座 */}
         <path
           d="M -68 38 L -54 24 L 54 24 L 68 38 L 68 82 C 68 88 63 92 56 92 L -56 92 C -63 92 -68 88 -68 82 Z"
-          fill={`url(#camBody-${mood})`}
+          fill={`url(#camBody-${pid})`}
           stroke="#101218"
           strokeWidth="3.2"
           strokeLinejoin="round"
@@ -623,7 +624,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
         {/* 2. U 型雲台雙臂支架 */}
         <path
           d="M -52 26 L -54 -36 C -54 -48 -44 -54 -34 -52 L -28 -48 L -28 8 C -28 16 -20 20 -10 20 L 14 20 C 24 20 30 15 30 6 L 30 -48 L 36 -52 C 46 -54 54 -46 54 -34 L 52 26 Z"
-          fill={`url(#camArm-${mood})`}
+          fill={`url(#camArm-${pid})`}
           stroke="#101218"
           strokeWidth="3.2"
           strokeLinejoin="round"
@@ -639,7 +640,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
             cx="4"
             cy="-34"
             r="44"
-            fill={`url(#camBody-${mood})`}
+            fill={`url(#camBody-${pid})`}
             stroke="#101218"
             strokeWidth="3.2"
           />
@@ -661,7 +662,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
           <path d="M -16 -14 A 30 30 0 0 0 22 -8" fill="none" stroke="rgba(246, 241, 231, 0.4)" strokeWidth="2" strokeLinecap="round" />
 
           {/* 多層紫藍光學鏡片主體 */}
-          <circle cx="8" cy="-34" r="26" fill={`url(#camLens-${mood})`} stroke="#2B2E3D" strokeWidth="2" />
+          <circle cx="8" cy="-34" r="26" fill={`url(#camLens-${pid})`} stroke="#2B2E3D" strokeWidth="2" />
           {/* 內層深邃光學鏡頭瞳孔 */}
           <circle cx="8" cy="-34" r="14.5" fill="#10101D" stroke="rgba(125, 114, 210, 0.35)" strokeWidth="1.4" />
           {/* 左下經典淡紫玻璃反光弧 */}
@@ -681,7 +682,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
             {/* 左下柔粉紫次光點 */}
             <circle cx="0.5" cy="-27" r="2.9" fill="#F2B8FF" />
             {/* 右上耀眼金暈四芒星光（參考圖 2 經典鏡頭閃光！） */}
-            <circle cx="23" cy="-49" r="13" fill={`url(#camStarGlow-${mood})`} />
+            <circle cx="23" cy="-49" r="13" fill={`url(#camStarGlow-${pid})`} />
             <g className="anim-spark-pop">
               <path
                 d="M 23 -60 L 25.8 -51.8 L 34 -49 L 25.8 -46.2 L 23 -38 L 20.2 -46.2 L 12 -49 L 20.2 -51.8 Z"
@@ -695,7 +696,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
             {/* 鮮紅尖頂垂帽身 */}
             <path
               d="M -38 -62 C -48 -98 -18 -118 14 -102 C 26 -96 34 -84 36 -76 L -18 -56 C -30 -54 -44 -48 -58 -40 C -54 -54 -46 -62 -38 -62 Z"
-              fill={`url(#santaHatRed-${mood})`}
+              fill={`url(#santaHatRed-${pid})`}
               stroke="#5A0008"
               strokeWidth="3"
               strokeLinejoin="round"
@@ -742,7 +743,7 @@ function AverSantaCamSvg({ x = 0, y = 0, scale = 1, mood = 'celebrate' }) {
 /**
  * 眉標專用迷你紅結金鈴圖示
  */
-function MiniBellsBadge({ size = 38 }) {
+export function MiniBellsBadge({ size = 38 }) {
   return (
     <svg
       width={size}
