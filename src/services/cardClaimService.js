@@ -12,6 +12,7 @@ const STORAGE_CARD_KEY = 'aver_xmas_bingo_player_card_v1';
 const STORAGE_MARKS_KEY = 'aver_xmas_bingo_player_marks_v1';
 const STORAGE_DEVICE_KEY = 'aver_xmas_bingo_device_id_v1';
 const STORAGE_ROUND_KEY = 'aver_xmas_bingo_round_id_v1';
+const STORAGE_CLEAR_MARKS_KEY = 'aver_xmas_bingo_clear_marks_id_v1';
 const DEFAULT_ROUND_ID = 'round_1';
 
 let cachedPool = null;
@@ -32,6 +33,32 @@ export function saveLocalRoundId(roundId) {
     }
   } catch {
     // 忽略寫入限制
+  }
+}
+
+export function getSavedLocalClearMarksId() {
+  try {
+    return localStorage.getItem(STORAGE_CLEAR_MARKS_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveLocalClearMarksId(clearMarksId) {
+  try {
+    if (clearMarksId) {
+      localStorage.setItem(STORAGE_CLEAR_MARKS_KEY, String(clearMarksId));
+    }
+  } catch {
+    // 忽略寫入限制
+  }
+}
+
+export function clearLocalPlayerMarksOnly() {
+  try {
+    localStorage.removeItem(STORAGE_MARKS_KEY);
+  } catch {
+    // 忽略移除錯誤
   }
 }
 
@@ -244,7 +271,42 @@ export async function getOrClaimPlayerCard() {
   const poolData = await loadCardsPool();
   const cards = poolData.cards || [];
 
-  // 1. 檢查 URL 是否指定預覽卡號 (例如 ?card=0001)
+  // 1. 若已設定 Firebase，先同步取得目前雲端局次版本 (roundId) 與清空紅格版本 (clearMarksId)
+  // （確保即使使用 ?card=xxxx 測試預覽參數，也不會因本機尚未記錄最新 roundId 而一進頁就誤觸發重新開局！）
+  let cloudRoundId = DEFAULT_ROUND_ID;
+  let cloudClearMarksId = '';
+  if (isFirebaseConfigured()) {
+    try {
+      const db = await getDb();
+      if (db) {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const roundSnap = await getDoc(doc(db, 'games', 'current'));
+        if (roundSnap.exists()) {
+          const gData = roundSnap.data() || {};
+          if (gData.roundId) cloudRoundId = String(gData.roundId);
+          if (gData.clearMarksId) cloudClearMarksId = String(gData.clearMarksId);
+        }
+      }
+    } catch {
+      // 無法取得雲端局次時沿用預設值（離線容錯，絕不卡死玩家領卡）
+    }
+  }
+
+  const savedRoundId = getSavedLocalRoundId();
+  const savedClearMarksId = getSavedLocalClearMarksId();
+  // 若雲端已經開啟新一局 (與本機記錄的局次不一致)，強制清除上一局的舊卡片與紅星標記
+  if (cloudRoundId !== DEFAULT_ROUND_ID && savedRoundId !== cloudRoundId) {
+    clearLocalPlayerCardAndMarks();
+  } else if (cloudClearMarksId && savedClearMarksId !== cloudClearMarksId) {
+    // 若主持人執行過「僅清空全場紅格（保留原卡號）」，清除提早試點的紅格但完整保留原卡號！
+    clearLocalPlayerMarksOnly();
+  }
+  saveLocalRoundId(cloudRoundId);
+  if (cloudClearMarksId) {
+    saveLocalClearMarksId(cloudClearMarksId);
+  }
+
+  // 2. 檢查 URL 是否指定預覽卡號 (例如 ?card=0001)
   const urlParams = new URLSearchParams(window.location.search);
   const forcedCardNo = urlParams.get('card');
   if (forcedCardNo) {
@@ -254,30 +316,6 @@ export async function getOrClaimPlayerCard() {
       return saveCardToLocal(found, 'url_preview');
     }
   }
-
-  // 若已設定 Firebase，先取得目前雲端局次版本 (games/current.roundId)，檢查主持人是否已開啟新一局
-  let cloudRoundId = DEFAULT_ROUND_ID;
-  if (isFirebaseConfigured()) {
-    try {
-      const db = await getDb();
-      if (db) {
-        const { doc, getDoc } = await import('firebase/firestore');
-        const roundSnap = await getDoc(doc(db, 'games', 'current'));
-        if (roundSnap.exists() && roundSnap.data()?.roundId) {
-          cloudRoundId = String(roundSnap.data().roundId);
-        }
-      }
-    } catch {
-      // 無法取得雲端局次時沿用預設值
-    }
-  }
-
-  const savedRoundId = getSavedLocalRoundId();
-  // 若雲端已經開啟新一局 (與本機記錄的局次不一致)，強制清除上一局的舊卡片與紅星標記
-  if (cloudRoundId !== DEFAULT_ROUND_ID && savedRoundId !== cloudRoundId) {
-    clearLocalPlayerCardAndMarks();
-  }
-  saveLocalRoundId(cloudRoundId);
 
   // 2. 檢查 localStorage 是否已有領取過的卡片
   let localCandidate = null;
@@ -546,7 +584,7 @@ export async function seedCardsPoolToFirestore() {
 }
 
 /**
- * 主持人端專用：一鍵開啟全新一局（先重置雲端 100 張卡池，再廣播全新 roundId 通知所有手機自動清空並重領新卡）
+ * 主持人端專用：一鍵開啟全新一局（先重置雲端 300 張卡池，再廣播全新 roundId 通知所有手機自動清空並重領新卡）
  */
 export async function resetAllGameAndCardsToNewRound() {
   if (!isFirebaseConfigured()) {
@@ -556,18 +594,85 @@ export async function resetAllGameAndCardsToNewRound() {
   const db = await getDb();
   const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
   const newRoundId = `round_${Date.now()}`;
-  await setDoc(doc(db, 'games', 'current'), {
-    roundId: newRoundId,
-    resetAt: serverTimestamp()
-  });
+  await setDoc(
+    doc(db, 'games', 'current'),
+    {
+      roundId: newRoundId,
+      resetAt: serverTimestamp()
+    },
+    { merge: true }
+  );
   return newRoundId;
 }
 
 /**
- * 手機玩家端專用：即時監聽主持人是否按下「重新開始」開啟新一局
- * 若雲端出現與本機不一致的新 roundId，立刻觸發回呼清空手機並配發新卡
+ * 方案 B・主持人／後台專用：一鍵清空全場手機誤點紅格，但【100% 保留所有同仁已領取的專屬卡號】！
+ * - 雲端 cards 僅將已領取卡片之 reportedLines / reportedMarked 歸零（不動 claimed / claimedBy / grid）
+ * - 廣播全新 clearMarksId 至 games/current，在線手機秒清紅格，鎖屏離線手機下次開啟時自動清紅格且保留原卡號
+ * - 若導播電腦當下斷網，優雅回傳 { ok: false, reason: 'offline_or_error' }，絕不影響現場活動進行
  */
-export function subscribeGameRound(onNewRound) {
+export async function clearAllPlayersMarksOnly() {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, reason: 'not_configured', clearedCards: 0 };
+  }
+  try {
+    const db = await getDb();
+    if (!db) {
+      return { ok: false, reason: 'no_db', clearedCards: 0 };
+    }
+    const {
+      collection,
+      query,
+      where,
+      getDocs,
+      writeBatch,
+      doc,
+      setDoc,
+      serverTimestamp
+    } = await import('firebase/firestore');
+
+    // 1. 查詢目前所有已領取卡片並批次清零紅格回報（保留卡號與領取者歸屬！）
+    const claimedSnap = await getDocs(query(collection(db, 'cards'), where('claimed', '==', true)));
+    const docs = claimedSnap.docs || [];
+    const BATCH_LIMIT = 400;
+    for (let i = 0; i < docs.length; i += BATCH_LIMIT) {
+      const chunk = docs.slice(i, i + BATCH_LIMIT);
+      const batch = writeBatch(db);
+      for (const d of chunk) {
+        batch.update(d.ref, {
+          reportedLines: 0,
+          reportedMarkedCount: 1,
+          reportedMarked: null,
+          reportedAt: null
+        });
+      }
+      await batch.commit();
+    }
+
+    // 2. 廣播 clearMarksId 通知所有玩家手機就地清空紅格（保留原卡號）
+    const newClearMarksId = `clear_${Date.now()}`;
+    await setDoc(
+      doc(db, 'games', 'current'),
+      {
+        clearMarksId: newClearMarksId,
+        marksClearedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    return { ok: true, clearMarksId: newClearMarksId, clearedCards: docs.length };
+  } catch (err) {
+    console.warn('遠端清空全場紅格失敗（可能為離線狀態）：', err);
+    return { ok: false, reason: 'offline_or_error', clearedCards: 0, error: err };
+  }
+}
+
+/**
+ * 手機玩家端專用：統一監聽 games/current 的兩大主持人控場訊號（0 額外監聽連線）
+ * 1. roundId 變更 -> 開啟全新一局（清空並重領新卡）
+ * 2. clearMarksId 變更 -> 僅清空誤點紅格，完整保留原本專屬卡號！
+ */
+export function subscribeGameControl({ onNewRound, onClearMarks } = {}) {
   let unsubscribe = () => {};
   let cancelled = false;
 
@@ -583,20 +688,27 @@ export function subscribeGameRound(onNewRound) {
         roundRef,
         (snap) => {
           if (!snap.exists()) return;
-          const newRoundId = snap.data()?.roundId ? String(snap.data().roundId) : '';
-          if (!newRoundId || newRoundId === DEFAULT_ROUND_ID) return;
+          const data = snap.data() || {};
+          const newRoundId = data.roundId ? String(data.roundId) : '';
+          const newClearMarksId = data.clearMarksId ? String(data.clearMarksId) : '';
 
           const currentLocalRound = getSavedLocalRoundId();
-          if (newRoundId !== currentLocalRound) {
-            onNewRound(newRoundId);
+          if (newRoundId && newRoundId !== DEFAULT_ROUND_ID && newRoundId !== currentLocalRound) {
+            onNewRound?.(newRoundId, newClearMarksId);
+            return;
+          }
+
+          const currentLocalClear = getSavedLocalClearMarksId();
+          if (newClearMarksId && newClearMarksId !== currentLocalClear) {
+            onClearMarks?.(newClearMarksId);
           }
         },
         (err) => {
-          console.warn('監聽新局重置狀態失敗：', err);
+          console.warn('監聽主持人控場狀態失敗：', err);
         }
       );
     } catch (err) {
-      console.warn('無法建立局次即時監聽：', err);
+      console.warn('無法建立主持人控場即時監聽：', err);
     }
   }
 
@@ -606,6 +718,13 @@ export function subscribeGameRound(onNewRound) {
     cancelled = true;
     unsubscribe();
   };
+}
+
+/**
+ * 相容舊匯出：僅監聽新一局重置
+ */
+export function subscribeGameRound(onNewRound) {
+  return subscribeGameControl({ onNewRound });
 }
 
 /**

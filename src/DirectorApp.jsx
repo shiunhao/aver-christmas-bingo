@@ -12,6 +12,8 @@ import {
   BottlePushRankingStageScene,
 } from './components/BottlePushStageScene.jsx';
 import { HotelShowcaseOverlay } from './components/HotelShowcaseOverlay.jsx';
+import { clearAllPlayersMarksOnly } from './services/cardClaimService.js';
+import { isFirebaseConfigured } from './config/firebaseConfig.js';
 import {
   BOTTLE_STORAGE_KEY,
   computeBottleRankings,
@@ -1375,6 +1377,11 @@ function RemoteConsoleView() {
   const [raceTrackName, setRaceTrackName] = useState('內建：聖誕熱血競賽組曲');
   const [remoteRosterOpen, setRemoteRosterOpen] = useState(false);
   const [remoteConfirmReset, setRemoteConfirmReset] = useState(null);
+  // 方案 B：雙螢幕後台「清空全場賓果手機紅格（保留原卡號）」兩段式防誤觸狀態
+  const [bingoClearArm, setBingoClearArm] = useState(false);
+  const [bingoClearing, setBingoClearing] = useState(false);
+  const [bingoClearStatus, setBingoClearStatus] = useState('');
+  const bingoClearArmTimerRef = useRef(null);
 
   const channelRef = useRef(null);
   const awardFileRef = useRef(null);
@@ -1419,6 +1426,7 @@ function RemoteConsoleView() {
     }, 2500);
 
     return () => {
+      if (bingoClearArmTimerRef.current) clearTimeout(bingoClearArmTimerRef.current);
       clearInterval(iv);
       window.removeEventListener('storage', onStorageSync);
       ch.close();
@@ -1895,6 +1903,100 @@ function RemoteConsoleView() {
                 placeholder="Candy 介紹詞"
               />
             </div>
+          </div>
+
+          {/* 🎄 聖誕幸運賓果（鍵 6）・提早掃碼防亂點控盤（防線一自動防護 ＋ 方案 B 一鍵清紅格不換卡） */}
+          <div
+            className="remote-panel-card"
+            style={{
+              borderColor: bingoClearArm ? '#FDE047' : 'rgba(52, 211, 153, 0.5)',
+              background: bingoClearArm
+                ? 'linear-gradient(145deg, rgba(15, 118, 110, 0.34) 0%, rgba(20, 23, 42, 0.92) 100%)'
+                : undefined,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#6EE7B7' }}>
+                🎄 聖誕幸運賓果（鍵 6）・提早掃碼防亂點控盤
+              </div>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#A7F3D0' }}>
+                🛡️ 大螢幕戰況已鎖定只認真實開出號碼
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                className="remote-action-btn"
+                disabled={bingoClearing || !isFirebaseConfigured()}
+                style={{
+                  flex: 1,
+                  minWidth: '250px',
+                  background: bingoClearArm
+                    ? 'linear-gradient(135deg, #D97706 0%, #B45309 100%)'
+                    : 'linear-gradient(135deg, #0F766E 0%, #115E59 100%)',
+                  borderColor: bingoClearArm ? '#FDE047' : '#5EEAD4',
+                  color: '#FFFFFF',
+                  fontWeight: 900,
+                }}
+                onClick={async () => {
+                  if (bingoClearing) return;
+                  if (!bingoClearArm) {
+                    setBingoClearArm(true);
+                    setBingoClearStatus('');
+                    if (bingoClearArmTimerRef.current) clearTimeout(bingoClearArmTimerRef.current);
+                    bingoClearArmTimerRef.current = setTimeout(() => {
+                      setBingoClearArm(false);
+                    }, 3500);
+                    return;
+                  }
+                  if (bingoClearArmTimerRef.current) clearTimeout(bingoClearArmTimerRef.current);
+                  setBingoClearArm(false);
+                  setBingoClearing(true);
+                  setBingoClearStatus('正在同步清空全場手機紅格...');
+                  try {
+                    const res = await clearAllPlayersMarksOnly();
+                    if (res && res.ok) {
+                      setBingoClearStatus(
+                        `✅ 已清空全場手機紅格（共更新 ${res.clearedCards} 張已領卡），所有人專屬卡號維持不變！`
+                      );
+                    } else {
+                      setBingoClearStatus(
+                        '⚠️ 目前未連網，無法遠端清空；請口頭提醒同仁點手機右上角「↺ 重標」即可（大螢幕戰況不受亂點影響）'
+                      );
+                    }
+                  } finally {
+                    setBingoClearing(false);
+                  }
+                }}
+              >
+                {bingoClearing
+                  ? '⏳ 正在清空全場手機紅格...'
+                  : bingoClearArm
+                  ? '⚠️ 再按一次確認：清空所有手機紅格（不換卡號）'
+                  : '🧹 清空全場手機紅格（保留原卡號）'}
+              </button>
+              <button
+                className="remote-action-btn"
+                style={{ padding: '9px 12px', fontSize: '12px' }}
+                onClick={() => triggerSwitch('bingo')}
+              >
+                🎄 切賓果遊戲 (6)
+              </button>
+            </div>
+            {bingoClearStatus && (
+              <div
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  color: bingoClearStatus.startsWith('✅') ? '#A7F3D0' : '#FDE68A',
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid rgba(148, 163, 184, 0.28)',
+                  borderRadius: '8px',
+                  padding: '7px 10px',
+                }}
+              >
+                {bingoClearStatus}
+              </div>
+            )}
           </div>
 
           {/* 🍷 祝福卡抽獎（鍵 7）・神祕尾牙紅酒獎 × 頤品大飯店（新莊）搶先介紹控盤 */}

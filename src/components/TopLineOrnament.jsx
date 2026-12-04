@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { loadCardsPool, subscribeClaimedCards } from '../services/cardClaimService';
-import { evaluateBingoCard, verifyCardAgainstDrawnNumbers } from '../utils/bingoEngine';
+import {
+  evaluateVerifiedPlayerMarks,
+  verifyCardAgainstDrawnNumbers
+} from '../utils/bingoEngine';
 import { soundEngine } from '../utils/soundEngine';
 import {
   PixelPlaqueBg,
@@ -50,9 +53,10 @@ export default function TopLineOrnament({
     };
   }, []);
 
-  // 計算當前戰況統計（優先取現場已領取卡片的即時回報進度；若無人領卡則自動試算全卡池）
+  // 計算當前戰況統計（防線一：100% 僅採計「主機實際已開出號碼」，完全免疫提早掃碼亂點假連線！）
   const stats = useMemo(() => {
-    if (allCards.length === 0) {
+    // 尚未開出任何號碼前，一律維持 0 條線／0 張聽牌，就算有人提早亂點 25 格也絕不破梗
+    if (allCards.length === 0 || !Array.isArray(drawnNumbers) || drawnNumbers.length === 0) {
       return {
         maxLines: 0,
         leaders: [],
@@ -76,11 +80,19 @@ export default function TopLineOrnament({
 
       if (hasClaimed && cloudInfo) {
         if (Array.isArray(cloudInfo.reportedMarked) && cloudInfo.reportedMarked.length === 25) {
-          const playerEval = evaluateBingoCard(cloudInfo.reportedMarked);
-          cardScore = playerEval.lineCount;
-          isAlmost = playerEval.almostLines.length > 0;
+          // 交集驗證：只採計「玩家有標記 ∩ 主機真實已開出」之格子
+          const verifiedEval = evaluateVerifiedPlayerMarks(
+            card,
+            cloudInfo.reportedMarked,
+            drawnNumbers
+          );
+          cardScore = verifiedEval.lineCount;
+          isAlmost = verifiedEval.almostLines.length > 0;
         } else {
-          cardScore = cloudInfo.reportedLines || 0;
+          // 舊版無逐格陣列時，亦以官方真實開出連線數為硬上限封頂，絕不採信未開號假連線
+          const officialRes = verifyCardAgainstDrawnNumbers(card, drawnNumbers);
+          cardScore = Math.min(cloudInfo.reportedLines || 0, officialRes.lineCount);
+          isAlmost = officialRes.almostLines.length > 0 && cardScore === 0 && (cloudInfo.reportedMarkedCount || 1) >= 4;
         }
       } else {
         const officialRes = verifyCardAgainstDrawnNumbers(card, drawnNumbers);

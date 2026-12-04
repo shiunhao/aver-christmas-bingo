@@ -8,7 +8,10 @@ import TopLineOrnament from './components/TopLineOrnament';
 import { PixelSparkle, PixelUiIcon } from './components/PixelOrnamentArt';
 import { soundEngine } from './utils/soundEngine';
 import { getBingoLetter, getNumberPhrase } from './utils/christmasPhrases';
-import { resetAllGameAndCardsToNewRound } from './services/cardClaimService';
+import {
+  resetAllGameAndCardsToNewRound,
+  clearAllPlayersMarksOnly
+} from './services/cardClaimService';
 import { isFirebaseConfigured } from './config/firebaseConfig';
 
 const STORAGE_KEY = 'aver_xmas_bingo_drawn_v1';
@@ -65,6 +68,8 @@ export default function App() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetPhonesToo, setResetPhonesToo] = useState(true);
   const [isResettingCloud, setIsResettingCloud] = useState(false);
+  const [isClearingMarksOnly, setIsClearingMarksOnly] = useState(false);
+  const [clearMarksFeedback, setClearMarksFeedback] = useState('');
   const [showBingoModal, setShowBingoModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
 
@@ -259,7 +264,10 @@ export default function App() {
         setShowBingoModal(true);
       } else if (e.key === 'Escape') {
         setShowHistory(false);
-        if (!isResettingCloud) setShowResetConfirm(false);
+        if (!isResettingCloud && !isClearingMarksOnly) {
+          setShowResetConfirm(false);
+          setClearMarksFeedback('');
+        }
         setShowBingoModal(false);
         setShowQrModal(false);
       }
@@ -267,7 +275,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isEmbeddedInDirector, handleDrawNext, showHistory, showResetConfirm, showBingoModal, showQrModal, isResettingCloud]);
+  }, [isEmbeddedInDirector, handleDrawNext, showHistory, showResetConfirm, showBingoModal, showQrModal, isResettingCloud, isClearingMarksOnly]);
 
   // 切換背景音樂
   const toggleMusic = () => {
@@ -306,9 +314,33 @@ export default function App() {
     }
   };
 
+  // 方案 B：一鍵清空全場手機誤點紅格，但 100% 保留所有同仁提早領好的卡號（不影響主畫面開獎紀錄）
+  const handleClearAllPhonesMarksOnly = async () => {
+    if (isClearingMarksOnly || isResettingCloud) return;
+    soundEngine.playClick();
+    setIsClearingMarksOnly(true);
+    setClearMarksFeedback('');
+    try {
+      const res = await clearAllPlayersMarksOnly();
+      if (res && res.ok) {
+        setShowResetConfirm(false);
+        setClearMarksFeedback('');
+        setCustomEmote({
+          char: 1,
+          text: `🧹 已清空全場手機紅格（共 ${res.clearedCards} 張已領卡）！原卡號全部保留！`,
+          id: Date.now()
+        });
+      } else {
+        setClearMarksFeedback('目前未連網，無法遠端同步；請口頭提醒同仁點手機右上角「↺ 重標」即可（大螢幕戰況不受亂點影響）');
+      }
+    } finally {
+      setIsClearingMarksOnly(false);
+    }
+  };
+
   // 確認重新開始（同時支援一鍵重置所有手機端賓果卡與雲端卡池）
   const confirmReset = async () => {
-    if (isResettingCloud) return;
+    if (isResettingCloud || isClearingMarksOnly) return;
     if (rollTimerRef.current) clearTimeout(rollTimerRef.current);
     soundEngine.playClick();
 
@@ -674,30 +706,61 @@ export default function App() {
       />
 
       {/* ====================================================================
-          彈出視窗：重新開始防誤觸確認視窗
+          彈出視窗：重新開始／清空全場紅格防誤觸確認視窗
       ==================================================================== */}
       {showResetConfirm && (
         <div
           className="pixel-modal-backdrop"
-          onClick={() => !isResettingCloud && setShowResetConfirm(false)}
+          onClick={() => {
+            if (!isResettingCloud && !isClearingMarksOnly) {
+              setShowResetConfirm(false);
+              setClearMarksFeedback('');
+            }
+          }}
         >
           <div className="pixel-modal-card confirm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="pixel-modal-header">
               <div className="pixel-modal-title">
                 <PixelUiIcon name="warn" className="modal-title-pixel-icon" />
-                <span>確定要重新開始嗎？</span>
+                <span>局次控制與手機清場確認</span>
               </div>
             </div>
+
+            {/* 方案 B 快捷區：提早張貼 QR Code 時，開抽前僅清空所有手機誤點紅格、保留已領卡號 */}
+            {isFirebaseConfigured() && (
+              <div className="clear-marks-only-panel">
+                <div className="clear-marks-only-title">
+                  🧹 開獎前清場推薦：僅清空全場手機紅格（保留原卡號）
+                </div>
+                <p className="clear-marks-only-desc">
+                  若有同仁提早掃碼試點，按此鈕可一次清空大家誤點的紅格，<strong>不換卡號、不重抽卡池</strong>；就算離線也不影響遊玩。
+                </p>
+                <button
+                  type="button"
+                  className="pixel-clear-marks-btn"
+                  disabled={isClearingMarksOnly || isResettingCloud}
+                  onClick={handleClearAllPhonesMarksOnly}
+                >
+                  {isClearingMarksOnly
+                    ? '正在同步清空全場手機紅格...'
+                    : '🧹 一鍵清空全場手機紅格（保留原卡號）'}
+                </button>
+                {clearMarksFeedback && (
+                  <div className="clear-marks-feedback">{clearMarksFeedback}</div>
+                )}
+              </div>
+            )}
+
             <p className="confirm-modal-desc">
               {drawCount > 0 ? (
                 <>
                   目前已開出 <strong>{drawCount}</strong> 個號碼（最新號碼：
                   <strong>{latestNumber}</strong>）。
                   <br />
-                  重新開始將會清空所有已開出紀錄，回到第 0 抽狀態。
+                  確定「重新開始」將會清空所有已開出紀錄，回到第 0 抽狀態。
                 </>
               ) : (
-                <>目前主畫面尚未抽號（第 0 抽狀態）。</>
+                <>目前主畫面尚未抽號（第 0 抽狀態）。若要重發新一局卡片可點下方重新開始。</>
               )}
             </p>
             {isFirebaseConfigured() && (
@@ -706,20 +769,21 @@ export default function App() {
                   type="checkbox"
                   checked={resetPhonesToo}
                   onChange={(e) => setResetPhonesToo(e.target.checked)}
-                  disabled={isResettingCloud}
+                  disabled={isResettingCloud || isClearingMarksOnly}
                 />
                 <PixelUiIcon name="phone" className="modal-inline-pixel-icon" />
-                <span>同步重置所有玩家手機卡片與紅格進度（重發新一局卡片）</span>
+                <span>同步重置所有玩家手機卡片與紅格進度（會換發全新卡號）</span>
               </label>
             )}
             <div className="confirm-modal-actions">
               <button
                 type="button"
                 className="pixel-secondary-btn"
-                disabled={isResettingCloud}
+                disabled={isResettingCloud || isClearingMarksOnly}
                 onClick={() => {
                   soundEngine.playClick();
                   setShowResetConfirm(false);
+                  setClearMarksFeedback('');
                 }}
               >
                 取消返回
@@ -727,7 +791,7 @@ export default function App() {
               <button
                 type="button"
                 className="pixel-danger-btn"
-                disabled={isResettingCloud}
+                disabled={isResettingCloud || isClearingMarksOnly}
                 onClick={confirmReset}
               >
                 {isResettingCloud ? '正在重置全場手機與雲端...' : '確定重新開始'}

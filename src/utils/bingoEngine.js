@@ -77,6 +77,33 @@ export function verifyCardAgainstDrawnNumbers(card, drawnNumbers) {
   };
 }
 
+/**
+ * 防線一核心：大螢幕即時戰況防亂點驗證引擎
+ * 僅採計「玩家手動有標記」且「主持人真的已開出」之交集格子（FREE 格恆為 true），
+ * 徹底過濾提前掃碼亂點未開出號碼造成的假連線與假聽牌！
+ */
+export function evaluateVerifiedPlayerMarks(card, reportedMarked, drawnNumbers) {
+  if (!Array.isArray(drawnNumbers) || drawnNumbers.length === 0) {
+    const emptyMarks = Array(25).fill(false);
+    emptyMarks[FREE_INDEX] = true;
+    return {
+      verifiedMarked: emptyMarks,
+      ...evaluateBingoCard(emptyMarks)
+    };
+  }
+  const drawnSet = new Set(drawnNumbers);
+  const hasMarks = Array.isArray(reportedMarked) && reportedMarked.length === 25;
+  const verifiedMarked = card.grid.map((val, idx) => {
+    if (idx === FREE_INDEX || val === 'FREE') return true;
+    if (!drawnSet.has(Number(val))) return false;
+    return hasMarks ? Boolean(reportedMarked[idx]) : false;
+  });
+  return {
+    verifiedMarked,
+    ...evaluateBingoCard(verifiedMarked)
+  };
+}
+
 // 相容別名匯出
 export const evaluateBingoLines = evaluateBingoCard;
 export const verifyCardWithDrawnNumbers = verifyCardAgainstDrawnNumbers;

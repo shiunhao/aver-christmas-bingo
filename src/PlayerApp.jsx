@@ -9,7 +9,8 @@ import {
   syncPlayerProgressToCloud,
   clearLocalPlayerCardAndMarks,
   saveLocalRoundId,
-  subscribeGameRound
+  saveLocalClearMarksId,
+  subscribeGameControl
 } from './services/cardClaimService';
 import { evaluateBingoLines } from './utils/bingoEngine';
 import { soundEngine } from './utils/soundEngine';
@@ -52,8 +53,8 @@ export default function PlayerApp() {
   const [celebrationBanner, setCelebrationBanner] = useState(null);
   // 清空標記確認小視窗
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  // 主持人按下「重新開始」時的溫馨換卡通知
-  const [roundResetToast, setRoundResetToast] = useState(false);
+  // 主持人控場溫馨提示（支援「重新開局換新卡」與「僅清空試點紅格、保留原卡號」兩種通知）
+  const [hostNoticeToast, setHostNoticeToast] = useState('');
 
   // 記錄上一次已完成的連線 ID 集合，用來偵測「新達成的連線」
   const prevLineIdsRef = useRef(new Set());
@@ -62,6 +63,8 @@ export default function PlayerApp() {
   const cloudSyncTimerRef = useRef(null);
   const isInitialLoadRef = useRef(true);
   const handlingRoundRef = useRef('');
+  const handlingClearRef = useRef('');
+  const currentCardNoRef = useRef('');
 
   // 防抖合併同步玩家進度至雲端（連續點格只寫入 1 次，大幅節省 300 人同場時的 Firebase 寫入額度）
   const scheduleCloudProgressSync = useCallback((cardNo, lineCount, markedArr, immediate = false) => {
@@ -91,6 +94,7 @@ export default function PlayerApp() {
         prevLineIdsRef.current = new Set(initialEval.completedLines.map((l) => l.id));
 
         setCard(claimed);
+        currentCardNoRef.current = claimed.cardNo || '';
         setMarked(savedMarks);
         setLoading(false);
 
@@ -104,47 +108,92 @@ export default function PlayerApp() {
           isInitialLoadRef.current = false;
         }, 150);
 
-        // 監聽主持人按下「重新開始」時的全新局次通知 (games/current.roundId)
-        unsubscribeRound = subscribeGameRound(async (newRoundId) => {
-          if (!mounted || handlingRoundRef.current === newRoundId) return;
-          handlingRoundRef.current = newRoundId;
-          saveLocalRoundId(newRoundId);
-          clearLocalPlayerCardAndMarks();
-          setCelebrationBanner(null);
-          setShowClearConfirm(false);
-          setLastClickedIdx(null);
-          prevLineIdsRef.current = new Set();
+        // 統一監聽主持人兩大控場訊號：全新開局換卡 (roundId) ＋ 僅清空試點紅格不換卡 (clearMarksId)
+        unsubscribeRound = subscribeGameControl({
+          onNewRound: async (newRoundId, cloudClearId) => {
+            if (!mounted || handlingRoundRef.current === newRoundId) return;
+            handlingRoundRef.current = newRoundId;
+            if (cloudClearId) {
+              handlingClearRef.current = cloudClearId;
+              saveLocalClearMarksId(cloudClearId);
+            }
+            if (cloudSyncTimerRef.current) {
+              clearTimeout(cloudSyncTimerRef.current);
+              cloudSyncTimerRef.current = null;
+            }
+            saveLocalRoundId(newRoundId);
+            clearLocalPlayerCardAndMarks();
+            setCelebrationBanner(null);
+            setShowClearConfirm(false);
+            setLastClickedIdx(null);
+            prevLineIdsRef.current = new Set();
 
-          const freshMarks = Array(25).fill(false);
-          freshMarks[12] = true;
-          setMarked(freshMarks);
-          setLoading(true);
-
-          // 300 人大場平順錯峰：隨機分散於 0.1 ~ 3.5 秒間領取新卡，避免瞬間全體擠爆
-          const jitterMs = 100 + Math.floor(Math.random() * 3400);
-          await new Promise((r) => setTimeout(r, jitterMs));
-          if (!mounted) return;
-
-          try {
-            const newClaimed = await getOrClaimPlayerCard();
-            if (!mounted) return;
-            setCard(newClaimed);
+            const freshMarks = Array(25).fill(false);
+            freshMarks[12] = true;
             setMarked(freshMarks);
-            setLoading(false);
-            soundEngine.playTreeChime();
-            setRoundResetToast(true);
+            setLoading(true);
+
+            // 300 人大場平順錯峰：隨機分散於 0.1 ~ 3.5 秒間領取新卡，避免瞬間全體擠爆
+            const jitterMs = 100 + Math.floor(Math.random() * 3400);
+            await new Promise((r) => setTimeout(r, jitterMs));
+            if (!mounted) return;
+
+            try {
+              const newClaimed = await getOrClaimPlayerCard();
+              if (!mounted) return;
+              setCard(newClaimed);
+              currentCardNoRef.current = newClaimed.cardNo || '';
+              setMarked(freshMarks);
+              setLoading(false);
+              soundEngine.playTreeChime();
+              setHostNoticeToast(`★ 主持人已重新開局！已為您配發全新卡片 #${newClaimed.cardNo}`);
+              if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
+              resetToastTimerRef.current = setTimeout(() => {
+                setHostNoticeToast('');
+              }, 4000);
+            } catch (err) {
+              if (!mounted) return;
+              setErrorMsg(
+                err.message === 'ALL_CARDS_CLAIMED'
+                  ? '目前 300 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
+                  : '重新領取賓果卡時發生異常，請重新整理頁面。'
+              );
+              setLoading(false);
+            }
+          },
+          onClearMarks: (newClearMarksId) => {
+            if (!mounted || handlingClearRef.current === newClearMarksId) return;
+            handlingClearRef.current = newClearMarksId;
+            saveLocalClearMarksId(newClearMarksId);
+
+            // 立刻取消待寫入雲端的防抖排程，避免剛清空的舊標記又回寫覆蓋雲端！
+            if (cloudSyncTimerRef.current) {
+              clearTimeout(cloudSyncTimerRef.current);
+              cloudSyncTimerRef.current = null;
+            }
+
+            const freshMarks = Array(25).fill(false);
+            freshMarks[12] = true;
+            setMarked(freshMarks);
+            prevLineIdsRef.current = new Set();
+            setCelebrationBanner(null);
+            setShowClearConfirm(false);
+            setLastClickedIdx(null);
+
+            const activeCardNo = currentCardNoRef.current;
+            if (activeCardNo) {
+              saveMarksToLocal(activeCardNo, freshMarks);
+            }
+            soundEngine.playTileUnmark();
+            setHostNoticeToast(
+              activeCardNo
+                ? `🧹 活動即將開獎！已清空試點紅格，您的專屬卡號 #${activeCardNo} 維持不變`
+                : '🧹 活動即將開獎！已為您清空試點紅格，專屬卡號維持不變'
+            );
             if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
             resetToastTimerRef.current = setTimeout(() => {
-              setRoundResetToast(false);
-            }, 3800);
-          } catch (err) {
-            if (!mounted) return;
-            setErrorMsg(
-              err.message === 'ALL_CARDS_CLAIMED'
-                ? '目前 300 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
-                : '重新領取賓果卡時發生異常，請重新整理頁面。'
-            );
-            setLoading(false);
+              setHostNoticeToast('');
+            }, 4200);
           }
         });
       } catch (err) {
@@ -506,13 +555,13 @@ export default function PlayerApp() {
           </div>
         )}
 
-        {/* 5. 主持人開啟新一局時的自動換卡溫馨提示 */}
-        {roundResetToast && (
+        {/* 5. 主持人控場溫馨提示（重新開局換新卡 / 清空試點紅格保留原卡號） */}
+        {hostNoticeToast && (
           <div
             className="player-round-reset-toast"
-            onClick={() => setRoundResetToast(false)}
+            onClick={() => setHostNoticeToast('')}
           >
-            ★ 主持人已重新開局！已為您配發全新卡片 #{card?.cardNo}
+            {hostNoticeToast}
           </div>
         )}
 
