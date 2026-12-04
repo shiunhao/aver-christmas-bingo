@@ -14,6 +14,11 @@ import {
 } from './services/cardClaimService';
 import { evaluateBingoLines } from './utils/bingoEngine';
 import { soundEngine } from './utils/soundEngine';
+import {
+  resolveInitialPlayerAccess,
+  isValidPlayerPassInput,
+  grantLocalPlayerAccess
+} from './config/accessGuard';
 
 /**
  * 將連線索引轉換為 SVG 畫布 (0~100 百分比座標系) 的起點與終點
@@ -36,13 +41,18 @@ function getLineSvgCoords(indices) {
 }
 
 export default function PlayerApp() {
+  // 門禁防外人檢查：掃描專屬 QR Code (?pass=...) 或已領卡手機自動放行；陌生人裸連則擋在門外不發卡！
+  const [hasEntryAccess, setHasEntryAccess] = useState(() => resolveInitialPlayerAccess());
+  const [passInput, setPassInput] = useState('');
+  const [passError, setPassError] = useState('');
+
   const [card, setCard] = useState(null);
   const [marked, setMarked] = useState(() => {
     const init = Array(25).fill(false);
     init[12] = true;
     return init;
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => hasEntryAccess);
   const [errorMsg, setErrorMsg] = useState('');
   const [sfxOn, setSfxOn] = useState(true);
 
@@ -79,8 +89,12 @@ export default function PlayerApp() {
     }, delayMs);
   }, []);
 
-  // 初始化自動領卡或還原已綁定卡片，並於載入完成後開始監聽主持人的「重新開始」訊號
+  // 初始化自動領卡或還原已綁定卡片（未通過門禁驗證前絕不連線 Firebase、絕不佔用 300 張卡池名額！）
   useEffect(() => {
+    if (!hasEntryAccess) {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     let unsubscribeRound = () => {};
 
@@ -214,7 +228,22 @@ export default function PlayerApp() {
       if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
       if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
     };
-  }, [scheduleCloudProgressSync]);
+  }, [hasEntryAccess, scheduleCloudProgressSync]);
+
+  // 現場備援手輸通關密語驗證
+  const handlePassSubmit = (e) => {
+    e.preventDefault();
+    soundEngine.ensureContext();
+    if (isValidPlayerPassInput(passInput)) {
+      grantLocalPlayerAccess();
+      setPassError('');
+      setHasEntryAccess(true);
+      soundEngine.playTreeChime();
+    } else {
+      soundEngine.playTileUnmark();
+      setPassError('通關密語不正確，請掃描現場活動海報／大螢幕專屬 QR Code，或洽詢福委！');
+    }
+  };
 
   // 計算當前連線狀態
   const { lineCount, completedLines, winningCellIndices } = evaluateBingoLines(marked);
@@ -401,7 +430,9 @@ export default function PlayerApp() {
 
         {/* 1. 木牌卡號區：顯示「卡片編號 0087」 (對齊 y=197..228) */}
         <div className="player-card-no-zone">
-          {loading ? (
+          {!hasEntryAccess ? (
+            <span className="card-no-text">活動專屬入場驗證</span>
+          ) : loading ? (
             <span className="card-no-text">正在發放專屬卡...</span>
           ) : card ? (
             <span className="card-no-text">卡片編號 {card.cardNo}</span>
@@ -412,7 +443,33 @@ export default function PlayerApp() {
 
         {/* 2. 黑板中央 5x5 賓果方塊網格區 (對齊 x=38..410, y=325..662) */}
         <div className="player-grid-zone">
-          {loading ? (
+          {!hasEntryAccess ? (
+            <form className="player-entry-gate-box" onSubmit={handlePassSubmit}>
+              <div className="entry-gate-badge">🔒 AVer 活動限定</div>
+              <div className="entry-gate-title">請掃描活動專屬 QR Code</div>
+              <p className="entry-gate-desc">
+                本賓果卡僅限 <strong>2026 AVer 耶誕活動現場同仁</strong> 使用。
+                <br />
+                掃描海報或大螢幕專屬 QR Code 即可直接免密碼領卡；或於下方輸入現場通關密語：
+              </p>
+              <input
+                type="text"
+                inputMode="text"
+                autoComplete="off"
+                placeholder="輸入現場通關密語..."
+                value={passInput}
+                onChange={(e) => {
+                  setPassInput(e.target.value);
+                  if (passError) setPassError('');
+                }}
+                className="entry-gate-input"
+              />
+              {passError && <div className="entry-gate-error">{passError}</div>}
+              <button type="submit" className="entry-gate-submit-btn">
+                🎁 驗證領取專屬賓果卡
+              </button>
+            </form>
+          ) : loading ? (
             <div className="player-grid-loading">
               <div className="loading-spinner">
                 <PixelUiIcon name="tree" className="player-loading-tree-svg" />

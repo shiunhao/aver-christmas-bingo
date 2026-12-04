@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { PixelUiIcon, PixelCloseIcon } from './PixelOrnamentArt';
+import { buildAuthorizedPlayerUrl } from '../config/accessGuard';
 
 const PRODUCTION_PLAYER_URL = 'https://shiunhao.github.io/aver-christmas-bingo/player.html';
 
@@ -17,14 +18,15 @@ export default function QrCodeModal({ isOpen, onClose }) {
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  const targetUrl = isLocalhost ? PRODUCTION_PLAYER_URL : currentOriginUrl;
+  // 內建活動專屬通行參數 (?pass=aver2026xmas)，現場同仁掃碼自動放行零輸入，外人裸連無法領卡
+  const targetUrl = buildAuthorizedPlayerUrl(isLocalhost ? PRODUCTION_PLAYER_URL : currentOriginUrl);
 
-  // 100% 本機前端離線產生高解析度 QR Code，絕不依賴外部免費 API、零斷線破圖風險
+  // 100% 本機前端離線產生高解析度 QR Code (900px 適合直接下載列印海報)，絕不依賴外部免費 API
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
     QRCode.toDataURL(targetUrl, {
-      width: 600,
+      width: 900,
       margin: 2,
       errorCorrectionLevel: 'M',
       color: {
@@ -41,6 +43,14 @@ export default function QrCodeModal({ isOpen, onClose }) {
     };
   }, [isOpen, targetUrl]);
 
+  const handleDownloadPosterQr = () => {
+    if (!qrDataUrl) return;
+    const link = document.createElement('a');
+    link.href = qrDataUrl;
+    link.download = 'AVer-2026-聖誕賓果專屬領卡QR.png';
+    link.click();
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -52,7 +62,7 @@ export default function QrCodeModal({ isOpen, onClose }) {
         <div className="pixel-modal-header">
           <div className="pixel-modal-title">
             <PixelUiIcon name="phone" className="modal-title-pixel-icon" />
-            <span>掃描 QR Code 領取賓果卡</span>
+            <span>掃描專屬 QR Code 領取賓果卡</span>
           </div>
           <button className="pixel-close-btn" onClick={onClose} title="關閉 (ESC)">
             <PixelCloseIcon className="modal-close-pixel-svg" color="#fff6e8" />
@@ -69,8 +79,18 @@ export default function QrCodeModal({ isOpen, onClose }) {
                 className="qr-code-img"
               />
             )}
-            <div className="qr-scan-caption">請使用手機相機或 LINE 掃描領取（支援 300 人同時掃碼）</div>
+            <div className="qr-scan-caption">請使用手機相機或 LINE 掃描領取（內含專屬通行憑證・免輸密碼）</div>
           </div>
+          {qrDataUrl && (
+            <button
+              type="button"
+              className="qr-download-btn"
+              onClick={handleDownloadPosterQr}
+              title="下載高解析度 QR Code 圖片供張貼海報或簡報使用"
+            >
+              ⬇ 下載海報用高解析 QR Code（PNG）
+            </button>
+          )}
         </div>
       </div>
     </div>

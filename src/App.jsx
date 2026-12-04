@@ -13,6 +13,11 @@ import {
   clearAllPlayersMarksOnly
 } from './services/cardClaimService';
 import { isFirebaseConfigured } from './config/firebaseConfig';
+import {
+  isAdminPinUnlocked,
+  verifyAndUnlockAdminPin,
+  lockAdminPin
+} from './config/accessGuard';
 
 const STORAGE_KEY = 'aver_xmas_bingo_drawn_v1';
 const TOTAL_NUMBERS = 75;
@@ -70,6 +75,9 @@ export default function App() {
   const [isResettingCloud, setIsResettingCloud] = useState(false);
   const [isClearingMarksOnly, setIsClearingMarksOnly] = useState(false);
   const [clearMarksFeedback, setClearMarksFeedback] = useState('');
+  const [adminUnlocked, setAdminUnlocked] = useState(() => isAdminPinUnlocked());
+  const [adminPinInput, setAdminPinInput] = useState('');
+  const [adminPinError, setAdminPinError] = useState('');
   const [showBingoModal, setShowBingoModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
 
@@ -314,9 +322,26 @@ export default function App() {
     }
   };
 
+  // 驗證福委管理 PIN 碼（本機驗證一次即記住，防止外人或同事誤觸全場雲端重置）
+  const handleUnlockAdminPin = (e) => {
+    if (e) e.preventDefault();
+    soundEngine.playClick();
+    if (verifyAndUnlockAdminPin(adminPinInput)) {
+      setAdminUnlocked(true);
+      setAdminPinInput('');
+      setAdminPinError('');
+    } else {
+      setAdminPinError('❌ 福委管理密碼錯誤，無法執行全場手機雲端操作');
+    }
+  };
+
   // 方案 B：一鍵清空全場手機誤點紅格，但 100% 保留所有同仁提早領好的卡號（不影響主畫面開獎紀錄）
   const handleClearAllPhonesMarksOnly = async () => {
     if (isClearingMarksOnly || isResettingCloud) return;
+    if (!adminUnlocked) {
+      setAdminPinError('🔒 請先輸入福委管理密碼解鎖後，再操作全場手機清空');
+      return;
+    }
     soundEngine.playClick();
     setIsClearingMarksOnly(true);
     setClearMarksFeedback('');
@@ -341,6 +366,10 @@ export default function App() {
   // 確認重新開始（同時支援一鍵重置所有手機端賓果卡與雲端卡池）
   const confirmReset = async () => {
     if (isResettingCloud || isClearingMarksOnly) return;
+    if (resetPhonesToo && isFirebaseConfigured() && !adminUnlocked) {
+      setAdminPinError('🔒 勾選「同步重置全場手機」須先輸入福委管理密碼解鎖（或取消勾選僅重置本機畫面）');
+      return;
+    }
     if (rollTimerRef.current) clearTimeout(rollTimerRef.current);
     soundEngine.playClick();
 
@@ -726,6 +755,50 @@ export default function App() {
               </div>
             </div>
 
+            {/* 福委 PIN 碼管理鎖：未解鎖前禁止觸發任何廣播影響 300 支手機的雲端操作 */}
+            {isFirebaseConfigured() && (
+              <div className={`admin-pin-guard-bar ${adminUnlocked ? 'is-unlocked' : ''}`}>
+                {adminUnlocked ? (
+                  <div className="admin-pin-unlocked-row">
+                    <span>🔓 已通過福委管理驗證（本機全程記住）</span>
+                    <button
+                      type="button"
+                      className="admin-relock-btn"
+                      onClick={() => {
+                        lockAdminPin();
+                        setAdminUnlocked(false);
+                        setAdminPinError('');
+                      }}
+                    >
+                      🔒 重新上鎖
+                    </button>
+                  </div>
+                ) : (
+                  <form className="admin-pin-form" onSubmit={handleUnlockAdminPin}>
+                    <div className="admin-pin-label">🔐 雲端控場防護：請先輸入福委管理 PIN 碼</div>
+                    <div className="admin-pin-input-row">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={8}
+                        placeholder="輸入福委 PIN 碼"
+                        value={adminPinInput}
+                        onChange={(e) => {
+                          setAdminPinInput(e.target.value);
+                          if (adminPinError) setAdminPinError('');
+                        }}
+                        className="admin-pin-input"
+                      />
+                      <button type="submit" className="admin-pin-unlock-btn">
+                        🔓 解鎖
+                      </button>
+                    </div>
+                    {adminPinError && <div className="admin-pin-error">{adminPinError}</div>}
+                  </form>
+                )}
+              </div>
+            )}
+
             {/* 方案 B 快捷區：提早張貼 QR Code 時，開抽前僅清空所有手機誤點紅格、保留已領卡號 */}
             {isFirebaseConfigured() && (
               <div className="clear-marks-only-panel">
@@ -738,11 +811,13 @@ export default function App() {
                 <button
                   type="button"
                   className="pixel-clear-marks-btn"
-                  disabled={isClearingMarksOnly || isResettingCloud}
+                  disabled={isClearingMarksOnly || isResettingCloud || !adminUnlocked}
                   onClick={handleClearAllPhonesMarksOnly}
                 >
                   {isClearingMarksOnly
                     ? '正在同步清空全場手機紅格...'
+                    : !adminUnlocked
+                    ? '🔒 請先於上方輸入福委 PIN 碼解鎖'
                     : '🧹 一鍵清空全場手機紅格（保留原卡號）'}
                 </button>
                 {clearMarksFeedback && (

@@ -667,3 +667,100 @@ button {
     transform: translate(-50%, 0) scale(1);
   }
 }
+
+/* 門禁防外人驗證卡片（貼合黑板 16-bit 像素風格） */
+.player-entry-gate-box {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.3cqw;
+  padding: 3.2cqw 4.2cqw;
+  text-align: center;
+  color: #fff6dc;
+  background: radial-gradient(circle at 50% 30%, rgba(28, 72, 42, 0.94), rgba(14, 38, 22, 0.98));
+  border: 2px solid #d49b5d;
+  box-shadow: inset 0 0 0 2px rgba(255, 224, 102, 0.18);
+  box-sizing: border-box;
+}
+
+.entry-gate-badge {
+  display: inline-block;
+  padding: 0.9cqw 2.8cqw;
+  background: #9e1b22;
+  border: 2px solid #ffe066;
+  color: #fff7d6;
+  font-size: clamp(11px, 3.1cqw, 14px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 2px 2px 0 #140804;
+}
+
+.entry-gate-title {
+  font-size: clamp(15px, 4.5cqw, 20px);
+  font-weight: 900;
+  color: #ffe88a;
+  text-shadow: 2px 2px 0 #0d1f0b;
+  letter-spacing: 0.04em;
+}
+
+.entry-gate-desc {
+  margin: 0;
+  font-size: clamp(11px, 3cqw, 13.5px);
+  line-height: 1.5;
+  color: #e6f2e2;
+}
+
+.entry-gate-input {
+  width: 88%;
+  padding: 2cqw 3cqw;
+  background: #0d1f14;
+  border: 2px solid #f0be74;
+  border-radius: 0;
+  color: #fff8de;
+  font-family: inherit;
+  font-size: clamp(13px, 3.6cqw, 16px);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.08em;
+  outline: none;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.entry-gate-input:focus {
+  border-color: #ffe066;
+  background: #12291b;
+}
+
+.entry-gate-error {
+  width: 92%;
+  padding: 1.2cqw 2.2cqw;
+  background: rgba(153, 27, 27, 0.78);
+  border: 1.5px solid #fca5a5;
+  color: #fee2e2;
+  font-size: clamp(10.5px, 2.8cqw, 12.5px);
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.entry-gate-submit-btn {
+  width: 88%;
+  padding: 2.2cqw 3cqw;
+  background: #ba1d1d;
+  border: 2px solid #ffe066;
+  border-radius: 0;
+  color: #fffbe6;
+  font-family: inherit;
+  font-size: clamp(13px, 3.6cqw, 16px);
+  font-weight: 900;
+  cursor: pointer;
+  text-shadow: 1.5px 1.5px 0 #3d0909;
+  box-shadow: 3px 3px 0 #140804;
+  transition: transform 0.08s steps(2);
+}
+
+.entry-gate-submit-btn:active {
+  transform: translate(1px, 1px);
+}

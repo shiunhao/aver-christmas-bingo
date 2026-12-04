@@ -15,6 +15,11 @@ import { HotelShowcaseOverlay } from './components/HotelShowcaseOverlay.jsx';
 import { clearAllPlayersMarksOnly } from './services/cardClaimService.js';
 import { isFirebaseConfigured } from './config/firebaseConfig.js';
 import {
+  isAdminPinUnlocked,
+  verifyAndUnlockAdminPin,
+  lockAdminPin,
+} from './config/accessGuard.js';
+import {
   BOTTLE_STORAGE_KEY,
   computeBottleRankings,
   createDefaultBottleTeams,
@@ -1377,7 +1382,11 @@ function RemoteConsoleView() {
   const [raceTrackName, setRaceTrackName] = useState('內建：聖誕熱血競賽組曲');
   const [remoteRosterOpen, setRemoteRosterOpen] = useState(false);
   const [remoteConfirmReset, setRemoteConfirmReset] = useState(null);
-  // 方案 B：雙螢幕後台「清空全場賓果手機紅格（保留原卡號）」兩段式防誤觸狀態
+  // 方案 B：雙螢幕後台「清空全場賓果手機紅格（保留原卡號）」福委 PIN 碼鎖＋兩段式防誤觸狀態
+  const [remoteAdminUnlocked, setRemoteAdminUnlocked] = useState(() => isAdminPinUnlocked());
+  const [remotePinInput, setRemotePinInput] = useState('');
+  const [remotePinError, setRemotePinError] = useState('');
+  const [showRemotePinBox, setShowRemotePinBox] = useState(false);
   const [bingoClearArm, setBingoClearArm] = useState(false);
   const [bingoClearing, setBingoClearing] = useState(false);
   const [bingoClearStatus, setBingoClearStatus] = useState('');
@@ -1905,7 +1914,7 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          {/* 🎄 聖誕幸運賓果（鍵 6）・提早掃碼防亂點控盤（防線一自動防護 ＋ 方案 B 一鍵清紅格不換卡） */}
+          {/* 🎄 聖誕幸運賓果（鍵 6）・提早掃碼防亂點控盤（防線一自動防護 ＋ 方案 B 福委 PIN 碼鎖一鍵清紅格不換卡） */}
           <div
             className="remote-panel-card"
             style={{
@@ -1919,9 +1928,49 @@ function RemoteConsoleView() {
               <div style={{ fontSize: '14px', fontWeight: 800, color: '#6EE7B7' }}>
                 🎄 聖誕幸運賓果（鍵 6）・提早掃碼防亂點控盤
               </div>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#A7F3D0' }}>
-                🛡️ 大螢幕戰況已鎖定只認真實開出號碼
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#A7F3D0' }}>
+                  🛡️ 大螢幕戰況鎖定真實開出號碼
+                </span>
+                {remoteAdminUnlocked ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lockAdminPin();
+                      setRemoteAdminUnlocked(false);
+                      setBingoClearArm(false);
+                      setShowRemotePinBox(false);
+                    }}
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(110, 231, 183, 0.6)',
+                      background: 'rgba(16, 185, 129, 0.16)',
+                      color: '#6EE7B7',
+                      cursor: 'pointer',
+                    }}
+                    title="點擊重新上鎖福委 PIN 碼"
+                  >
+                    🔓 福委已解鎖
+                  </button>
+                ) : (
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(251, 191, 36, 0.6)',
+                      background: 'rgba(180, 83, 9, 0.25)',
+                      color: '#FDE68A',
+                    }}
+                  >
+                    🔒 需福委 PIN 碼
+                  </span>
+                )}
+              </div>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <button
@@ -1939,6 +1988,11 @@ function RemoteConsoleView() {
                 }}
                 onClick={async () => {
                   if (bingoClearing) return;
+                  if (!remoteAdminUnlocked) {
+                    setShowRemotePinBox(true);
+                    setRemotePinError('');
+                    return;
+                  }
                   if (!bingoClearArm) {
                     setBingoClearArm(true);
                     setBingoClearStatus('');
@@ -1970,6 +2024,8 @@ function RemoteConsoleView() {
               >
                 {bingoClearing
                   ? '⏳ 正在清空全場手機紅格...'
+                  : !remoteAdminUnlocked
+                  ? '🔒 驗證福委 PIN 碼以清空全場手機紅格'
                   : bingoClearArm
                   ? '⚠️ 再按一次確認：清空所有手機紅格（不換卡號）'
                   : '🧹 清空全場手機紅格（保留原卡號）'}
@@ -1982,12 +2038,84 @@ function RemoteConsoleView() {
                 🎄 切賓果遊戲 (6)
               </button>
             </div>
+            {showRemotePinBox && !remoteAdminUnlocked && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (verifyAndUnlockAdminPin(remotePinInput)) {
+                    setRemoteAdminUnlocked(true);
+                    setShowRemotePinBox(false);
+                    setRemotePinInput('');
+                    setRemotePinError('');
+                    setBingoClearStatus('🔓 福委驗證成功（本機已記住）！現在可點擊上方按鈕清空全場紅格。');
+                  } else {
+                    setRemotePinError('❌ 福委 PIN 碼錯誤，禁止觸發全場雲端操作');
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  background: 'rgba(15, 23, 42, 0.78)',
+                  border: '1px solid rgba(251, 191, 36, 0.55)',
+                }}
+              >
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#FDE68A' }}>
+                  🔐 福委管理 PIN 碼：
+                </span>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={8}
+                  placeholder="輸入 PIN 碼"
+                  value={remotePinInput}
+                  onChange={(e) => {
+                    setRemotePinInput(e.target.value);
+                    if (remotePinError) setRemotePinError('');
+                  }}
+                  style={{
+                    width: '120px',
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid rgba(251, 191, 36, 0.6)',
+                    background: '#090D1A',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    textAlign: 'center',
+                    letterSpacing: '0.15em',
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="remote-action-btn"
+                  style={{
+                    padding: '6px 14px',
+                    fontSize: '12px',
+                    background: '#B45309',
+                    borderColor: '#FDE68A',
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                  }}
+                >
+                  🔓 驗證解鎖
+                </button>
+                {remotePinError && (
+                  <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#FCA5A5', width: '100%' }}>
+                    {remotePinError}
+                  </span>
+                )}
+              </form>
+            )}
             {bingoClearStatus && (
               <div
                 style={{
                   fontSize: '12px',
                   fontWeight: 700,
-                  color: bingoClearStatus.startsWith('✅') ? '#A7F3D0' : '#FDE68A',
+                  color: bingoClearStatus.startsWith('✅') || bingoClearStatus.startsWith('🔓') ? '#A7F3D0' : '#FDE68A',
                   background: 'rgba(15, 23, 42, 0.65)',
                   border: '1px solid rgba(148, 163, 184, 0.28)',
                   borderRadius: '8px',

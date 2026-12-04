@@ -1257,9 +1257,30 @@ textarea {
   margin-top: 12px;
   color: #4a230d;
   font-weight: 700;
-  font-size: clamp(1rem, 2.2vh, 1.28rem);
-  letter-spacing: 0.05em;
+  font-size: clamp(0.95rem, 2.05vh, 1.2rem);
+  letter-spacing: 0.04em;
   text-align: center;
+}
+
+.qr-download-btn {
+  margin-top: 14px;
+  padding: 9px 18px;
+  background: #1d5e31;
+  border: 2px solid #9df0aa;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #180703;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-shadow: 1px 1px 0 #0d2b16;
+  transition: transform 0.08s steps(2), filter 0.08s steps(2);
+}
+
+.qr-download-btn:hover {
+  transform: translate(-1px, -1px);
+  filter: brightness(1.1);
 }
 
 /* HistoryModal 中的 3 秒卡號驗獎輸入框與 5x5 官方透視面板 */
@@ -2006,5 +2027,96 @@ textarea {
   color: #fef3c7;
   font-size: 0.84rem;
   line-height: 1.45;
+}
+
+/* 福委 PIN 碼管理鎖區塊 */
+.admin-pin-guard-bar {
+  margin: 16px 24px 0;
+  padding: 12px 14px;
+  background: #2b1307;
+  border: 2px solid #f59e0b;
+  box-shadow: 3px 3px 0 #180703;
+  text-align: center;
+}
+
+.admin-pin-guard-bar.is-unlocked {
+  background: #14331d;
+  border-color: #6ee7b7;
+  padding: 9px 14px;
+}
+
+.admin-pin-unlocked-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #a7f3d0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.admin-relock-btn {
+  padding: 4px 10px;
+  background: #3d1809;
+  border: 1.5px solid #d99b52;
+  border-radius: 0;
+  color: #fde68a;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-pin-label {
+  color: #fde68a;
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.admin-pin-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.admin-pin-input {
+  width: 170px;
+  padding: 7px 10px;
+  background: #140803;
+  border: 2px solid #d49b5d;
+  border-radius: 0;
+  color: #fff6d6;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.16em;
+  outline: none;
+}
+
+.admin-pin-input:focus {
+  border-color: #ffe066;
+}
+
+.admin-pin-unlock-btn {
+  padding: 7px 14px;
+  background: #b45309;
+  border: 2px solid #fde68a;
+  border-radius: 0;
+  box-shadow: 2px 2px 0 #180703;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-pin-error {
+  margin-top: 8px;
+  color: #fca5a5;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
