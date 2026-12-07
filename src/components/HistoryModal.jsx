@@ -52,7 +52,7 @@ export default function HistoryModal({
       setVerifyError('');
       return;
     }
-    const maxCardNo = cardsPool.length > 0 ? cardsPool.length : 300;
+    const maxCardNo = cardsPool.length > 0 ? cardsPool.length : 500;
     const maxPadded = String(maxCardNo).padStart(4, '0');
     const numVal = parseInt(trimmed.replace(/^card_/i, ''), 10);
     if (Number.isNaN(numVal) || numVal < 1 || numVal > maxCardNo) {

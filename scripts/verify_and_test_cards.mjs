@@ -1,5 +1,5 @@
 /**
- * 聖誕賓果 300 張預製卡池驗證 & 12 條連線演算法與 300 人高併發兩段式搶卡模擬測試腳本
+ * 聖誕賓果 500 張預製卡池驗證 & 12 條連線演算法與 520 人高併發兩段式搶卡模擬測試腳本
  */
 
 import fs from 'fs';
@@ -10,13 +10,13 @@ import { evaluateBingoCard, FREE_INDEX } from '../src/utils/bingoEngine.js';
 const POOL_FILE = path.resolve('public/data/cards_pool.json');
 
 function testCardPoolIntegrity() {
-  console.log('--- [測試 1] 檢查 300 張預製賓果卡池完整性與不重複性 ---');
+  console.log('--- [測試 1] 檢查 500 張預製賓果卡池完整性與不重複性 ---');
   const raw = fs.readFileSync(POOL_FILE, 'utf-8');
   const data = JSON.parse(raw);
   const { cards, totalCards } = data;
 
   assert.strictEqual(cards.length, totalCards, '卡片數量應與 totalCards 一致');
-  assert.strictEqual(cards.length, 300, '活動版卡片數量應為 300 張');
+  assert.strictEqual(cards.length, 500, '活動版卡片數量應為 500 張');
 
   const sigSet = new Set();
   const idSet = new Set();
@@ -76,8 +76,8 @@ function testBingoLineAlgorithm() {
   console.log('✅ 通過！5 橫、5 直、2 斜與交叉共用格計算 100% 準確。');
 }
 
-async function testConcurrent300CardClaim(cards) {
-  console.log('--- [測試 3] 模擬 315 人同時湧入搶 300 張卡（含兩段式空位查詢與併發重試） ---');
+async function testConcurrent500CardClaim(cards) {
+  console.log('--- [測試 3] 模擬 520 人同時湧入搶 500 張卡（含兩段式空位查詢與併發重試） ---');
   const dbState = new Map();
   cards.forEach((c) => {
     dbState.set(c.slotId, { ...c, claimed: false, claimedBy: null });
@@ -133,27 +133,27 @@ async function testConcurrent300CardClaim(cards) {
   };
 
   const results = await Promise.all(
-    Array.from({ length: 315 }, (_, idx) => simulatePlayerClaim(idx + 1))
+    Array.from({ length: 520 }, (_, idx) => simulatePlayerClaim(idx + 1))
   );
 
   const successCards = results.filter((id) => id !== null);
   const exhaustedCount = results.filter((id) => id === null).length;
   const uniqueClaimed = new Set(successCards);
 
-  assert.strictEqual(successCards.length, 300, '成功分配數應等於卡池上限 300 張');
-  assert.strictEqual(uniqueClaimed.size, 300, '分配出的 300 張卡片 ID 必須 100% 互不相同');
-  assert.strictEqual(exhaustedCount, 15, '超額的 15 個請求應正確收到卡片已發完狀態');
+  assert.strictEqual(successCards.length, 500, '成功分配數應等於卡池上限 500 張');
+  assert.strictEqual(uniqueClaimed.size, 500, '分配出的 500 張卡片 ID 必須 100% 互不相同');
+  assert.strictEqual(exhaustedCount, 20, '超額的 20 個請求應正確收到卡片已發完狀態');
 
   console.log(
-    `✅ 通過！300 張卡片全數唯一分配、0 撞卡、0 超額分配（總模擬讀取: ${totalReads} 次, 總寫入: ${totalWrites} 次）。`
+    `✅ 通過！500 張卡片全數唯一分配、0 撞卡、0 超額分配（總模擬讀取: ${totalReads} 次, 總寫入: ${totalWrites} 次）。`
   );
 }
 
 async function runAllTests() {
   const cards = testCardPoolIntegrity();
   testBingoLineAlgorithm();
-  await testConcurrent300CardClaim(cards);
-  console.log('\n🎉 所有 300 人規模自動化驗證與併發模擬測試全數通過！');
+  await testConcurrent500CardClaim(cards);
+  console.log('\n🎉 所有 500 人規模自動化驗證與併發模擬測試全數通過！');
 }
 
 runAllTests();

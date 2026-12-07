@@ -157,11 +157,11 @@ async function tryClaimSlotTransaction(db, candidate, deviceId, { doc, runTransa
 }
 
 /**
- * 載入靜態 300 張預製卡池 (public/data/cards_pool.json)
+ * 載入靜態 500 張預製卡池 (public/data/cards_pool.json?v=500，附版號破除瀏覽器舊卡池快取)
  */
 export async function loadCardsPool() {
   if (cachedPool) return cachedPool;
-  const res = await fetch('./data/cards_pool.json');
+  const res = await fetch('./data/cards_pool.json?v=500');
   if (!res.ok) {
     throw new Error('無法載入賓果卡題庫 (cards_pool.json)');
   }
@@ -413,10 +413,10 @@ export async function getOrClaimPlayerCard() {
         }
 
         // ====================================================================
-        // 兩段式 300 人高併發防撞發卡引擎：
+        // 兩段式 500 人高併發防撞發卡引擎：
         // 階段 1：先隨機挑選 3 個槽位快速原子搶卡（前 ~80% 玩家 0 查詢、單次命中！）
         // 階段 2：若遇到已滿或併發衝突，立刻查詢尚未被領走的空位 (claimed == false, limit 30)
-        //         再隨機挑選進行原子交易，徹底杜絕最後幾位玩家盲撞 300 次或誤降級撞卡！
+        //         再隨機挑選進行原子交易，徹底杜絕最後幾位玩家盲撞 500 次或誤降級撞卡！
         // ====================================================================
         const triedSlotNos = new Set();
         const shuffledCards = shuffleArray(cards);
@@ -442,7 +442,7 @@ export async function getOrClaimPlayerCard() {
           }
         }
 
-        // 階段 2：精準查詢剩餘未領取空位（最多重試 8 輪查詢，300 人同秒滿場也能秒速全數分配零撞卡！）
+        // 階段 2：精準查詢剩餘未領取空位（最多重試 8 輪查詢，500 人同秒滿場也能秒速全數分配零撞卡！）
         if (!networkFatal) {
           const cardsCol = collection(db, 'cards');
           const MAX_QUERY_ROUNDS = 8;
@@ -477,7 +477,7 @@ export async function getOrClaimPlayerCard() {
             }
 
             if (freeCandidates.length === 0) {
-              // 300 張卡片確已 100% 全數被領滿！
+              // 500 張卡片確已 100% 全數被領滿！
               throw new Error('ALL_CARDS_CLAIMED');
             }
 
@@ -546,7 +546,7 @@ export async function debugSwitchRandomCard() {
 }
 
 /**
- * 管理員工具：將所有預製賓果卡（目前 300 張）自動分批匯入/重置至 Firebase Firestore
+ * 管理員工具：將所有預製賓果卡（目前 500 張）自動分批匯入/重置至 Firebase Firestore
  * （每批最多 400 筆，安全低於 Firestore 單批 500 筆上限）
  */
 export async function seedCardsPoolToFirestore() {
@@ -584,7 +584,7 @@ export async function seedCardsPoolToFirestore() {
 }
 
 /**
- * 主持人端專用：一鍵開啟全新一局（先重置雲端 300 張卡池，再廣播全新 roundId 通知所有手機自動清空並重領新卡）
+ * 主持人端專用：一鍵開啟全新一局（先重置雲端 500 張卡池，再廣播全新 roundId 通知所有手機自動清空並重領新卡）
  */
 export async function resetAllGameAndCardsToNewRound() {
   if (!isFirebaseConfigured()) {

@@ -147,7 +147,7 @@ export default function PlayerApp() {
             setMarked(freshMarks);
             setLoading(true);
 
-            // 300 人大場平順錯峰：隨機分散於 0.1 ~ 3.5 秒間領取新卡，避免瞬間全體擠爆
+            // 500 人大場平順錯峰：隨機分散於 0.1 ~ 3.5 秒間領取新卡，避免瞬間全體擠爆
             const jitterMs = 100 + Math.floor(Math.random() * 3400);
             await new Promise((r) => setTimeout(r, jitterMs));
             if (!mounted) return;
@@ -169,7 +169,7 @@ export default function PlayerApp() {
               if (!mounted) return;
               setErrorMsg(
                 err.message === 'ALL_CARDS_CLAIMED'
-                  ? '目前 300 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
+                  ? '目前 500 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
                   : '重新領取賓果卡時發生異常，請重新整理頁面。'
               );
               setLoading(false);
@@ -213,7 +213,7 @@ export default function PlayerApp() {
       } catch (err) {
         if (!mounted) return;
         if (err.message === 'ALL_CARDS_CLAIMED') {
-          setErrorMsg('目前 300 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
+          setErrorMsg('目前 500 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
         } else {
           setErrorMsg('載入賓果卡時發生異常，請重新整理頁面再試一次。');
         }
