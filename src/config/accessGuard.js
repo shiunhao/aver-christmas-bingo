@@ -8,14 +8,14 @@
 // 玩家掃描 QR Code 自動通行的專屬密鑰（內建於活動海報與大螢幕 QR Code 連結中）
 export const PLAYER_ENTRY_PASS = 'aver2026xmas';
 
-// 現場備援手輸通關密語（方便同仁沒掃到 QR Code 時由主持人現場口頭提示輸入）
+// 現場備援手輸通關密語（方便同仁沒掃到 QR Code 時由主持人現場口頭提示輸入，與福委管理密碼分離更安全）
 export const PLAYER_BACKUP_CODE = '2026';
 
-// 福委管理 PIN 碼（操作「清空全場手機紅格」與「重置全場手機卡片」前需驗證，同台導播機驗證過一次即記住）
-export const ADMIN_PIN_CODE = '2026';
+// 福委管理 PIN 碼（活動日期 1216；操作「清空全場手機紅格」與「重置全場手機卡片」前需驗證，同台導播機驗證過一次即記住）
+export const ADMIN_PIN_CODE = '1216';
 
 const STORAGE_PLAYER_PASS_KEY = 'aver_xmas_player_pass_ok_v1';
-const STORAGE_ADMIN_UNLOCKED_KEY = 'aver_xmas_admin_pin_ok_v1';
+const STORAGE_ADMIN_UNLOCKED_KEY = 'aver_xmas_admin_pin_ok_v2';
 const STORAGE_EXISTING_CARD_KEY = 'aver_xmas_bingo_player_card_v1';
 
 /**
