@@ -1375,13 +1375,19 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-bottom: 120px;
+  padding-bottom: 80px;
   will-change: transform;
-  transform: translate3d(0, 560px, 0);
+  transform: translate3d(0, 1080px, 0);
 }
 
 .closing-roll-track.is-rolling {
   animation: creditsCinemaRoll var(--credits-duration, 32s) linear 1 forwards;
+}
+
+/* 播完或導播直達結尾時永久隱匿且鎖定於頂端畫面外，0 閃跳、0 回彈 */
+.closing-roll-track.is-finished {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .closing-roll-track.is-paused {
@@ -1390,10 +1396,10 @@ body {
 
 @keyframes creditsCinemaRoll {
   0% {
-    transform: translate3d(0, 560px, 0);
+    transform: translate3d(0, 960px, 0);
   }
   100% {
-    transform: translate3d(0, calc(-100% - 60px), 0);
+    transform: translate3d(0, calc(-100% - 80px), 0);
   }
 }
 
@@ -1548,7 +1554,7 @@ body {
   text-shadow: 0 4px 22px rgba(0, 0, 0, 0.5);
 }
 
-/* 階段 2：壓軸終幕定格畫面（純白大 AVer Logo + 壓軸 Slogan 優雅淡入並永久停住） */
+/* 階段 2：壓軸終幕定格畫面（名單完全滑出後短暫呼吸 0.3s，接著 2.4s 極緩電影淡入並永久停住） */
 .closing-end-card {
   position: absolute;
   inset: 0;
@@ -1560,17 +1566,18 @@ body {
   text-align: center;
   padding: 0 96px;
   opacity: 0;
-  transform: translate3d(0, 22px, 0) scale(0.96);
+  transform: translate3d(0, 16px, 0) scale(0.975);
   pointer-events: none;
-  transition:
-    opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
 .closing-end-card.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   pointer-events: auto;
+  transition:
+    opacity 2.8s cubic-bezier(0.37, 0, 0.63, 1) 0.35s,
+    transform 2.8s cubic-bezier(0.25, 0.1, 0.25, 1) 0.35s;
 }
 
 .end-card-eyebrow {

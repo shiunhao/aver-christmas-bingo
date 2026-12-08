@@ -162,11 +162,11 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
         <div className="closing-corner-right">CLOSING CREDITS</div>
       </div>
 
-      {/* 5. 階段 1：單次滾動電影謝幕名單（滾出頂端後自動觸發 onAnimationEnd 交棒定格終幕） */}
-      <div className={`closing-viewport ${phase === 'ended' ? 'is-hidden' : ''}`}>
+      {/* 5. 階段 1：單次滾動電影謝幕名單（保持 is-rolling 讓 forwards 永久鎖死於頂端畫面外，徹底杜絕結束瞬間彈回閃跳！） */}
+      <div className="closing-viewport">
         <div
           key={scrollKey}
-          className={`closing-roll-track ${isActive && phase === 'rolling' ? 'is-rolling' : ''} ${cfg.paused ? 'is-paused' : ''}`}
+          className={`closing-roll-track ${isActive ? 'is-rolling' : ''} ${phase === 'ended' ? 'is-finished' : ''} ${cfg.paused ? 'is-paused' : ''}`}
           style={{ '--credits-duration': `${cfg.durationSec || 32}s` }}
           onAnimationEnd={(e) => {
             if (e.animationName === 'creditsCinemaRoll') {
@@ -189,7 +189,7 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
             </div>
           </section>
 
-          {/* 謝幕中段：純淨電影無底框全體 24 位工作人員名單 */}
+          {/* 謝幕中段：純淨電影無底框全體 24 位工作人員名單（滑出頂端後交棒最終 Logo ＋ Slogan 緩進定格） */}
           <section className="credits-staff-block">
             <div className="credits-section-en">SPECIAL THANKS</div>
             <h2 className="credits-section-zh">活動籌備與工作人員名單</h2>
@@ -208,17 +208,6 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
                 </div>
               ))}
             </div>
-          </section>
-
-          {/* 謝幕尾段：主辦單位致意（滾出後即由正中央壓軸 Logo ＋ Slogan 接棒定格） */}
-          <section className="credits-finale-block">
-            <div className="credits-gold-divider">
-              <span className="divider-line" />
-              <span className="divider-star">❄</span>
-              <span className="divider-line" />
-            </div>
-            <div className="credits-presented-label">PRESENTED BY</div>
-            <div className="credits-presented-org">AVer 圓展科技 職工福利委員會</div>
           </section>
         </div>
       </div>
