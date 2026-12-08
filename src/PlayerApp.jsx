@@ -40,6 +40,8 @@ function getLineSvgCoords(indices) {
   };
 }
 
+const BINGO_LETTERS = ['B', 'I', 'N', 'G', 'O'];
+
 export default function PlayerApp() {
   // 門禁防外人檢查：掃描專屬 QR Code (?pass=...) 或已領卡手機自動放行；陌生人裸連則擋在門外不發卡！
   const [hasEntryAccess, setHasEntryAccess] = useState(() => resolveInitialPlayerAccess());
@@ -76,7 +78,7 @@ export default function PlayerApp() {
   const handlingClearRef = useRef('');
   const currentCardNoRef = useRef('');
 
-  // 防抖合併同步玩家進度至雲端（連續點格只寫入 1 次，大幅節省 300 人同場時的 Firebase 寫入額度）
+  // 防抖合併同步玩家進度至雲端（連續點格只寫入 1 次，大幅節省多人同場時的 Firebase 寫入額度）
   const scheduleCloudProgressSync = useCallback((cardNo, lineCount, markedArr, immediate = false) => {
     if (cloudSyncTimerRef.current) {
       clearTimeout(cloudSyncTimerRef.current);
@@ -89,7 +91,7 @@ export default function PlayerApp() {
     }, delayMs);
   }, []);
 
-  // 初始化自動領卡或還原已綁定卡片（未通過門禁驗證前絕不連線 Firebase、絕不佔用 300 張卡池名額！）
+  // 初始化自動領卡或還原已綁定卡片（未通過門禁驗證前絕不連線 Firebase、絕不佔用 500 張卡池名額！）
   useEffect(() => {
     if (!hasEntryAccess) {
       setLoading(false);
@@ -112,7 +114,7 @@ export default function PlayerApp() {
         setMarked(savedMarks);
         setLoading(false);
 
-        // 僅在玩家已有實際標記進度（大於中央 FREE 1 格）時才補同步至雲端，全新領卡不重複寫入（省下 300 次寫入！）
+        // 僅在玩家已有實際標記進度（大於中央 FREE 1 格）時才補同步至雲端，全新領卡不重複寫入
         const markedCount = savedMarks.filter(Boolean).length;
         if (claimed.claimMode !== 'url_preview' && markedCount > 1) {
           scheduleCloudProgressSync(claimed.cardNo, initialEval.lineCount, savedMarks, false);
@@ -180,7 +182,6 @@ export default function PlayerApp() {
             handlingClearRef.current = newClearMarksId;
             saveLocalClearMarksId(newClearMarksId);
 
-            // 立刻取消待寫入雲端的防抖排程，避免剛清空的舊標記又回寫覆蓋雲端！
             if (cloudSyncTimerRef.current) {
               clearTimeout(cloudSyncTimerRef.current);
               cloudSyncTimerRef.current = null;
@@ -255,7 +256,7 @@ export default function PlayerApp() {
       particleCount: burstCount,
       spread: 72,
       origin: { x: 0.5, y: 0.54 },
-      colors: ['#ffd700', '#ff3b3b', '#fff6b3', '#4dff88', '#ffffff'],
+      colors: ['#f7cc7e', '#e04848', '#fff6d6', '#4dff88', '#ffffff'],
       scalar: 0.95,
       zIndex: 9999
     });
@@ -266,7 +267,7 @@ export default function PlayerApp() {
         angle: 60,
         spread: 55,
         origin: { x: 0.15, y: 0.62 },
-        colors: ['#ffd700', '#ff5252', '#ffffff'],
+        colors: ['#f7cc7e', '#ff5252', '#ffffff'],
         scalar: 0.85,
         zIndex: 9999
       });
@@ -275,7 +276,7 @@ export default function PlayerApp() {
         angle: 120,
         spread: 55,
         origin: { x: 0.85, y: 0.62 },
-        colors: ['#ffd700', '#4dff88', '#ffffff'],
+        colors: ['#f7cc7e', '#4dff88', '#ffffff'],
         scalar: 0.85,
         zIndex: 9999
       });
@@ -309,7 +310,6 @@ export default function PlayerApp() {
     soundEngine.ensureContext();
     setLastClickedIdx(idx);
 
-    // 正中央第 12 格為 FREE 格，永久選取
     if (idx === 12) {
       soundEngine.playTreeChime();
       return;
@@ -322,7 +322,6 @@ export default function PlayerApp() {
 
     setMarked(nextMarked);
 
-    // 評估更新後的連線數
     const nextEval = evaluateBingoLines(nextMarked);
     const currentLineIds = new Set(nextEval.completedLines.map((l) => l.id));
     const newlyCompleted = nextEval.completedLines.filter(
@@ -333,13 +332,11 @@ export default function PlayerApp() {
     if (card) {
       saveMarksToLocal(card.cardNo, nextMarked);
       if (card.claimMode !== 'url_preview') {
-        // 達成新連線時加速至 300ms 回報讓大螢幕即時亮起；一般標記合併 1.5s 防抖大幅節省寫入量
         scheduleCloudProgressSync(card.cardNo, nextEval.lineCount, nextMarked, newlyCompleted.length > 0);
       }
     }
 
     if (newlyCompleted.length > 0 && !isInitialLoadRef.current) {
-      // 達成新連線！播放連線完成特效與慶祝音效
       triggerLineCelebration(newlyCompleted, nextEval.lineCount);
     } else if (willBeMarked) {
       soundEngine.playTileMark();
@@ -348,7 +345,7 @@ export default function PlayerApp() {
     }
   };
 
-  // 點擊下方紅橫幅：若已有連線，可隨時重播慶祝特效展示給工作人員看
+  // 點擊下方狀態欄：若已有連線，可隨時重播慶祝特效展示給工作人員看
   const handleBannerClick = () => {
     soundEngine.ensureContext();
     if (lineCount > 0) {
@@ -386,282 +383,379 @@ export default function PlayerApp() {
   };
 
   const markedCount = marked.filter(Boolean).length;
+  const isGateMode = !hasEntryAccess;
 
   return (
-    <div className="player-viewport">
-      {/* 鎖定 448:1024 原始視覺稿比例的像素畫布容器 */}
-      <div className="player-stage">
-        {/* 底層：100% 還原視覺稿的無字乾淨背景圖 */}
-        <img
-          src="./assets/player_bg_clean.png"
-          alt="AVer 2026 聖誕幸運賓果"
-          className="player-bg-img"
-          draggable={false}
-        />
+    <div className={`player-page ${isGateMode ? 'is-gate-mode' : 'is-game-mode'}`}>
+      {/* 全視窗背景漸層層（上方寶藍紫星夜 + 下方沉穩深靛藍無縫融合） */}
+      <div className="player-bg-sky-layer" aria-hidden="true" />
+      {/* Antigravity 風格高解析細塵微光飄雪 */}
+      <PlayerSnowCanvas lineCount={lineCount} />
 
-        {/* 中層：動態夜空與雪地森林飄雪、聖誕樹與街燈閃爍 */}
-        <PlayerSnowCanvas lineCount={lineCount} />
+      <div className="player-shell">
+        {/* 頂部共用導覽列：左 AVer | 2026、右 音效開關 */}
+        <header className="player-header">
+          <div className="player-topbar">
+            <div className="player-brand-lockup">
+              <img
+                src="./assets/blessing/aver_logo_white.svg"
+                alt="AVer"
+                className="player-aver-logo"
+                draggable={false}
+              />
+              <span className="player-brand-sep" aria-hidden="true" />
+              <span className="player-brand-year">2026</span>
+            </div>
 
-        {/* 右上角輕巧控制鈕（音效開關 & 重置標記） */}
-        <div className="player-top-tools">
-          <button
-            type="button"
-            className={`player-tool-pill ${!sfxOn ? 'is-muted' : ''}`}
-            onClick={toggleSfx}
-            title="切換點選與連線音效"
-          >
-            <PixelUiIcon name={sfxOn ? 'music' : 'mute'} className="player-pill-pixel-icon" />
-            <span>{sfxOn ? '音效' : '靜音'}</span>
-          </button>
-          {markedCount > 1 && (
             <button
               type="button"
-              className="player-tool-pill clear-pill"
-              onClick={() => {
-                soundEngine.playClick();
-                setShowClearConfirm(true);
-              }}
-              title="清除目前點選的紅格（不會更換卡片編號）"
+              className={`player-sfx-btn ${!sfxOn ? 'is-muted' : ''}`}
+              onClick={toggleSfx}
+              title="切換點選與連線音效"
             >
-              ↺ 重標
+              <span className="player-sfx-glyph" aria-hidden="true">
+                {sfxOn ? '♪' : '✕'}
+              </span>
+              <span>{sfxOn ? '音效' : '靜音'}</span>
             </button>
-          )}
-        </div>
+          </div>
 
-        {/* 1. 木牌卡號區：顯示「卡片編號 0087」 (對齊 y=197..228) */}
-        <div className="player-card-no-zone">
-          {!hasEntryAccess ? (
-            <span className="card-no-text">活動專屬入場驗證</span>
-          ) : loading ? (
-            <span className="card-no-text">正在發放專屬卡...</span>
-          ) : card ? (
-            <span className="card-no-text">卡片編號 {card.cardNo}</span>
-          ) : (
-            <span className="card-no-text">尚未領卡</span>
-          )}
-        </div>
+          <h1 className="player-hero-title">聖誕幸運賓果</h1>
+        </header>
 
-        {/* 2. 黑板中央 5x5 賓果方塊網格區 (對齊 x=38..410, y=325..662) */}
-        <div className="player-grid-zone">
-          {!hasEntryAccess ? (
-            <form className="player-entry-gate-box" onSubmit={handlePassSubmit}>
-              <div className="entry-gate-badge">🔒 AVer 活動限定</div>
-              <div className="entry-gate-title">請掃描活動專屬 QR Code</div>
-              <p className="entry-gate-desc">
-                本賓果卡僅限 <strong>2026 AVer 耶誕活動現場同仁</strong> 使用。
-                <br />
-                掃描海報或大螢幕專屬 QR Code 即可直接免密碼領卡；或於下方輸入現場通關密語：
-              </p>
-              <input
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                placeholder="輸入現場通關密語..."
-                value={passInput}
-                onChange={(e) => {
-                  setPassInput(e.target.value);
-                  if (passError) setPassError('');
-                }}
-                className="entry-gate-input"
+        {/* 主卡片區（後方緊貼像素雪夜小松樹與暖光小木屋） */}
+        <main className="player-main-stage">
+          <div className="player-card-anchor">
+            {/* 雪地小松樹與覆雪暖光小木屋（緊貼木框頂緣正後方） */}
+            <div className="player-village-wrap" aria-hidden="true">
+              <img
+                src="./assets/player_v2/sky_village.png?v=2"
+                alt=""
+                className="player-village-img"
+                draggable={false}
               />
-              {passError && <div className="entry-gate-error">{passError}</div>}
-              <button type="submit" className="entry-gate-submit-btn">
-                🎁 驗證領取專屬賓果卡
-              </button>
-            </form>
-          ) : loading ? (
-            <div className="player-grid-loading">
-              <div className="loading-spinner">
-                <PixelUiIcon name="tree" className="player-loading-tree-svg" />
+            </div>
+
+            {/* 16-bit 暖木外框 + 深靛藍面板（門禁驗證／賓果對獎雙態共用） */}
+            <section
+              className="player-wood-card"
+              style={{
+                borderImageSource: "url('./assets/player_v2/wood_frame_9slice.png?v=2')"
+              }}
+            >
+              {/* 木框頂端像素飾品：左冬青、中雙金鈴鐺、右星芒 */}
+              <img
+                src="./assets/player_v2/frame_top_ornaments.png?v=2"
+                alt=""
+                className="player-frame-ornaments"
+                draggable={false}
+              />
+
+              {/* 面板內部極淡四角落窗花微霜 */}
+              <div className="panel-inner-frost" aria-hidden="true">
+                <img
+                  src="./assets/player_v2/frost_corner_tr.png?v=2"
+                  alt=""
+                  className="frost-corner frost-tr"
+                  draggable={false}
+                />
+                <img
+                  src="./assets/player_v2/frost_corner_bl.png?v=2"
+                  alt=""
+                  className="frost-corner frost-bl"
+                  draggable={false}
+                />
               </div>
-              <div>正在為您抽取專屬聖誕賓果卡...</div>
-            </div>
-          ) : errorMsg ? (
-            <div className="player-grid-error">
-              <div>[!] {errorMsg}</div>
-            </div>
-          ) : (
-            card && (
-              <>
-                <div className="player-tiles-grid">
-                  {card.grid.map((cellValue, idx) => {
-                    const isFree = idx === 12 || cellValue === 'FREE';
-                    const isMarked = isFree ? true : Boolean(marked[idx]);
-                    const isWinning = winningCellIndices.has(idx);
-                    const isJustClicked = lastClickedIdx === idx;
 
-                    let tileBg = './assets/tile_unselected.png';
-                    if (isFree) {
-                      tileBg = './assets/tile_free.png';
-                    } else if (isMarked) {
-                      tileBg = './assets/tile_selected.png';
-                    }
+              <div className="player-wood-inner">
+                {isGateMode ? (
+                  /* 狀態 A：活動專屬入場驗證（1:1 還原定案左圖） */
+                  <form className="gate-form" onSubmit={handlePassSubmit}>
+                    <div className="gate-accent-dots" aria-hidden="true">
+                      <span style={{ background: '#d95353' }} />
+                      <span style={{ background: '#e8954a' }} />
+                      <span style={{ background: '#f7cc7e' }} />
+                      <span style={{ background: '#cf7fb8' }} />
+                      <span style={{ background: '#6d8be0' }} />
+                    </div>
 
-                    return (
+                    <h2 className="gate-title">活動專屬入場驗證</h2>
+                    <p className="gate-desc">掃描活動專屬 QR Code 即可直接領卡。</p>
+
+                    <label className="gate-field-label" htmlFor="player-pass-input">
+                      現場通關密語
+                    </label>
+
+                    {/* 附帶 Antigravity 同款右上／左下窗花結霜羽紋的輸入欄 */}
+                    <div className="frost-field-box gate-input-box">
+                      <img
+                        src="./assets/player_v2/frost_corner_tr.png?v=2"
+                        alt=""
+                        className="frost-corner frost-tr"
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+                      <img
+                        src="./assets/player_v2/frost_corner_bl.png?v=2"
+                        alt=""
+                        className="frost-corner frost-bl"
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+                      <input
+                        id="player-pass-input"
+                        type="text"
+                        inputMode="text"
+                        autoComplete="off"
+                        placeholder="輸入現場通關密語"
+                        value={passInput}
+                        onChange={(e) => {
+                          setPassInput(e.target.value);
+                          if (passError) setPassError('');
+                        }}
+                        className="gate-input"
+                      />
+                    </div>
+
+                    {passError && <div className="gate-error">{passError}</div>}
+
+                    <button type="submit" className="gate-submit-btn">
+                      驗證領取專屬賓果卡
+                    </button>
+                  </form>
+                ) : loading ? (
+                  /* 載入領卡中狀態 */
+                  <div className="player-state-panel">
+                    <div className="loading-spinner">
+                      <PixelUiIcon name="tree" className="player-loading-tree-svg" />
+                    </div>
+                    <div className="state-title">正在為您發放專屬賓果卡...</div>
+                    <div className="state-sub">請稍候片刻，卡片將自動綁定於本裝置</div>
+                  </div>
+                ) : errorMsg ? (
+                  /* 異常或滿額提示 */
+                  <div className="player-state-panel is-error">
+                    <div className="state-title">無法領取賓果卡</div>
+                    <div className="state-sub">{errorMsg}</div>
+                  </div>
+                ) : (
+                  /* 狀態 B：正式賓果對獎介面（1:1 還原定案右圖） */
+                  card && (
+                    <div className="bingo-panel">
+                      <div className="bingo-panel-head">
+                        <div className="bingo-card-meta">
+                          <h2 className="bingo-card-title">我的賓果卡</h2>
+                          <div className="bingo-card-no">卡片編號 {card.cardNo}</div>
+                        </div>
+                        <button
+                          type="button"
+                          className={`bingo-reset-btn ${markedCount <= 1 ? 'is-idle' : ''}`}
+                          onClick={() => {
+                            soundEngine.ensureContext();
+                            if (markedCount <= 1) {
+                              soundEngine.playClick();
+                              return;
+                            }
+                            soundEngine.playClick();
+                            setShowClearConfirm(true);
+                          }}
+                          title="清除目前點選的紅格（不會更換卡片編號）"
+                        >
+                          重標
+                        </button>
+                      </div>
+
+                      {/* B I N G O 表頭 */}
+                      <div className="bingo-col-headers" aria-hidden="true">
+                        {BINGO_LETTERS.map((ch) => (
+                          <span key={ch} className="bingo-col-letter">
+                            {ch}
+                          </span>
+                        ))}
+                      </div>
+
+                      {/* 5x5 現代深靛藍／復古紅／松綠圓角方塊棋盤 ＋ 底層奶油金連線橋 */}
+                      <div className="bingo-board-wrap">
+                        {completedLines.length > 0 && (
+                          <svg
+                            className="player-lines-svg"
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                          >
+                            {completedLines.map((line) => {
+                              const coords = getLineSvgCoords(line.indices);
+                              return (
+                                <g key={line.id} className="completed-line-group">
+                                  <line
+                                    x1={coords.x1}
+                                    y1={coords.y1}
+                                    x2={coords.x2}
+                                    y2={coords.y2}
+                                    className="line-beam-glow"
+                                  />
+                                  <line
+                                    x1={coords.x1}
+                                    y1={coords.y1}
+                                    x2={coords.x2}
+                                    y2={coords.y2}
+                                    className="line-beam-core"
+                                  />
+                                </g>
+                              );
+                            })}
+                          </svg>
+                        )}
+
+                        <div className="player-tiles-grid">
+                          {card.grid.map((cellValue, idx) => {
+                            const isFree = idx === 12 || cellValue === 'FREE';
+                            const isMarked = isFree ? true : Boolean(marked[idx]);
+                            const isWinning = winningCellIndices.has(idx);
+                            const isJustClicked = lastClickedIdx === idx;
+
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => handleTileClick(idx)}
+                                className={[
+                                  'player-tile-btn',
+                                  isFree ? 'is-free' : isMarked ? 'is-marked' : 'is-unmarked',
+                                  isWinning ? 'is-winning-cell' : '',
+                                  isJustClicked ? 'just-clicked' : ''
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                                aria-pressed={isMarked}
+                              >
+                                <span className="tile-label">
+                                  {isFree ? 'FREE' : cellValue}
+                                </span>
+                                {isMarked && (
+                                  <span className="tile-corner-star" aria-hidden="true" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 面板內底部連線狀態欄（附帶 Antigravity 同款右上／左下窗花結霜羽紋） */}
                       <button
-                        key={idx}
                         type="button"
-                        onClick={() => handleTileClick(idx)}
-                        className={[
-                          'player-tile-btn',
-                          isMarked ? 'is-marked' : 'is-unmarked',
-                          isFree ? 'is-free' : '',
-                          isWinning ? 'is-winning-cell' : '',
-                          isJustClicked ? 'just-clicked' : ''
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        aria-pressed={isMarked}
+                        className={`frost-field-box status-bar-btn ${lineCount > 0 ? 'has-lines' : ''}`}
+                        onClick={handleBannerClick}
+                        title={
+                          lineCount > 0
+                            ? '點擊再次施放連線慶祝特效！'
+                            : '連成 5 格直線、橫線或斜線即可完成連線'
+                        }
                       >
                         <img
-                          src={tileBg}
+                          src="./assets/player_v2/frost_corner_tr.png?v=2"
                           alt=""
-                          className="tile-bg-img"
+                          className="frost-corner frost-tr"
+                          aria-hidden="true"
                           draggable={false}
                         />
-                        {/* FREE 格的文字與金星已經在 tile_free.png 素材上，一般數字格則渲染高清像素立體數字 */}
-                        {!isFree && (
-                          <span className="tile-number-label">{cellValue}</span>
-                        )}
-                        {/* 若此格屬於已完成連線，疊加四角星芒流光框 */}
-                        {isWinning && <span className="tile-winning-ring" />}
+                        <img
+                          src="./assets/player_v2/frost_corner_bl.png?v=2"
+                          alt=""
+                          className="frost-corner frost-bl"
+                          aria-hidden="true"
+                          draggable={false}
+                        />
+                        <span className="status-bar-content">
+                          <span className="status-star-icon" aria-hidden="true">✦</span>
+                          <span>已完成</span>
+                          <strong className="status-line-num">{lineCount}</strong>
+                          <span>條連線</span>
+                        </span>
                       </button>
-                    );
-                  })}
-                </div>
-
-                {/* 已完成連線的金色星光能量束疊加層 (SVG) */}
-                {completedLines.length > 0 && (
-                  <svg
-                    className="player-lines-svg"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                  >
-                    <defs>
-                      <filter id="goldLineGlow" x="-30%" y="-30%" width="160%" height="160%">
-                        <feGaussianBlur stdDeviation="1.6" result="blur" />
-                        <feMerge>
-                          <feMergeNode in="blur" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
-                    </defs>
-                    {completedLines.map((line) => {
-                      const coords = getLineSvgCoords(line.indices);
-                      return (
-                        <g key={line.id} className="completed-line-group">
-                          <line
-                            x1={coords.x1}
-                            y1={coords.y1}
-                            x2={coords.x2}
-                            y2={coords.y2}
-                            className="line-beam-outer"
-                            filter="url(#goldLineGlow)"
-                          />
-                          <line
-                            x1={coords.x1}
-                            y1={coords.y1}
-                            x2={coords.x2}
-                            y2={coords.y2}
-                            className="line-beam-core"
-                          />
-                        </g>
-                      );
-                    })}
-                  </svg>
+                    </div>
+                  )
                 )}
-              </>
-            )
-          )}
-        </div>
-
-        {/* 3. 下方紅色連線狀態橫幅區：對齊金星右側 (x=128..372, y=704..748) */}
-        <button
-          type="button"
-          className={`player-status-banner-zone ${lineCount > 0 ? 'has-lines' : ''}`}
-          onClick={handleBannerClick}
-          title={lineCount > 0 ? '點擊再次施放連線慶祝特效！' : '連成 5 格直線、橫線或斜線即可完成連線'}
-        >
-          <span className="status-banner-text">
-            已完成 <strong className="status-line-num">{lineCount}</strong> 條連線
-          </span>
-        </button>
-
-        {/* 4. 完成連線時的華麗慶祝特效彈出徽章（點擊或 3 秒後自動消散） */}
-        {celebrationBanner && (
-          <div
-            className="line-celebration-overlay"
-            key={celebrationBanner.id}
-            onClick={() => setCelebrationBanner(null)}
-          >
-            <div className="line-celebration-badge">
-              <div className="celebration-rays" />
-              <div className="celebration-stars-row">
-                <PixelSparkle className="celebration-pixel-star" />
-                <PixelUiIcon name="party" className="celebration-pixel-party" />
-                <PixelSparkle className="celebration-pixel-star" />
               </div>
-              <div className="celebration-main-title">
-                達成 {celebrationBanner.totalLines} 條連線！
-              </div>
-              <div className="celebration-sub-desc">
-                成功連成【{celebrationBanner.lineNames}】
-              </div>
-              <div className="celebration-hint">✦ 點擊任意處繼續對獎 ✦</div>
-            </div>
+            </section>
           </div>
-        )}
+        </main>
 
-        {/* 5. 主持人控場溫馨提示（重新開局換新卡 / 清空試點紅格保留原卡號） */}
-        {hostNoticeToast && (
-          <div
-            className="player-round-reset-toast"
-            onClick={() => setHostNoticeToast('')}
-          >
-            {hostNoticeToast}
-          </div>
-        )}
-
-        {/* 6. 底部雪地溫馨小叮嚀 */}
-        <div className="player-bottom-footer">
-          <span>✦ 點選開出號碼標記紅星・重整網頁不會換卡 ✦</span>
-        </div>
-
-        {/* 6. 重新標記防誤觸確認小視窗 */}
-        {showClearConfirm && (
-          <div
-            className="player-confirm-backdrop"
-            onClick={() => setShowClearConfirm(false)}
-          >
-            <div
-              className="player-confirm-box"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="confirm-box-title">↺ 要清空目前的紅格標記嗎？</div>
-              <p className="confirm-box-desc">
-                這只會清除您手動點選的紅格（正中央 FREE 格保留），
-                <strong>您的卡片編號 {card?.cardNo} 不會改變</strong>。
-              </p>
-              <div className="confirm-box-actions">
-                <button
-                  type="button"
-                  className="confirm-btn-cancel"
-                  onClick={() => setShowClearConfirm(false)}
-                >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  className="confirm-btn-ok"
-                  onClick={confirmClearMarks}
-                >
-                  確定清空重標
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* 木框下方極簡提示文字 */}
+        <footer className="player-footer-note">
+          {isGateMode ? '僅限 2026 AVer 耶誕活動現場同仁' : '點選已開出的號碼做標記'}
+        </footer>
       </div>
+
+      {/* 完成連線慶祝特效彈出徽章（點擊或 3 秒後自動消散） */}
+      {celebrationBanner && (
+        <div
+          className="line-celebration-overlay"
+          key={celebrationBanner.id}
+          onClick={() => setCelebrationBanner(null)}
+        >
+          <div className="line-celebration-badge">
+            <div className="celebration-rays" />
+            <div className="celebration-stars-row">
+              <PixelSparkle className="celebration-pixel-star" />
+              <PixelUiIcon name="party" className="celebration-pixel-party" />
+              <PixelSparkle className="celebration-pixel-star" />
+            </div>
+            <div className="celebration-main-title">
+              達成 {celebrationBanner.totalLines} 條連線！
+            </div>
+            <div className="celebration-sub-desc">
+              成功連成【{celebrationBanner.lineNames}】
+            </div>
+            <div className="celebration-hint">✦ 點擊任意處繼續對獎 ✦</div>
+          </div>
+        </div>
+      )}
+
+      {/* 主持人控場溫馨提示（重新開局換新卡 / 清空試點紅格保留原卡號） */}
+      {hostNoticeToast && (
+        <div
+          className="player-round-reset-toast"
+          onClick={() => setHostNoticeToast('')}
+        >
+          {hostNoticeToast}
+        </div>
+      )}
+
+      {/* 重新標記防誤觸確認小視窗 */}
+      {showClearConfirm && (
+        <div
+          className="player-confirm-backdrop"
+          onClick={() => setShowClearConfirm(false)}
+        >
+          <div
+            className="player-confirm-box"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="confirm-box-title">↺ 要清空目前的紅格標記嗎？</div>
+            <p className="confirm-box-desc">
+              這只會清除您手動點選的紅格（正中央 FREE 格保留），
+              <strong>您的卡片編號 {card?.cardNo} 不會改變</strong>。
+            </p>
+            <div className="confirm-box-actions">
+              <button
+                type="button"
+                className="confirm-btn-cancel"
+                onClick={() => setShowClearConfirm(false)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="confirm-btn-ok"
+                onClick={confirmClearMarks}
+              >
+                確定清空重標
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

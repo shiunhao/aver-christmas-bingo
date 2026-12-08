@@ -1,5 +1,6 @@
 /* ==========================================================================
-   AVer 2026 聖誕幸運賓果 — 手機玩家端專屬 16-bit 點陣視覺樣式 (448 x 1024 原始座標比例)
+   AVer 2026 聖誕幸運賓果 — 手機玩家端現代深靛藍＋16-bit 像素雪夜暖木框樣式
+   含 Antigravity 同款細塵微光飄雪 ＋ 對話欄／狀態欄內側銀白窗花霜晶結冰特效
    ========================================================================== */
 @font-face {
   font-family: 'Cubic 11';
@@ -12,8 +13,6 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 html,
@@ -22,328 +21,752 @@ body,
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100dvh;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 25%, #1d3c78 0%, #0d1b3e 60%, #070f24 100%);
-  font-family: 'Cubic 11', 'Press Start 2P', 'Noto Sans TC', monospace;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
+  min-height: 100dvh;
+  background-color: #1b2560;
+  color: #f4f7ff;
+  font-family: 'Cubic 11', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
 }
 
-button {
+button,
+input {
   font-family: inherit;
 }
 
-.player-viewport {
+/* ==========================================================================
+   1. 全頁容器與雙層漸層夜空背景（上方寶藍紫星夜無縫銜接下方深靛藍）
+   ========================================================================== */
+.player-page {
+  position: relative;
   width: 100%;
-  height: 100dvh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background-color: #1b2560;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.player-bg-sky-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #1f1f8d 0%,
+    #2828a3 18%,
+    #3d40c2 35%,
+    #6367e4 52%,
+    #8c90f2 66%,
+    #1b2560 72%,
+    #1b2560 100%
+  );
+}
+
+/* 正式賓果對獎態：上方寶藍紫星夜自然過渡，並由 .player-card-anchor::before 精準於木框頂緣切換深靛藍 */
+.player-page.is-game-mode .player-bg-sky-layer {
+  background: linear-gradient(
+    180deg,
+    #1f1f8d 0%,
+    #2e31b2 14%,
+    #5258d9 28%,
+    #888ef2 40%,
+    #1b2560 45%,
+    #1b2560 100%
+  );
+}
+
+/* Antigravity 風格高解析 Retina 細塵微光飄雪層（覆蓋天空、雪地小屋與下方深藍背景，不壓蓋木框內數字） */
+.player-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* 手機滿版、桌機居中精緻比例之主框架（不設 z-index 以讓內部與全頁雪花正確交錯層疊） */
+.player-shell {
+  position: relative;
+  width: 100%;
+  max-width: 448px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+/* ==========================================================================
+   2. 頂部共用導覽列（左 AVer | 2026、右 音效按鈕）與左對齊大標題
+   ========================================================================== */
+.player-header {
+  position: relative;
+  z-index: 10;
+  padding: 0 4px;
+}
+
+.player-topbar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* 鎖定 448 : 1024 像素視覺稿比例，在任何手機與平板皆 100% 精準對位 */
-.player-stage {
-  position: relative;
-  aspect-ratio: 448 / 1024;
-  height: 100dvh;
-  max-width: 100vw;
-  max-height: calc(100vw * (1024 / 448));
-  box-shadow: 0 0 42px rgba(0, 0, 0, 0.78);
-  overflow: hidden;
-  container-type: inline-size;
-}
-
-.player-bg-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  image-rendering: pixelated;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.player-snow-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  image-rendering: pixelated;
-  z-index: 2;
-}
-
-/* 右上角迷你工具列 */
-.player-top-tools {
-  position: absolute;
-  top: 1.1%;
-  right: 2.6%;
-  display: flex;
-  gap: 1.4cqw;
-  z-index: 15;
-}
-
-.player-tool-pill {
-  appearance: none;
-  border: 2px solid #ffd88a;
-  background: #14274f;
-  color: #fff6d6;
-  font-size: clamp(10px, 2.75cqw, 13px);
-  font-weight: 700;
-  padding: 0.7cqw 2cqw;
-  border-radius: 0;
-  cursor: pointer;
+.player-brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 1.2cqw;
-  text-shadow: 1px 1px 0 #091329;
-  box-shadow:
-    0 0 0 1.5px #091329,
-    2px 2px 0 #091329;
-  transition: transform 0.08s steps(2);
+  gap: 10px;
 }
 
-.player-pill-pixel-icon {
-  width: 3.1cqw;
-  height: 3.1cqw;
-  min-width: 11px;
-  min-height: 11px;
+.player-aver-logo {
+  height: 20px;
+  width: auto;
   display: block;
-  image-rendering: pixelated;
+  filter: drop-shadow(0 1px 2px rgba(10, 14, 52, 0.35));
 }
 
-.player-tool-pill:active {
+.player-brand-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.player-brand-year {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: rgba(236, 242, 255, 0.88);
+  font-weight: 400;
+}
+
+.player-sfx-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 6px;
+  border: 1px solid rgba(232, 240, 255, 0.65);
+  background: rgba(26, 36, 108, 0.42);
+  color: #f4f7ff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.player-sfx-btn:active {
   transform: scale(0.95);
 }
 
-.player-tool-pill.is-muted {
-  opacity: 0.78;
-  border-color: #a8b8d6;
+.player-sfx-btn.is-muted {
+  opacity: 0.62;
+  border-color: rgba(200, 212, 245, 0.4);
 }
 
-.player-tool-pill.clear-pill {
-  background: #781c1e;
-  border-color: #ffc799;
+.player-sfx-glyph {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.player-hero-title {
+  margin: 18px 0 0;
+  font-size: clamp(28px, 8.2vw, 35px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  text-shadow:
+    0 2px 0 rgba(16, 22, 72, 0.65),
+    0 4px 14px rgba(16, 22, 72, 0.32);
+  line-height: 1.15;
+}
+
+.player-page.is-gate-mode .player-hero-title {
+  margin-top: clamp(32px, 6.2vh, 58px);
+}
+
+.player-page.is-game-mode .player-hero-title {
+  margin-top: clamp(14px, 2.2vh, 22px);
 }
 
 /* ==========================================================================
-   1. 木牌「我的賓果卡」下方卡號區 (x=130..318, y=197..227)
+   3. 主舞台區（像素雪地小屋佈景 + 暖木像素框深靛藍面板）
    ========================================================================== */
-.player-card-no-zone {
-  position: absolute;
-  left: 28%;
-  top: 19.35%;
-  width: 44%;
-  height: 3.1%;
+.player-main-stage {
+  flex: 1;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  margin-top: 12px;
+}
+
+.player-page.is-game-mode .player-main-stage {
+  justify-content: flex-start;
+  margin-top: clamp(68px, 11.5vh, 108px);
+}
+
+.player-page.is-gate-mode .player-main-stage {
   justify-content: center;
-  z-index: 6;
+  padding-top: clamp(128px, 21vh, 200px);
+  padding-bottom: 18px;
+}
+
+.player-card-anchor {
+  position: relative;
+  width: 100%;
+}
+
+/* 精準鎖定於木框頂緣以下全寬延伸的深靛藍底布：不論任何手機螢幕高度，木框左右兩側永不露出天空紫縫！ */
+.player-card-anchor::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: -50vw;
+  right: -50vw;
+  bottom: -100vh;
+  background: #1b2560;
+  z-index: 1;
   pointer-events: none;
 }
 
-.card-no-text {
-  color: #46230c;
-  font-size: clamp(11px, 3.85cqw, 19px);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  text-shadow:
-    0 1px 0 rgba(255, 243, 210, 0.95),
-    1px 0 0 rgba(255, 243, 210, 0.6);
-  white-space: nowrap;
+/* 像素雪夜小松樹與暖黃雙窗覆雪小木屋（緊貼暖木框頂端正後方） */
+.player-village-wrap {
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  bottom: calc(100% - 14px);
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+.player-village-img {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 暖木像素 9-Slice 外框面板（borderImageSource 由 JSX 相對於 player.html 載入，確保 GH Pages 子路徑 0 破圖） */
+.player-wood-card {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  background-color: #1b265c;
+  border-style: solid;
+  border-width: 15px;
+  border-image-slice: 28 fill;
+  border-image-repeat: stretch;
+  filter: drop-shadow(0 10px 22px rgba(8, 13, 46, 0.52));
+}
+
+/* 木框頂端像素飾品：左冬青、中雙金鈴鐺、右像素星芒 */
+.player-frame-ornaments {
+  position: absolute;
+  left: -15px;
+  right: -15px;
+  width: calc(100% + 30px);
+  top: -54px;
+  height: auto;
+  z-index: 12;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 面板深靛藍內襯極微弱窗花結霜氛圍 */
+.panel-inner-frost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.panel-inner-frost .frost-corner {
+  opacity: 0.24;
+  width: 145px;
+  height: 58px;
+}
+
+.player-wood-inner {
+  position: relative;
+  z-index: 3;
+  padding: 16px 14px 16px;
 }
 
 /* ==========================================================================
-   2. 黑板中央 5x5 像素方塊網格區 (x=38..410, y=325..662)
+   4. Antigravity 同款「窗花霜晶羽紋」結冰元件（輸入欄／狀態欄共用）
    ========================================================================== */
-.player-grid-zone {
+.frost-field-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 12px rgba(176, 224, 255, 0.08),
+    inset 1px 1px 0 rgba(226, 244, 255, 0.2);
+}
+
+.frost-corner {
   position: absolute;
-  left: 8.48%;
-  top: 31.74%;
-  width: 83.04%;
-  height: 32.91%;
-  z-index: 8;
+  pointer-events: none;
+  display: block;
+  object-fit: fill;
+  mix-blend-mode: screen;
+  z-index: 3;
+}
+
+.frost-tr {
+  top: 0;
+  right: 0;
+  width: 148px;
+  height: 58px;
+  opacity: 0.82;
+}
+
+.frost-bl {
+  bottom: 0;
+  left: 0;
+  width: 142px;
+  height: 56px;
+  opacity: 0.68;
+}
+
+/* ==========================================================================
+   5. 狀態 A：活動專屬入場驗證（1:1 還原定案左圖）
+   ========================================================================== */
+.gate-form {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px 6px;
+}
+
+.gate-accent-dots {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.gate-accent-dots span {
+  width: 5px;
+  height: 5px;
+  display: block;
+}
+
+.gate-title {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 6.2vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f6f8ff;
+}
+
+.gate-desc {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(212, 223, 252, 0.85);
+}
+
+.gate-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e4ecff;
+  letter-spacing: 0.04em;
+}
+
+.gate-input-box {
+  border: 1px solid rgba(154, 174, 232, 0.58);
+  background: #141e4d;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.gate-input-box:focus-within {
+  border-color: rgba(198, 228, 255, 0.92);
+  box-shadow:
+    0 0 0 2px rgba(156, 212, 255, 0.22),
+    inset 0 0 18px rgba(190, 232, 255, 0.15);
+}
+
+.gate-input-box:focus-within .frost-tr {
+  opacity: 0.98;
+}
+
+.gate-input {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 13px 14px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.gate-input::placeholder {
+  color: rgba(182, 198, 238, 0.58);
+}
+
+.gate-error {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(166, 39, 50, 0.32);
+  border: 1px solid rgba(252, 165, 165, 0.55);
+  color: #ffd9d9;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.gate-submit-btn {
+  margin-top: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #f7cc7e;
+  color: #1c244f;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 228, 0.7),
+    0 3px 0 #c69848;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.gate-submit-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c69848;
+}
+
+/* ==========================================================================
+   6. 狀態 B：正式賓果對獎面板（1:1 還原定案右圖）
+   ========================================================================== */
+.bingo-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.bingo-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+.bingo-card-title {
+  margin: 0;
+  font-size: clamp(21px, 5.8vw, 25px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f6f8ff;
+  line-height: 1.2;
+}
+
+.bingo-card-no {
+  margin-top: 4px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: rgba(206, 218, 250, 0.85);
+}
+
+.bingo-reset-btn {
+  appearance: none;
+  margin-top: 2px;
+  padding: 6px 15px;
+  border-radius: 6px;
+  border: 1px solid rgba(154, 174, 232, 0.55);
+  background: rgba(34, 48, 114, 0.58);
+  color: #eaf0ff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.bingo-reset-btn:active {
+  transform: scale(0.95);
+}
+
+.bingo-reset-btn.is-idle {
+  opacity: 0.45;
+}
+
+/* B I N G O 欄位標頭 */
+.bingo-col-headers {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin-bottom: 7px;
+  text-align: center;
+}
+
+.bingo-col-letter {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #eef2ff;
+  opacity: 0.92;
+}
+
+/* 5x5 賓果棋盤容器 */
+.bingo-board-wrap {
+  position: relative;
+  width: 100%;
+}
+
+/* 奶油金連線光條置於方塊下層 (z-index: 1)，於格子縫隙間清晰串聯且絕不遮擋數字！ */
+.player-lines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.line-beam-glow {
+  stroke: rgba(247, 204, 126, 0.55);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.line-beam-core {
+  stroke: #f7cc7e;
+  stroke-width: 1.05;
+  stroke-linecap: round;
 }
 
 .player-tiles-grid {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(5, 1fr);
-  column-gap: 1.55%;
-  row-gap: 1.85%;
   position: relative;
   z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
 }
 
+/* 純 CSS 高清圓角賓果方塊（精準對齊定案右圖配色） */
 .player-tile-btn {
   position: relative;
+  appearance: none;
+  aspect-ratio: 1 / 1;
   width: 100%;
-  height: 100%;
   padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
-  touch-action: manipulation;
+  cursor: pointer;
+  color: #ffffff;
+  transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .player-tile-btn:active {
-  transform: scale(0.91);
+  transform: scale(0.94);
+}
+
+/* 未標記：沉穩深藍灰圓角方塊 */
+.player-tile-btn.is-unmarked {
+  background: #304182;
+  border: 1.5px solid #596cad;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 已標記：溫暖復古聖誕紅圓角方塊 */
+.player-tile-btn.is-marked {
+  background: #a62732;
+  border: 1.5px solid #d15b65;
+  box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.22);
+}
+
+/* 正中央 FREE 格：深聖誕松綠圓角方塊 */
+.player-tile-btn.is-free {
+  background: #23523e;
+  border: 1.5px solid #4d8a6d;
+  box-shadow: inset 0 1px 0 rgba(196, 255, 224, 0.18);
+}
+
+/* 達成連線格：奶油亮金 2px 外框 + 柔和微光 */
+.player-tile-btn.is-winning-cell {
+  border: 2px solid #f7cc7e;
+  box-shadow:
+    0 0 8px rgba(247, 204, 126, 0.35),
+    inset 0 0 0 1px rgba(255, 240, 194, 0.25);
 }
 
 .player-tile-btn.just-clicked {
-  animation: tilePopBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: tileTapPop 0.2s ease-out;
 }
 
-@keyframes tilePopBounce {
+@keyframes tileTapPop {
   0% {
-    transform: scale(0.86);
+    transform: scale(0.88);
   }
   55% {
-    transform: scale(1.08);
+    transform: scale(1.06);
   }
   100% {
     transform: scale(1);
   }
 }
 
-.tile-bg-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-
-/* 格子上的號碼文字（採用方塊點陣數字體與硬邊立體字影） */
-.tile-number-label {
+.tile-label {
   position: relative;
   z-index: 2;
-  font-family: 'Cubic 11', 'Press Start 2P', monospace;
-  font-size: clamp(16px, 6.2cqw, 30px);
+  font-size: clamp(19px, 5.4vw, 24px);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.02em;
-  transform: translateY(-2%);
-  pointer-events: none;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(10, 14, 42, 0.35);
 }
 
-/* 未選取狀態：溫暖深棕木刻點陣字體 + 硬邊奶油白高光 */
-.player-tile-btn.is-unmarked .tile-number-label {
-  color: #3d1d0c;
-  text-shadow: 0 1.5px 0 rgba(255, 248, 225, 0.95);
+.player-tile-btn.is-free .tile-label {
+  font-size: clamp(12.5px, 3.5vw, 15px);
+  letter-spacing: 0.04em;
 }
 
-/* 已選取狀態：明亮奶油白字體 + 深紅硬邊陰影 */
-.player-tile-btn.is-marked .tile-number-label {
-  color: #fff9eb;
-  text-shadow: 0 2px 0 #6e0d10;
-}
-
-/* 當該格屬於已完成連線時：浮現像素金框 */
-.player-tile-btn.is-winning-cell {
-  z-index: 4;
-  animation: winningTilePulse 1.2s steps(2, end) infinite;
-}
-
-.tile-winning-ring {
+/* 右上角迷你像素十字星芒（標記格 & FREE 格） */
+.tile-corner-star {
   position: absolute;
-  inset: -2%;
-  border: 2.5px solid #ffe066;
-  border-radius: 0;
-  box-shadow: inset 0 0 0 1px #180703;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
   pointer-events: none;
-  z-index: 3;
+  background: #ffe08a;
+  clip-path: polygon(
+    50% 0%,
+    63% 37%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    37% 63%,
+    0% 50%,
+    37% 37%
+  );
+  filter: drop-shadow(0 0 3px rgba(255, 228, 130, 0.7));
 }
 
-@keyframes winningTilePulse {
+/* 面板內底部「✦ 已完成 X 條連線」狀態欄（附 Antigravity 同款窗花結霜） */
+.status-bar-btn {
+  appearance: none;
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(154, 174, 232, 0.6);
+  background: #172255;
+  color: #f2f6ff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.status-bar-btn:active {
+  transform: scale(0.985);
+}
+
+.status-bar-btn.has-lines {
+  border-color: rgba(247, 204, 126, 0.72);
+  box-shadow:
+    inset 0 0 16px rgba(190, 230, 255, 0.12),
+    0 0 10px rgba(247, 204, 126, 0.16);
+}
+
+.status-bar-btn .frost-tr {
+  width: 132px;
+  height: 46px;
+  opacity: 0.85;
+}
+
+.status-bar-btn .frost-bl {
+  width: 126px;
+  height: 44px;
+  opacity: 0.72;
+}
+
+.status-bar-content {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.status-star-icon {
+  color: #f7cc7e;
+  font-size: 14px;
+}
+
+.status-line-num {
+  color: #f7cc7e;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.status-bar-btn.has-lines .status-line-num {
+  animation: numPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes numPulse {
   0%,
   100% {
-    filter: brightness(1.02);
+    transform: scale(1);
   }
   50% {
-    filter: brightness(1.16);
+    transform: scale(1.12);
   }
 }
 
-/* 完成連線的金色光束 SVG 疊加層 */
-.player-lines-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 5;
-  overflow: visible;
-}
-
-.line-beam-outer {
-  stroke: rgba(255, 215, 0, 0.55);
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-dasharray: 150;
-  stroke-dashoffset: 0;
-  animation: drawGoldBeam 0.55s ease-out forwards;
-}
-
-.line-beam-core {
-  stroke: rgba(255, 250, 205, 0.85);
-  stroke-width: 1.35;
-  stroke-linecap: round;
-  stroke-dasharray: 150;
-  stroke-dashoffset: 0;
-  animation: drawGoldBeam 0.55s ease-out forwards;
-}
-
-@keyframes drawGoldBeam {
-  0% {
-    stroke-dashoffset: 150;
-    opacity: 0.2;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-}
-
-/* 載入與錯誤狀態 */
-.player-grid-loading,
-.player-grid-error {
-  color: #fff6d6;
+/* ==========================================================================
+   7. 載入／錯誤面板 與 木框下方極簡頁尾文字
+   ========================================================================== */
+.player-state-panel {
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 5cqw;
-  font-size: clamp(13px, 3.8cqw, 18px);
-  font-weight: 700;
-  line-height: 1.5;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  gap: 10px;
+  padding: 24px 12px;
 }
 
 .loading-spinner {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 2.5cqw;
-  animation: treeBounce 0.9s steps(2, end) infinite;
+  animation: treeBounce 0.9s steps(3, end) infinite;
 }
 
 .player-loading-tree-svg {
-  width: 11cqw;
-  height: 12cqw;
-  min-width: 34px;
-  min-height: 36px;
+  width: 40px;
+  height: 44px;
   display: block;
   image-rendering: pixelated;
 }
@@ -354,109 +777,74 @@ button {
     transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-6px) scale(1.1);
+    transform: translateY(-6px) scale(1.08);
   }
 }
 
-/* ==========================================================================
-   3. 下方紅色連線狀態橫幅區 (x=128..372, y=704..748)
-   ========================================================================== */
-.player-status-banner-zone {
-  position: absolute;
-  left: 28.5%;
-  top: 68.65%;
-  width: 54.5%;
-  height: 4.45%;
-  background: transparent;
-  border: none;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9;
-  cursor: pointer;
+.state-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f7cc7e;
 }
 
-.status-banner-text {
-  color: #fff6e0;
-  font-family: 'Cubic 11', monospace;
-  font-size: clamp(14px, 4.9cqw, 23px);
-  font-weight: 700;
+.player-state-panel.is-error .state-title {
+  color: #fca5a5;
+}
+
+.state-sub {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(218, 228, 255, 0.85);
+}
+
+.player-footer-note {
+  position: relative;
+  z-index: 5;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12.5px;
   letter-spacing: 0.05em;
-  text-shadow: 2px 2px 0 #590a0c;
-  display: flex;
-  align-items: baseline;
-  gap: 1.2cqw;
-  white-space: nowrap;
-}
-
-.status-line-num {
-  font-family: 'Press Start 2P', 'Cubic 11', monospace;
-  color: #ffe46b;
-  font-size: 1.15em;
-  font-weight: 700;
-  text-shadow: 2px 2px 0 #590a0c;
-  display: inline-block;
-  transition: transform 0.15s steps(2);
-}
-
-.player-status-banner-zone.has-lines .status-line-num {
-  animation: numHeartbeat 1s steps(2, end) infinite;
-}
-
-@keyframes numHeartbeat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.16);
-  }
+  color: rgba(188, 202, 240, 0.72);
+  padding-bottom: 4px;
 }
 
 /* ==========================================================================
-   4. 完成連線時的點陣慶祝徽章
+   8. 附屬互動彈窗（完成連線慶祝／清空確認／主持人通知）— 統一深靛藍＋奶油金風格
    ========================================================================== */
 .line-celebration-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 16, 38, 0.56);
-  animation: fadeInOverlay 0.15s steps(3, end);
+  padding: 20px;
+  background: rgba(12, 18, 52, 0.72);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   cursor: pointer;
-}
-
-@keyframes fadeInOverlay {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .line-celebration-badge {
   position: relative;
-  width: 84%;
-  padding: 5.5cqw 4.5cqw;
-  border-radius: 0;
-  background: #8f1419;
-  border: 3px solid #ffd86b;
+  width: 100%;
+  max-width: 340px;
+  padding: 26px 20px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #9d232f 0%, #6f1520 100%);
+  border: 2px solid #f7cc7e;
   box-shadow:
-    0 0 0 3px #180703,
-    6px 6px 0 rgba(0, 0, 0, 0.72);
+    0 14px 36px rgba(6, 10, 32, 0.68),
+    inset 0 0 24px rgba(247, 204, 126, 0.16);
   text-align: center;
-  color: #fff9e6;
+  color: #fff9e8;
   overflow: hidden;
-  animation: badgePopIn 0.3s steps(4, end);
+  animation: badgePopIn 0.25s ease-out;
 }
 
 @keyframes badgePopIn {
   0% {
-    transform: scale(0.6) translateY(20px);
+    transform: scale(0.84) translateY(12px);
     opacity: 0;
   }
   100% {
@@ -470,10 +858,10 @@ button {
   inset: -60%;
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(255, 220, 100, 0.12) 0deg 15deg,
+    rgba(255, 224, 128, 0.1) 0deg 15deg,
     transparent 15deg 30deg
   );
-  animation: spinRays 12s linear infinite;
+  animation: spinRays 14s linear infinite;
   pointer-events: none;
 }
 
@@ -491,276 +879,167 @@ button {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 3cqw;
-  margin-bottom: 2cqw;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
 .celebration-pixel-star {
-  width: 5.5cqw;
-  height: 5.5cqw;
-  min-width: 18px;
-  min-height: 18px;
-  display: block;
+  width: 22px;
+  height: 22px;
   image-rendering: pixelated;
 }
 
 .celebration-pixel-party {
-  width: 7.5cqw;
-  height: 7.5cqw;
-  min-width: 24px;
-  min-height: 24px;
-  display: block;
+  width: 30px;
+  height: 30px;
   image-rendering: pixelated;
 }
 
 .celebration-main-title {
   position: relative;
-  font-size: clamp(20px, 6.8cqw, 32px);
+  font-size: 26px;
   font-weight: 700;
-  color: #fff6d1;
-  text-shadow: 2px 3px 0 #4a0609;
-  margin-bottom: 1.8cqw;
+  color: #fff6d6;
+  text-shadow: 0 2px 0 rgba(56, 8, 14, 0.6);
+  margin-bottom: 8px;
 }
 
 .celebration-sub-desc {
   position: relative;
-  font-size: clamp(13px, 3.9cqw, 18px);
-  font-weight: 700;
-  color: #ffe799;
-  text-shadow: 0 2px 0 #4a0609;
-  margin-bottom: 2.5cqw;
+  font-size: 15px;
+  color: #f7cc7e;
+  margin-bottom: 12px;
 }
 
 .celebration-hint {
   position: relative;
-  font-size: clamp(11px, 3.1cqw, 14px);
-  color: #fff5dc;
+  font-size: 12.5px;
+  color: rgba(255, 245, 224, 0.85);
 }
 
-/* ==========================================================================
-   5. 底部雪地溫馨小叮嚀
-   ========================================================================== */
-.player-bottom-footer {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: 1.1%;
-  z-index: 10;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
+/* 主持人重新開局／清空試點通知條 */
+.player-round-reset-toast {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: calc(100% - 32px);
+  max-width: 400px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(24, 58, 52, 0.96);
+  border: 1.5px solid #f7cc7e;
+  color: #fff9e8;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+  box-shadow: 0 10px 28px rgba(6, 10, 32, 0.62);
+  cursor: pointer;
 }
 
-.player-bottom-footer span {
-  background: #0d1c3d;
-  border: 2px solid #ffd685;
-  color: #fff4d2;
-  font-size: clamp(10px, 2.75cqw, 13px);
-  font-weight: 700;
-  padding: 0.8cqw 3cqw;
-  border-radius: 0;
-  box-shadow: 2px 2px 0 #070e1f;
-  white-space: nowrap;
-}
-
-/* ==========================================================================
-   6. 清空標記確認小視窗
-   ========================================================================== */
+/* 清空紅格防誤觸確認視窗 */
 .player-confirm-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 40;
-  background: rgba(6, 14, 32, 0.78);
+  z-index: 50;
+  background: rgba(10, 15, 44, 0.76);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6cqw;
+  padding: 20px;
 }
 
 .player-confirm-box {
   width: 100%;
-  background: #1a2d57;
-  border: 3px solid #ffd166;
-  border-radius: 0;
-  padding: 5cqw;
-  color: #fff8e7;
+  max-width: 340px;
+  padding: 22px 20px;
+  border-radius: 12px;
+  background: #1b265c;
+  border: 1.5px solid rgba(247, 204, 126, 0.75);
+  color: #f4f7ff;
   text-align: center;
-  box-shadow:
-    0 0 0 3px #091329,
-    6px 6px 0 rgba(0, 0, 0, 0.75);
+  box-shadow: 0 14px 36px rgba(6, 10, 34, 0.7);
 }
 
 .confirm-box-title {
-  font-size: clamp(16px, 4.8cqw, 22px);
+  font-size: 18px;
   font-weight: 700;
-  color: #ffe066;
-  margin-bottom: 2.5cqw;
+  color: #f7cc7e;
+  margin-bottom: 10px;
 }
 
 .confirm-box-desc {
-  font-size: clamp(12px, 3.5cqw, 16px);
-  line-height: 1.55;
-  color: #e9f1ff;
-  margin: 0 0 4.5cqw;
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(224, 234, 255, 0.9);
 }
 
 .confirm-box-actions {
   display: flex;
-  gap: 3cqw;
-  justify-content: center;
+  gap: 10px;
 }
 
 .confirm-btn-cancel,
 .confirm-btn-ok {
   flex: 1;
-  padding: 2.4cqw 3cqw;
-  border-radius: 0;
-  box-shadow: 2px 2px 0 #091329;
-  font-size: clamp(13px, 3.7cqw, 16px);
+  padding: 11px 12px;
+  border-radius: 7px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  border: 2px solid transparent;
 }
 
 .confirm-btn-cancel {
-  background: #2f487a;
-  color: #ffffff;
-  border-color: #a8c2f0;
+  background: #2b3b7d;
+  border: 1px solid rgba(170, 190, 240, 0.5);
+  color: #f0f5ff;
 }
 
 .confirm-btn-ok {
-  background: #c9222a;
-  color: #fff9e6;
-  border-color: #ffd166;
+  background: #a62732;
+  border: 1px solid #f7cc7e;
+  color: #fff8e6;
 }
 
-/* 主持人重新開局時的手機自動重置溫馨提示 */
-.player-round-reset-toast {
-  position: absolute;
-  top: 7.5%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 35;
-  width: 88%;
-  text-align: center;
-  background: #1b4f28;
-  border: 2.5px solid #ffe066;
-  color: #fff9e6;
-  padding: 2.2cqw 3.2cqw;
-  border-radius: 0;
-  font-size: clamp(12px, 3.4cqw, 16px);
-  font-weight: 700;
-  box-shadow:
-    0 0 0 2px #091329,
-    4px 4px 0 rgba(0, 0, 0, 0.72);
-  animation: roundToastPop 0.28s steps(3, end);
-  cursor: pointer;
-}
-
-@keyframes roundToastPop {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -14px) scale(0.9);
+/* ==========================================================================
+   9. 小螢幕精巧自適應 (如 iPhone SE 375x667)
+   ========================================================================== */
+@media (max-height: 700px) {
+  .player-shell {
+    padding-top: 12px;
+    padding-bottom: 10px;
   }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+  .player-page.is-game-mode .player-hero-title {
+    margin-top: 8px;
+    font-size: 27px;
   }
-}
-
-/* 門禁防外人驗證卡片（貼合黑板 16-bit 像素風格） */
-.player-entry-gate-box {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2.3cqw;
-  padding: 3.2cqw 4.2cqw;
-  text-align: center;
-  color: #fff6dc;
-  background: radial-gradient(circle at 50% 30%, rgba(28, 72, 42, 0.94), rgba(14, 38, 22, 0.98));
-  border: 2px solid #d49b5d;
-  box-shadow: inset 0 0 0 2px rgba(255, 224, 102, 0.18);
-  box-sizing: border-box;
-}
-
-.entry-gate-badge {
-  display: inline-block;
-  padding: 0.9cqw 2.8cqw;
-  background: #9e1b22;
-  border: 2px solid #ffe066;
-  color: #fff7d6;
-  font-size: clamp(11px, 3.1cqw, 14px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  box-shadow: 2px 2px 0 #140804;
-}
-
-.entry-gate-title {
-  font-size: clamp(15px, 4.5cqw, 20px);
-  font-weight: 900;
-  color: #ffe88a;
-  text-shadow: 2px 2px 0 #0d1f0b;
-  letter-spacing: 0.04em;
-}
-
-.entry-gate-desc {
-  margin: 0;
-  font-size: clamp(11px, 3cqw, 13.5px);
-  line-height: 1.5;
-  color: #e6f2e2;
-}
-
-.entry-gate-input {
-  width: 88%;
-  padding: 2cqw 3cqw;
-  background: #0d1f14;
-  border: 2px solid #f0be74;
-  border-radius: 0;
-  color: #fff8de;
-  font-family: inherit;
-  font-size: clamp(13px, 3.6cqw, 16px);
-  font-weight: 700;
-  text-align: center;
-  letter-spacing: 0.08em;
-  outline: none;
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.55);
-}
-
-.entry-gate-input:focus {
-  border-color: #ffe066;
-  background: #12291b;
-}
-
-.entry-gate-error {
-  width: 92%;
-  padding: 1.2cqw 2.2cqw;
-  background: rgba(153, 27, 27, 0.78);
-  border: 1.5px solid #fca5a5;
-  color: #fee2e2;
-  font-size: clamp(10.5px, 2.8cqw, 12.5px);
-  line-height: 1.4;
-  font-weight: 700;
-}
-
-.entry-gate-submit-btn {
-  width: 88%;
-  padding: 2.2cqw 3cqw;
-  background: #ba1d1d;
-  border: 2px solid #ffe066;
-  border-radius: 0;
-  color: #fffbe6;
-  font-family: inherit;
-  font-size: clamp(13px, 3.6cqw, 16px);
-  font-weight: 900;
-  cursor: pointer;
-  text-shadow: 1.5px 1.5px 0 #3d0909;
-  box-shadow: 3px 3px 0 #140804;
-  transition: transform 0.08s steps(2);
-}
-
-.entry-gate-submit-btn:active {
-  transform: translate(1px, 1px);
+  .player-page.is-game-mode .player-main-stage {
+    margin-top: 76px;
+  }
+  .player-page.is-gate-mode .player-main-stage {
+    padding-top: 112px;
+  }
+  .player-wood-inner {
+    padding: 11px 12px 11px;
+  }
+  .bingo-panel-head {
+    margin-bottom: 7px;
+  }
+  .bingo-col-headers {
+    margin-bottom: 4px;
+  }
+  .player-tiles-grid {
+    gap: 5px;
+  }
+  .status-bar-btn {
+    margin-top: 8px;
+    padding: 9px 12px;
+  }
+  .player-footer-note {
+    margin-top: 8px;
+  }
 }

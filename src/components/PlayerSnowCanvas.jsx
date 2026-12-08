@@ -1,29 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 
-const CANVAS_W = 448;
-const CANVAS_H = 1024;
-
-// 右下角聖誕樹上的彩燈像素座標 (448x1024 畫布空間)
-const TREE_LIGHTS = [
-  { x: 349, y: 825, color: '#ff4d4d', phase: 0.2 },
-  { x: 336, y: 842, color: '#ffd166', phase: 1.4 },
-  { x: 361, y: 846, color: '#4dff88', phase: 2.6 },
-  { x: 326, y: 864, color: '#ff5e7e', phase: 3.8 },
-  { x: 348, y: 868, color: '#ffe066', phase: 0.9 },
-  { x: 369, y: 871, color: '#66d9ff', phase: 2.1 },
-  { x: 318, y: 888, color: '#ffd166', phase: 4.2 },
-  { x: 341, y: 894, color: '#ff4d4d', phase: 1.7 },
-  { x: 363, y: 896, color: '#4dff88', phase: 3.1 },
-  { x: 378, y: 902, color: '#ffe066', phase: 5.0 }
-];
-
-// 小木屋溫暖窗戶座標
-const CABIN_WINDOWS = [
-  { x: 242, y: 842, r: 16, phase: 0.5 },
-  { x: 354, y: 153, r: 13, phase: 1.8 },
-  { x: 399, y: 152, r: 12, phase: 3.2 }
-];
-
+/**
+ * Antigravity 風格高解析 Retina 細塵微光飄雪背景畫布
+ * - 支援 devicePixelRatio 清晰不模糊，響應式自動適配任何手機／平板尺寸
+ * - 以稀疏錯落的細膩微白雪塵（0.8 ~ 2.2px）伴隨輕微自然微風垂直緩降
+ * - 純背景氛圍層 (pointer-events: none)，低耗電且不干擾賓果格閱讀與觸控
+ */
 export default function PlayerSnowCanvas({ lineCount = 0 }) {
   const canvasRef = useRef(null);
 
@@ -31,154 +13,112 @@ export default function PlayerSnowCanvas({ lineCount = 0 }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    // 建立上方夜空雪花 (y: 0 ~ 255) 與下方雪地森林雪花 (y: 745 ~ 1024)
-    const skyFlakes = Array.from({ length: 34 }, () => ({
-      x: Math.random() * CANVAS_W,
-      y: Math.random() * 250,
-      size: Math.random() < 0.35 ? 3 : 2,
-      vy: 0.22 + Math.random() * 0.35,
-      vx: (Math.random() - 0.5) * 0.2,
-      drift: Math.random() * Math.PI * 2,
-      alpha: 0.45 + Math.random() * 0.45
-    }));
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const forestFlakes = Array.from({ length: 42 }, () => ({
-      x: Math.random() * CANVAS_W,
-      y: 748 + Math.random() * (CANVAS_H - 748),
-      size: Math.random() < 0.3 ? 3 : 2,
-      vy: 0.26 + Math.random() * 0.38,
-      vx: (Math.random() - 0.5) * 0.22,
-      drift: Math.random() * Math.PI * 2,
-      alpha: 0.5 + Math.random() * 0.45
-    }));
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
 
-    // 煙囪白煙粒子 (上方小木屋 (362, 134) 與下方小木屋 (258, 814))
-    const smokePuffs = Array.from({ length: 10 }, (_, idx) => ({
-      originIndex: idx % 2,
-      progress: (idx / 10) % 1,
-      speed: 0.0022 + (idx % 3) * 0.0005,
-      driftPhase: idx * 1.1
-    }));
+    resize();
+    window.addEventListener('resize', resize);
+
+    // 依螢幕面積配置恰到好處的稀疏細塵微光雪粒（3 層景深：遠微塵 / 中柔點 / 少量近微光）
+    const totalCount = Math.min(95, Math.max(58, Math.round((width * height) / 5600)));
+    const flakes = Array.from({ length: totalCount }, (_, i) => {
+      const layer = i % 10 === 0 ? 2 : i % 3 === 0 ? 1 : 0; // 0: 遠細塵, 1: 中雪點, 2: 近柔光點
+      return {
+        layer,
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r:
+          layer === 0
+            ? 0.7 + Math.random() * 0.65
+            : layer === 1
+              ? 1.15 + Math.random() * 0.75
+              : 1.7 + Math.random() * 0.75,
+        vy:
+          layer === 0
+            ? 0.14 + Math.random() * 0.16
+            : layer === 1
+              ? 0.24 + Math.random() * 0.22
+              : 0.36 + Math.random() * 0.26,
+        vx: (Math.random() - 0.5) * (layer === 2 ? 0.16 : 0.09),
+        swayAmp: layer === 0 ? 0.08 : layer === 1 ? 0.18 : 0.28,
+        swayFreq: 0.45 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+        baseAlpha:
+          layer === 0
+            ? 0.24 + Math.random() * 0.28
+            : layer === 1
+              ? 0.44 + Math.random() * 0.34
+              : 0.58 + Math.random() * 0.32,
+        twinkleFreq: 0.8 + Math.random() * 1.4
+      };
+    });
 
     let rafId;
-    let startTime = performance.now();
+    const startTime = performance.now();
 
     const render = (now) => {
       const t = (now - startTime) * 0.001;
-      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.clearRect(0, 0, width, height);
 
-      // 1. 繪製小木屋窗戶溫暖呼吸光暈
-      CABIN_WINDOWS.forEach((win) => {
-        const pulse = 0.75 + 0.25 * Math.sin(t * 1.6 + win.phase);
-        const grad = ctx.createRadialGradient(win.x, win.y, 1, win.x, win.y, win.r);
-        grad.addColorStop(0, `rgba(255, 210, 110, ${0.28 * pulse})`);
-        grad.addColorStop(1, 'rgba(255, 180, 70, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(win.x, win.y, win.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      // 完成連線時讓雪光略增一絲絲靈動微亮
+      const boost = lineCount > 0 ? 1.12 : 1.0;
 
-      // 2. 繪製右下角街燈 (390, 825) 暖黃光暈與雪地反光
-      const lampPulse = 0.82 + 0.18 * Math.sin(t * 1.25);
-      const lampGrad = ctx.createRadialGradient(390, 825, 2, 390, 825, 36);
-      lampGrad.addColorStop(0, `rgba(255, 230, 140, ${0.38 * lampPulse})`);
-      lampGrad.addColorStop(0.5, `rgba(255, 190, 80, ${0.16 * lampPulse})`);
-      lampGrad.addColorStop(1, 'rgba(255, 170, 50, 0)');
-      ctx.fillStyle = lampGrad;
-      ctx.beginPath();
-      ctx.arc(390, 825, 36, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 3. 繪製右下角聖誕樹頂端大金星 (349, 804) 與樹身彩燈閃爍
-      const starBoost = lineCount > 0 ? 1.25 : 1.0;
-      const starPulse = (0.75 + 0.25 * Math.sin(t * 2.8)) * starBoost;
-      const starGrad = ctx.createRadialGradient(349, 804, 1, 349, 804, 20);
-      starGrad.addColorStop(0, `rgba(255, 248, 175, ${Math.min(0.65, 0.45 * starPulse)})`);
-      starGrad.addColorStop(1, 'rgba(255, 215, 0, 0)');
-      ctx.fillStyle = starGrad;
-      ctx.beginPath();
-      ctx.arc(349, 804, 20, 0, Math.PI * 2);
-      ctx.fill();
-
-      TREE_LIGHTS.forEach((light) => {
-        const twinkle = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 3.1 + light.phase));
-        ctx.save();
-        ctx.globalAlpha = twinkle * 0.85;
-        ctx.fillStyle = light.color;
-        ctx.fillRect(Math.round(light.x - 1.5), Math.round(light.y - 1.5), 3, 3);
-
-        const lGrad = ctx.createRadialGradient(light.x, light.y, 0.5, light.x, light.y, 8);
-        lGrad.addColorStop(0, light.color);
-        lGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.globalAlpha = twinkle * 0.35;
-        ctx.fillStyle = lGrad;
-        ctx.beginPath();
-        ctx.arc(light.x, light.y, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-
-      // 4. 繪製小木屋煙囪輕柔像素白煙
-      smokePuffs.forEach((p) => {
-        p.progress = (p.progress + p.speed) % 1;
-        const base = p.originIndex === 0 ? { x: 362, y: 132 } : { x: 258, y: 812 };
-        const px = base.x + Math.sin(p.progress * 5 + p.driftPhase) * 5 + p.progress * 6;
-        const py = base.y - p.progress * 22;
-        const alpha = Math.sin(p.progress * Math.PI) * 0.32;
-        const size = p.progress < 0.5 ? 2 : 3;
-
-        ctx.fillStyle = `rgba(235, 244, 255, ${alpha.toFixed(3)})`;
-        ctx.fillRect(Math.round(px), Math.round(py), size, size);
-      });
-
-      // 5. 繪製上方夜空飄雪
-      skyFlakes.forEach((f) => {
+      for (let i = 0; i < flakes.length; i += 1) {
+        const f = flakes[i];
         f.y += f.vy;
-        f.x += f.vx + Math.sin(t * 1.1 + f.drift) * 0.18;
-        if (f.y > 252) {
-          f.y = -4;
-          f.x = Math.random() * CANVAS_W;
+        f.x += f.vx + Math.sin(t * f.swayFreq + f.phase) * f.swayAmp;
+
+        if (f.y > height + 6) {
+          f.y = -6;
+          f.x = Math.random() * width;
         }
-        if (f.x < 0) f.x = CANVAS_W;
-        if (f.x > CANVAS_W) f.x = 0;
+        if (f.x < -6) f.x = width + 6;
+        if (f.x > width + 6) f.x = -6;
 
-        // 避開中間木牌區 (x: 112..336, y: 158..236)
-        if (f.y > 154 && f.y < 238 && f.x > 110 && f.x < 338) return;
+        const twinkle = 0.78 + 0.22 * Math.sin(t * f.twinkleFreq + f.phase);
+        const alpha = Math.min(0.95, f.baseAlpha * twinkle * boost);
 
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-        ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
-      });
-
-      // 6. 繪製下方雪地森林飄雪
-      forestFlakes.forEach((f) => {
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(t * 1.2 + f.drift) * 0.22;
-        if (f.y > CANVAS_H) {
-          f.y = 752;
-          f.x = Math.random() * CANVAS_W;
+        if (f.layer === 2) {
+          // 近景柔和微光點（Antigravity 同款柔焦感）
+          const glowR = f.r * 2.7;
+          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, glowR);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.45, `rgba(225, 240, 255, ${(alpha * 0.45).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(210, 232, 255, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 遠／中景極細微白雪塵
+          ctx.fillStyle = `rgba(244, 249, 255, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
         }
-        if (f.x < 0) f.x = CANVAS_W;
-        if (f.x > CANVAS_W) f.x = 0;
-
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-        ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
-      });
+      }
 
       rafId = requestAnimationFrame(render);
     };
 
     rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
   }, [lineCount]);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      width={CANVAS_W}
-      height={CANVAS_H}
-      className="player-snow-canvas"
-    />
-  );
+  return <canvas ref={canvasRef} className="player-snow-canvas" aria-hidden="true" />;
 }
