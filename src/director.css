@@ -1342,6 +1342,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  transition: opacity 0.8s ease;
   -webkit-mask-image: linear-gradient(
     180deg,
     transparent 0%,
@@ -1362,6 +1363,11 @@ body {
   );
 }
 
+.closing-viewport.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .closing-roll-track {
   width: 1460px;
   height: max-content;
@@ -1369,13 +1375,13 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-bottom: 160px;
+  padding-bottom: 120px;
   will-change: transform;
-  transform: translate3d(0, 520px, 0);
+  transform: translate3d(0, 560px, 0);
 }
 
 .closing-roll-track.is-rolling {
-  animation: creditsCinemaRoll var(--credits-duration, 38s) linear infinite;
+  animation: creditsCinemaRoll var(--credits-duration, 32s) linear 1 forwards;
 }
 
 .closing-roll-track.is-paused {
@@ -1384,10 +1390,10 @@ body {
 
 @keyframes creditsCinemaRoll {
   0% {
-    transform: translate3d(0, 540px, 0);
+    transform: translate3d(0, 560px, 0);
   }
   100% {
-    transform: translate3d(0, calc(-100% - 80px), 0);
+    transform: translate3d(0, calc(-100% - 60px), 0);
   }
 }
 
@@ -1493,45 +1499,37 @@ body {
   max-width: 1320px;
   display: flex;
   flex-direction: column;
-  gap: 44px;
+  gap: 36px;
 }
 
 .credits-staff-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 36px;
+  gap: 40px;
   align-items: center;
 }
 
+/* 純淨劇院電影文字風格：無底框、無邊框、無陰影背景，讓象牙白姓名俐落懸浮於午夜星空之上 */
 .credits-staff-name {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 18px 24px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
-  border: 1px solid rgba(247, 204, 126, 0.24);
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #fffaf0;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.52);
-  box-shadow: 0 8px 24px rgba(4, 8, 28, 0.28);
+  text-align: center;
+  padding: 6px 12px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: #faf6ec;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.78);
 }
 
-.credits-staff-name .staff-star {
-  font-size: 16px;
-  color: #f7cc7e;
-  opacity: 0.85;
-}
-
-/* 謝幕第 3 段：主辦單位與壓軸祝福 */
+/* 謝幕第 3 段：主辦單位致意 */
 .credits-finale-block {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 26px;
+  gap: 24px;
+  padding-bottom: 40px;
 }
 
 .credits-presented-label {
@@ -1550,37 +1548,78 @@ body {
   text-shadow: 0 4px 22px rgba(0, 0, 0, 0.5);
 }
 
-.credits-closing-wish {
-  margin: 18px 0 10px;
-  font-size: 32px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  line-height: 1.65;
-  color: rgba(232, 240, 255, 0.92);
-  max-width: 1060px;
+/* 階段 2：壓軸終幕定格畫面（純白大 AVer Logo + 壓軸 Slogan 優雅淡入並永久停住） */
+.closing-end-card {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 96px;
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.credits-see-you-pill {
-  margin-top: 16px;
-  padding: 20px 54px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #c91222 0%, #990a18 100%);
-  border: 2px solid #f7cc7e;
-  color: #fffaf0;
-  font-size: 40px;
+.closing-end-card.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+.end-card-eyebrow {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: rgba(247, 204, 126, 0.88);
+  margin-bottom: 42px;
+  text-shadow: 0 2px 16px rgba(247, 204, 126, 0.32);
+}
+
+.end-card-logo {
+  margin-bottom: 44px;
+  filter:
+    drop-shadow(0 0 34px rgba(255, 255, 255, 0.25))
+    drop-shadow(0 12px 30px rgba(0, 0, 0, 0.54));
+}
+
+.end-card-divider {
+  width: 620px;
+  margin-bottom: 44px;
+}
+
+.end-card-slogan {
+  font-size: 68px;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  box-shadow:
-    0 14px 38px rgba(0, 0, 0, 0.45),
-    0 0 28px rgba(247, 204, 126, 0.28);
+  letter-spacing: 0.14em;
+  line-height: 1.24;
+  margin-bottom: 28px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff4d4 58%, #f2c56e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.58));
 }
 
-.credits-footer-note {
-  margin-top: 28px;
+.end-card-wish {
+  margin: 0 0 48px;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(228, 238, 255, 0.88);
+}
+
+.end-card-org {
   font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.3em;
-  color: rgba(204, 218, 252, 0.65);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: rgba(247, 204, 126, 0.68);
 }
 
 .closing-paused-badge {

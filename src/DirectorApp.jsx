@@ -161,7 +161,7 @@ const SCENES = [
     icon: '🎬',
     name: '散場祝福結尾',
     shortName: '散場謝幕',
-    desc: '電影級星空細雪謝幕跑馬燈（滾動呈現全體 24 位工作人員名單×自動淡入暖冬爵士聖誕配樂）',
+    desc: '電影級純文字無底框謝幕跑馬燈（滾完 24 位工作人員名單後於正中央定格純白 AVer Logo ＋ 壓軸 Slogan）',
     type: 'native',
     accent: '#E2B857',
   },
@@ -2852,12 +2852,30 @@ function RemoteConsoleView() {
               <button
                 className="remote-action-btn"
                 onClick={() => {
-                  const next = { ...closingCfg, paused: false, replayKey: (closingCfg.replayKey || 0) + 1 };
+                  const next = {
+                    ...closingCfg,
+                    paused: false,
+                    replayKey: (closingCfg.replayKey || 0) + 1,
+                  };
                   setClosingCfg(next);
                   post({ type: 'UPDATE_CLOSING', config: next });
                 }}
               >
                 ↺ 從頭重播跑馬燈
+              </button>
+              <button
+                className="remote-action-btn blue"
+                onClick={() => {
+                  const next = {
+                    ...closingCfg,
+                    paused: false,
+                    jumpToEndKey: (closingCfg.jumpToEndKey || 0) + 1,
+                  };
+                  setClosingCfg(next);
+                  post({ type: 'UPDATE_CLOSING', config: next });
+                }}
+              >
+                ⏭ 直接定格結尾 Logo
               </button>
               <button
                 className="remote-action-btn"
@@ -2873,9 +2891,9 @@ function RemoteConsoleView() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '12px', color: '#CBD5E1' }}>滾動速度：</span>
               {[
-                { sec: 55, label: '慢速溫馨 (55秒)' },
-                { sec: 38, label: '標準電影 (38秒)' },
-                { sec: 26, label: '輕快節奏 (26秒)' },
+                { sec: 46, label: '慢速溫馨 (46秒)' },
+                { sec: 32, label: '標準電影 (32秒)' },
+                { sec: 22, label: '輕快節奏 (22秒)' },
               ].map((opt) => (
                 <button
                   key={opt.sec}

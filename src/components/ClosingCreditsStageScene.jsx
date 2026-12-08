@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AverBrandSvg } from './StageIntermission.jsx';
 
 /**
@@ -34,21 +34,37 @@ export const CLOSING_STAFF_MEMBERS = [
 export const DEFAULT_CLOSING_CONFIG = {
   mainTitle: 'MERRY CHRISTMAS',
   subTitle: '感謝每一位圓展夥伴的熱情參與',
-  closingWish: '願今夜的笑聲與溫暖祝福，伴隨我們閃耀 2026 每一天',
+  closingWish: '願今天的笑聲與溫暖祝福，伴隨我們閃耀 2026 每一天',
   seeYouLine: '2026 AVer 耶誕快樂・我們尾牙見！',
-  durationSec: 38,
+  durationSec: 32,
   paused: false,
   replayKey: 0,
+  jumpToEndKey: 0,
 };
 
 /**
- * 1920 x 1080 電影級散場祝福與工作人員謝幕跑馬燈主舞台
- * - 午夜深藍星空漸層 × 柔和星芒 × 緩降銀白細雪 × 暖金散景光暈
- * - 電影上下柔邊羽化遮罩（mask-image），工作人員名單由底端平順向上滾動並無縫循環
- * - 支援導播遙控台即時暫停／繼續、從頭重播、調整滾動速度與自訂結尾祝福語
+ * 1920 x 1080 電影級散場祝福與工作人員謝幕主舞台
+ * - 階段 1（rolling）：純文字無底框 24 位籌備人員名單由底端單次平滑向上滾動並於上下柔邊淡出
+ * - 階段 2（ended）：名單滾完後於畫面正中央優雅淡入「純白大 AVer Logo ＋ 壓軸 Slogan」永久定格停住
+ * - 支援導播遙控台即時「↺ 從頭重播」、「⏭ 直接定格結尾 Logo」、「⏸ 暫停／繼續」、調速與自訂 Slogan
  */
 export function ClosingCreditsStageScene({ config, animKey, isActive }) {
   const cfg = { ...DEFAULT_CLOSING_CONFIG, ...(config || {}) };
+  const [phase, setPhase] = useState('rolling');
+
+  // 每次切入第 12 景、按從頭重播或更換速度時，回到階段 1 重新開始單次電影滾動
+  useEffect(() => {
+    if (isActive) {
+      setPhase('rolling');
+    }
+  }, [isActive, animKey, cfg.replayKey, cfg.durationSec]);
+
+  // 導播遙控台一鍵「⏭ 直接定格結尾 Logo」時立即切換至壓軸定格畫面
+  useEffect(() => {
+    if ((cfg.jumpToEndKey || 0) > 0) {
+      setPhase('ended');
+    }
+  }, [cfg.jumpToEndKey]);
 
   // 固定種子產生優雅星點與緩降細雪，避免重新渲染閃爍
   const stars = useMemo(() => {
@@ -80,7 +96,7 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
     return arr;
   }, []);
 
-  // 將 24 位工作人員整理為 8 列 × 3 欄（優雅寬銀幕電影謝幕排版，遠距大螢幕一眼看清每位姓名）
+  // 將 24 位工作人員整理為 8 列 × 3 欄（純淨無底框劇院寬銀幕名單）
   const staffRows = useMemo(() => {
     const rows = [];
     for (let i = 0; i < CLOSING_STAFF_MEMBERS.length; i += 3) {
@@ -99,7 +115,7 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
       <div className="closing-warm-bokeh bokeh-right" />
       <div className="closing-warm-bokeh bokeh-bottom" />
 
-      {/* 2. 微閃星點層 */}
+      {/* 2. 微閃星點層（定格後依然輕柔閃耀） */}
       <div className="closing-stars-layer" aria-hidden="true">
         {stars.map((s) => (
           <span
@@ -117,7 +133,7 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
         ))}
       </div>
 
-      {/* 3. 輕柔緩降細雪層 */}
+      {/* 3. 輕柔緩降細雪層（定格後依然輕柔飄落） */}
       <div className="closing-snow-layer" aria-hidden="true">
         {snows.map((f) => (
           <span
@@ -136,7 +152,7 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
         ))}
       </div>
 
-      {/* 4. 電影寬銀幕上下精緻細金飾線與品牌靜態角標 */}
+      {/* 4. 電影寬銀幕頂部低調品牌識別角標 */}
       <div className="closing-cinema-frame" aria-hidden="true">
         <div className="closing-corner-brand">
           <AverBrandSvg whiteMode width={114} />
@@ -146,14 +162,19 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
         <div className="closing-corner-right">CLOSING CREDITS</div>
       </div>
 
-      {/* 5. 電影謝幕滾動視口（上下柔邊淡入淡出遮罩） */}
-      <div className="closing-viewport">
+      {/* 5. 階段 1：單次滾動電影謝幕名單（滾出頂端後自動觸發 onAnimationEnd 交棒定格終幕） */}
+      <div className={`closing-viewport ${phase === 'ended' ? 'is-hidden' : ''}`}>
         <div
           key={scrollKey}
-          className={`closing-roll-track ${isActive ? 'is-rolling' : ''} ${cfg.paused ? 'is-paused' : ''}`}
-          style={{ '--credits-duration': `${cfg.durationSec || 38}s` }}
+          className={`closing-roll-track ${isActive && phase === 'rolling' ? 'is-rolling' : ''} ${cfg.paused ? 'is-paused' : ''}`}
+          style={{ '--credits-duration': `${cfg.durationSec || 32}s` }}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'creditsCinemaRoll') {
+              setPhase('ended');
+            }
+          }}
         >
-          {/* 謝幕第 1 段：開場標題與溫暖致意 */}
+          {/* 謝幕開場：品牌與溫暖致意 */}
           <section className="credits-hero-block">
             <div className="credits-kicker">✦ 2026 AVer 耶誕派對・圓滿落幕 ✦</div>
             <div className="credits-logo-wrap">
@@ -168,12 +189,12 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
             </div>
           </section>
 
-          {/* 謝幕第 2 段：特別致謝全體 24 位籌備與工作人員名單 */}
+          {/* 謝幕中段：純淨電影無底框全體 24 位工作人員名單 */}
           <section className="credits-staff-block">
             <div className="credits-section-en">SPECIAL THANKS</div>
             <h2 className="credits-section-zh">活動籌備與工作人員名單</h2>
             <p className="credits-section-desc">
-              感謝幕後用心付出的每一位夥伴，成就今夜最閃耀的耶誕回憶
+              感謝幕後用心付出的每一位夥伴，成就今天最閃耀的耶誕回憶
             </p>
 
             <div className="credits-staff-grid">
@@ -181,7 +202,6 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
                 <div className="credits-staff-row" key={rowIdx}>
                   {row.map((member) => (
                     <div className="credits-staff-name" key={member}>
-                      <span className="staff-star" aria-hidden="true">✦</span>
                       <span>{member}</span>
                     </div>
                   ))}
@@ -190,29 +210,37 @@ export function ClosingCreditsStageScene({ config, animKey, isActive }) {
             </div>
           </section>
 
-          {/* 謝幕第 3 段：主辦單位與最終壓軸祝福 */}
+          {/* 謝幕尾段：主辦單位致意（滾出後即由正中央壓軸 Logo ＋ Slogan 接棒定格） */}
           <section className="credits-finale-block">
             <div className="credits-gold-divider">
               <span className="divider-line" />
               <span className="divider-star">❄</span>
               <span className="divider-line" />
             </div>
-
             <div className="credits-presented-label">PRESENTED BY</div>
             <div className="credits-presented-org">AVer 圓展科技 職工福利委員會</div>
-
-            <p className="credits-closing-wish">{cfg.closingWish}</p>
-
-            <div className="credits-see-you-pill">{cfg.seeYouLine}</div>
-            <div className="credits-footer-note">
-              THANK YOU FOR CELEBRATING WITH US · AVer 2026
-            </div>
           </section>
         </div>
       </div>
 
-      {/* 暫停時於右下顯示極淡指示膠囊，方便導播知悉目前定格中 */}
-      {cfg.paused && (
+      {/* 6. 階段 2：壓軸終幕定格畫面（正中央大純白 AVer Logo ＋ 壓軸 Slogan 優雅淡入並永久停住） */}
+      <div className={`closing-end-card ${phase === 'ended' ? 'is-visible' : ''}`}>
+        <div className="end-card-eyebrow">✦ 2026 AVer CHRISTMAS PARTY ✦</div>
+        <div className="end-card-logo">
+          <AverBrandSvg whiteMode width={336} />
+        </div>
+        <div className="credits-gold-divider end-card-divider">
+          <span className="divider-line" />
+          <span className="divider-star">✦</span>
+          <span className="divider-line" />
+        </div>
+        <div className="end-card-slogan">{cfg.seeYouLine}</div>
+        <p className="end-card-wish">{cfg.closingWish}</p>
+        <div className="end-card-org">AVer 圓展科技 職工福利委員會</div>
+      </div>
+
+      {/* 跑馬燈捲動中被導播暫停時於右下顯示極淡提示膠囊 */}
+      {cfg.paused && phase === 'rolling' && (
         <div className="closing-paused-badge">⏸ 謝幕跑馬燈已暫停（定格展示中）</div>
       )}
     </div>
