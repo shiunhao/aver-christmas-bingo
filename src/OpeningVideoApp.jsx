@@ -2285,6 +2285,7 @@ function Scene04Finale({ t, executives }) {
         })}
       </div>
 
+      {/* 左下米白專屬寬幅聖誕節裝飾物全景群（與第一幕前後呼應，完全移除舊 Logo 與文案） */}
       <div
         style={{
           position: 'absolute',
@@ -2292,26 +2293,246 @@ function Scene04Finale({ t, executives }) {
           bottom: 0,
           width: '856px',
           height: '340px',
-          boxSizing: 'border-box',
           background: '#F6F5F1',
-          color: INK_NAVY,
           zIndex: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 48px',
+          pointerEvents: 'none',
+          overflow: 'hidden',
         }}
       >
-        <div style={{ opacity: logoP, transform: `translateY(${(1 - logoP) * 20}px)`, flexShrink: 0 }}>
-          <OfficialAverLogo fillAlpha={1} width={226} />
-        </div>
-        <div style={{ textAlign: 'right', opacity: logoP }}>
-          <div style={{ fontSize: '28px', fontWeight: 900, color: BRAND_BLUE, letterSpacing: '0.14em', whiteSpace: 'nowrap' }}>
-            耶誕快樂・歲末獻映
-          </div>
-          <div style={{ marginTop: '8px', fontSize: '18px', fontWeight: 600, color: '#555A78', letterSpacing: '0.2em' }}>
-            2026 AVer 耶誕活動
-          </div>
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            opacity: logoP,
+            transform: `translateY(${(1 - logoP) * 18}px)`,
+          }}
+        >
+          <svg
+            width="856"
+            height="340"
+            viewBox="0 0 856 340"
+            shapeRendering="geometricPrecision"
+            style={{ display: 'block', overflow: 'visible' }}
+          >
+            <defs>
+              <linearGradient id="s4TreeGradA" x1="20%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stopColor="#267252" />
+                <stop offset="55%" stopColor="#164E37" />
+                <stop offset="100%" stopColor="#0C3122" />
+              </linearGradient>
+              <linearGradient id="s4TreeGradB" x1="25%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stopColor="#2E8560" />
+                <stop offset="60%" stopColor="#1B5D42" />
+                <stop offset="100%" stopColor="#103B2A" />
+              </linearGradient>
+              <linearGradient id="s4GoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFF5C4" />
+                <stop offset="48%" stopColor="#E5B94E" />
+                <stop offset="100%" stopColor="#A67418" />
+              </linearGradient>
+              <radialGradient id="s4RedOrb" cx="34%" cy="30%" r="68%">
+                <stop offset="0%" stopColor="#FF7A85" />
+                <stop offset="45%" stopColor="#E60012" />
+                <stop offset="100%" stopColor="#8A0510" />
+              </radialGradient>
+              <radialGradient id="s4GoldOrb" cx="34%" cy="30%" r="68%">
+                <stop offset="0%" stopColor="#FFF9D6" />
+                <stop offset="48%" stopColor="#E8BD55" />
+                <stop offset="100%" stopColor="#9C6B14" />
+              </radialGradient>
+              <radialGradient id="s4BlueOrb" cx="34%" cy="30%" r="68%">
+                <stop offset="0%" stopColor="#6D75E8" />
+                <stop offset="48%" stopColor="#1D2088" />
+                <stop offset="100%" stopColor="#0E1152" />
+              </radialGradient>
+              <radialGradient id="s4GroundShadow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#141840" stopOpacity="0.18" />
+                <stop offset="65%" stopColor="#141840" stopOpacity="0.07" />
+                <stop offset="100%" stopColor="#141840" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            {/* 柔和寬幅落地陰影 */}
+            <ellipse cx="428" cy="296" rx="350" ry="20" fill="url(#s4GroundShadow)" />
+
+            {/* 頂部垂掛 1（左）：細金線 ＋ 流光金立體聖誕吊球 */}
+            <g transform={`rotate(${(Math.sin(t * 2.3) * 2.1).toFixed(2)}, 68, 0)`}>
+              <line x1="68" y1="0" x2="68" y2="62" stroke="#C99A36" strokeWidth="2.2" />
+              <rect x="60" y="60" width="16" height="8" rx="2.5" fill="url(#s4GoldGrad)" />
+              <circle cx="68" cy="88" r="22" fill="url(#s4GoldOrb)" />
+              <path d="M 52 86 Q 68 98 84 86" fill="none" stroke="#FFF6CE" strokeWidth="2.2" opacity="0.88" />
+              <circle cx="61" cy="79" r="4" fill="#FFFFFF" opacity="0.65" />
+            </g>
+
+            {/* 頂部垂掛 2（中左）：聖誕冬青葉 × 紅果實 × 紅絲絨蝴蝶結 × 雙金鈴鐺 */}
+            <g transform={`rotate(${(Math.sin(t * 2.0 + 0.9) * 1.7).toFixed(2)}, 338, 0)`}>
+              <line x1="338" y1="0" x2="338" y2="52" stroke="#C99A36" strokeWidth="2.4" />
+              <path d="M 338 54 C 312 34 285 40 278 60 C 298 65 319 63 338 56 Z" fill="#17543B" />
+              <path d="M 338 54 C 364 34 391 40 398 60 C 378 65 357 63 338 56 Z" fill="#1E6A4B" />
+              <path d="M 336 56 L 296 52 M 340 56 L 380 52" stroke="#5AA382" strokeWidth="1.3" opacity="0.72" />
+              <g transform="translate(322, 74) rotate(16)">
+                <path d="M -15 23 C -15 4 -9 -9 0 -9 C 9 -9 15 4 15 23 L 21 31 C 10 35 -10 35 -21 31 Z" fill="url(#s4GoldGrad)" stroke="#8B5E12" strokeWidth="1.7" />
+                <circle cx="0" cy="33" r="5.4" fill="#F6D06B" stroke="#8B5E12" strokeWidth="1.5" />
+              </g>
+              <g transform="translate(354, 74) rotate(-16)">
+                <path d="M -15 23 C -15 4 -9 -9 0 -9 C 9 -9 15 4 15 23 L 21 31 C 10 35 -10 35 -21 31 Z" fill="url(#s4GoldGrad)" stroke="#8B5E12" strokeWidth="1.7" />
+                <circle cx="0" cy="33" r="5.4" fill="#F6D06B" stroke="#8B5E12" strokeWidth="1.5" />
+              </g>
+              <path d="M 336 60 L 308 79 L 318 85 L 313 94 L 337 69 Z" fill={BRAND_RED} />
+              <path d="M 340 60 L 368 79 L 358 85 L 363 94 L 339 69 Z" fill={BRAND_RED} />
+              <path d="M 336 56 C 320 38 295 42 300 58 C 304 69 322 68 336 60 Z" fill={BRAND_RED} stroke="#9B0612" strokeWidth="1.5" />
+              <path d="M 340 56 C 356 38 381 42 376 58 C 372 69 354 68 340 60 Z" fill={BRAND_RED} stroke="#9B0612" strokeWidth="1.5" />
+              <circle cx="338" cy="58" r="6.8" fill="#C40010" stroke="#9B0612" strokeWidth="1.5" />
+              <circle cx="327" cy="47" r="4" fill="#FF384A" />
+              <circle cx="349" cy="47" r="4" fill="#FF384A" />
+              <circle cx="338" cy="42" r="4.2" fill={BRAND_RED} />
+            </g>
+
+            {/* 頂部垂掛 3（中右）：精緻立體聖誕松葉花圈（附紅蝴蝶結與暖金果實） */}
+            <g transform={`rotate(${(Math.sin(t * 1.9 + 2.0) * 1.6).toFixed(2)}, 558, 0)`}>
+              <line x1="558" y1="0" x2="558" y2="54" stroke="#C99A36" strokeWidth="2.2" />
+              <g transform="translate(558, 102)">
+                <circle cx="0" cy="0" r="40" fill="none" stroke="#154D36" strokeWidth="18" />
+                <circle cx="0" cy="0" r="40" fill="none" stroke="#247251" strokeWidth="10" strokeDasharray="12 8" />
+                <circle cx="0" cy="0" r="40" fill="none" stroke="#E5B94E" strokeWidth="2.4" strokeDasharray="4 14" opacity="0.9" />
+                {/* 花圈彩果 */}
+                <circle cx="-36" cy="-14" r="4.5" fill={BRAND_RED} />
+                <circle cx="36" cy="-12" r="4.5" fill={BRAND_RED} />
+                <circle cx="-32" cy="24" r="4.5" fill="#F7DE8A" />
+                <circle cx="32" cy="24" r="4.5" fill="#F7DE8A" />
+                <circle cx="0" cy="40" r="5" fill={BRAND_RED} />
+                {/* 頂部紅絲絨小蝴蝶結 */}
+                <path d="M -2 -38 L -20 -24 L -13 -20 L -16 -14 L -1 -32 Z" fill={BRAND_RED} />
+                <path d="M 2 -38 L 20 -24 L 13 -20 L 16 -14 L 1 -32 Z" fill={BRAND_RED} />
+                <path d="M -2 -40 C -14 -54 -30 -50 -26 -38 C -23 -30 -11 -31 -2 -37 Z" fill={BRAND_RED} />
+                <path d="M 2 -40 C 14 -54 30 -50 26 -38 C 23 -30 11 -31 2 -37 Z" fill={BRAND_RED} />
+                <circle cx="0" cy="-39" r="5" fill="#B5000E" />
+              </g>
+            </g>
+
+            {/* 頂部垂掛 4（右）：品牌重點紅雪花吊球 ＋ 深藍金星小吊球 */}
+            <g transform={`rotate(${(Math.sin(t * 2.4 + 3.1) * 2.2).toFixed(2)}, 774, 0)`}>
+              <line x1="774" y1="0" x2="774" y2="66" stroke="#C99A36" strokeWidth="2.2" />
+              <rect x="765" y="64" width="18" height="8" rx="2.5" fill="url(#s4GoldGrad)" />
+              <circle cx="774" cy="96" r="26" fill="url(#s4RedOrb)" />
+              <g stroke="#FFF4C6" strokeWidth="2" strokeLinecap="round" opacity="0.92">
+                <line x1="774" y1="83" x2="774" y2="109" />
+                <line x1="761" y1="96" x2="787" y2="96" />
+                <line x1="765" y1="87" x2="783" y2="105" />
+                <line x1="783" y1="87" x2="765" y2="105" />
+              </g>
+              <circle cx="774" cy="96" r="3.4" fill="#FFF4C6" />
+              <circle cx="765" cy="85" r="4.5" fill="#FFFFFF" opacity="0.52" />
+            </g>
+            <g transform={`rotate(${(Math.sin(t * 2.6 + 1.7) * 2.5).toFixed(2)}, 698, 0)`}>
+              <line x1="698" y1="0" x2="698" y2="40" stroke="#C99A36" strokeWidth="1.8" />
+              <rect x="692" y="38" width="12" height="6" rx="2" fill="url(#s4GoldGrad)" />
+              <circle cx="698" cy="58" r="15" fill="url(#s4BlueOrb)" />
+              <circle cx="693" cy="52" r="3" fill="#FFFFFF" opacity="0.55" />
+              <path d="M 698 51 L 700 56 L 705 58 L 700 60 L 698 65 L 696 60 L 691 58 L 696 56 Z" fill="#F7DE8A" />
+            </g>
+
+            {/* 主角 1（左）：高訂四層立體松林深綠主聖誕樹 */}
+            <g transform="translate(174, 294)">
+              <path d="M -15 -40 L 15 -40 L 20 0 Q 0 6 -20 0 Z" fill="#683D1F" />
+              <path d="M 0 -152 Q -54 -96 -108 -34 Q -58 -22 0 -28 Q 58 -22 108 -34 Q 54 -96 0 -152 Z" fill="url(#s4TreeGradA)" />
+              <path d="M 0 -184 Q -44 -132 -88 -78 Q -46 -66 0 -72 Q 46 -66 88 -78 Q 44 -132 0 -184 Z" fill="url(#s4TreeGradB)" />
+              <path d="M 0 -210 Q -34 -164 -68 -120 Q -35 -110 0 -114 Q 35 -110 68 -120 Q 34 -164 0 -210 Z" fill="url(#s4TreeGradA)" />
+              <path d="M 0 -232 Q -21 -196 -42 -160 Q -21 -153 0 -156 Q 21 -153 42 -160 Q 21 -196 0 -232 Z" fill="url(#s4TreeGradB)" />
+              <path d="M -30 -164 Q 0 -148 34 -162" fill="none" stroke="#F7DE8A" strokeWidth="2.8" strokeLinecap="round" opacity="0.92" />
+              <path d="M -56 -124 Q 2 -102 60 -122" fill="none" stroke="#F7DE8A" strokeWidth="3" strokeLinecap="round" opacity="0.92" />
+              <path d="M -80 -80 Q 0 -52 82 -78" fill="none" stroke="#F7DE8A" strokeWidth="3.2" strokeLinecap="round" opacity="0.94" />
+              <circle cx="-16" cy="-176" r="5.5" fill={BRAND_RED} />
+              <circle cx="18" cy="-168" r="5" fill="#F7DE8A" />
+              <circle cx="-34" cy="-132" r="6" fill="#F7DE8A" />
+              <circle cx="14" cy="-122" r="6.8" fill={BRAND_RED} />
+              <circle cx="44" cy="-130" r="5.5" fill="#FFFFFF" opacity="0.92" />
+              <circle cx="-54" cy="-86" r="7.5" fill={BRAND_RED} />
+              <circle cx="-6" cy="-76" r="6.8" fill="#F7DE8A" />
+              <circle cx="40" cy="-88" r="7" fill={BRAND_RED} />
+              <circle cx="-68" cy="-44" r="7.5" fill="#F7DE8A" />
+              <circle cx="-20" cy="-46" r="7.5" fill={BRAND_RED} />
+              <circle cx="28" cy="-44" r="7" fill="#F7DE8A" />
+              <circle cx="70" cy="-48" r="7.5" fill={BRAND_RED} />
+              <polygon
+                points="0,-256 6,-240 23,-240 9,-230 15,-214 0,-224 -15,-214 -9,-230 -23,-240 -6,-240"
+                fill="url(#s4GoldGrad)"
+                stroke="#FFF6C9"
+                strokeWidth="1.4"
+              />
+            </g>
+
+            {/* 主角 2（中左）：品牌重點紅 × 香檳金緞帶大禮物盒 */}
+            <g transform="translate(284, 208)">
+              <rect x="0" y="18" width="102" height="68" rx="4.5" fill={BRAND_RED} />
+              <rect x="-5" y="4" width="112" height="20" rx="4" fill="#F51828" />
+              <rect x="0" y="24" width="102" height="4.5" fill="rgba(100,0,10,0.22)" />
+              <rect x="43" y="4" width="16" height="82" fill="url(#s4GoldGrad)" />
+              <rect x="0" y="45" width="102" height="14" fill="url(#s4GoldGrad)" />
+              <path d="M 51 5 C 34 -17 12 -10 22 4 C 29 11 43 9 51 5 Z" fill="url(#s4GoldGrad)" />
+              <path d="M 51 5 C 68 -17 90 -10 80 4 C 73 11 59 9 51 5 Z" fill="url(#s4GoldGrad)" />
+              <circle cx="51" cy="5" r="6" fill="#FFF3B8" />
+            </g>
+
+            {/* 主角 3（正中）：品牌深藍 × 奶油白緞帶方禮盒 */}
+            <g transform="translate(396, 232)">
+              <rect x="0" y="14" width="78" height="48" rx="4" fill={BRAND_BLUE} />
+              <rect x="-4" y="3" width="86" height="15" rx="3.5" fill="#2A2FA6" />
+              <rect x="32" y="3" width="14" height="59" fill="#FFFFFF" />
+              <rect x="0" y="32" width="78" height="11" fill="#FFFFFF" />
+              <path d="M 39 4 C 26 -13 11 -7 19 3 C 24 9 33 7 39 4 Z" fill="#F7DE8A" />
+              <path d="M 39 4 C 52 -13 67 -7 59 3 C 54 9 45 7 39 4 Z" fill="#F7DE8A" />
+              <circle cx="39" cy="4" r="4.8" fill={BRAND_RED} />
+            </g>
+
+            {/* 主角 4（中右）：松林綠 × 暖金緞帶精緻禮盒 ＋ 紅白拐杖糖 */}
+            <g transform="translate(486, 222)">
+              <rect x="0" y="16" width="86" height="56" rx="4" fill="#17543B" />
+              <rect x="-4" y="4" width="94" height="16" rx="3.5" fill="#1E6B4B" />
+              <rect x="36" y="4" width="14" height="68" fill="url(#s4GoldGrad)" />
+              <rect x="0" y="38" width="86" height="11" fill="url(#s4GoldGrad)" />
+              <path d="M 43 4 C 30 -14 14 -8 22 4 C 28 10 37 8 43 4 Z" fill={BRAND_RED} />
+              <path d="M 43 4 C 56 -14 72 -8 64 4 C 58 10 49 8 43 4 Z" fill={BRAND_RED} />
+              <circle cx="43" cy="4" r="5" fill="#F7DE8A" />
+            </g>
+            <g transform="translate(604, 250) rotate(18)">
+              <path d="M 0 42 L 0 -22 C 0 -38 26 -38 26 -22" fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" />
+              <path d="M 0 42 L 0 -22 C 0 -38 26 -38 26 -22" fill="none" stroke={BRAND_RED} strokeWidth="11.5" strokeDasharray="10 11" strokeLinecap="butt" />
+              <path d="M 0 42 L 0 -22 C 0 -38 26 -38 26 -22" fill="none" stroke="rgba(29,32,136,0.16)" strokeWidth="14.5" strokeLinecap="round" />
+            </g>
+
+            {/* 主角 5（右側呼應）：精緻小巧三層立體聖誕樹（與左側主樹大小雙樹呼應） */}
+            <g transform="translate(716, 294)">
+              <path d="M -10 -28 L 10 -28 L 13 0 Q 0 4 -13 0 Z" fill="#683D1F" />
+              <path d="M 0 -106 Q -36 -66 -72 -24 Q -38 -16 0 -20 Q 38 -16 72 -24 Q 36 -66 0 -106 Z" fill="url(#s4TreeGradA)" />
+              <path d="M 0 -132 Q -28 -96 -56 -56 Q -28 -48 0 -52 Q 28 -48 56 -56 Q 28 -96 0 -132 Z" fill="url(#s4TreeGradB)" />
+              <path d="M 0 -154 Q -18 -126 -36 -94 Q -18 -88 0 -90 Q 18 -88 36 -94 Q 18 -126 0 -154 Z" fill="url(#s4TreeGradA)" />
+              <path d="M -24 -98 Q 0 -86 26 -96" fill="none" stroke="#F7DE8A" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M -44 -58 Q 0 -42 46 -56" fill="none" stroke="#F7DE8A" strokeWidth="2.4" strokeLinecap="round" />
+              <circle cx="-12" cy="-104" r="4.5" fill={BRAND_RED} />
+              <circle cx="16" cy="-98" r="4.2" fill="#F7DE8A" />
+              <circle cx="-26" cy="-64" r="5" fill="#F7DE8A" />
+              <circle cx="18" cy="-62" r="5" fill={BRAND_RED} />
+              <circle cx="-38" cy="-32" r="5.2" fill={BRAND_RED} />
+              <circle cx="4" cy="-30" r="5" fill="#F7DE8A" />
+              <circle cx="38" cy="-34" r="5.2" fill={BRAND_RED} />
+              <polygon
+                points="0,-172 4.5,-160 17,-160 7,-152 11,-140 0,-148 -11,-140 -7,-152 -17,-160 -4.5,-160"
+                fill="url(#s4GoldGrad)"
+                stroke="#FFF6C9"
+                strokeWidth="1.1"
+              />
+            </g>
+
+            {/* 散落點綴：四芒香檳金星芒與細雪晶 */}
+            <path d="M 264 114 L 267 126 L 279 129 L 267 132 L 264 144 L 261 132 L 249 129 L 261 126 Z" fill="#E2B857" />
+            <path d="M 454 96 L 456 105 L 465 107 L 456 109 L 454 118 L 452 109 L 443 107 L 452 105 Z" fill={BRAND_RED} opacity="0.82" />
+            <path d="M 812 224 L 814 233 L 823 235 L 814 237 L 812 246 L 810 237 L 801 235 L 810 233 Z" fill="#E2B857" />
+            <path d="M 52 198 L 54 205 L 61 207 L 54 209 L 52 216 L 50 209 L 43 207 L 50 205 Z" fill={BRAND_BLUE} opacity="0.45" />
+            <circle cx="426" cy="166" r="3.5" fill="#E2B857" opacity="0.75" />
+            <circle cx="644" cy="156" r="3.2" fill={BRAND_BLUE} opacity="0.35" />
+            <circle cx="238" cy="68" r="3.2" fill={BRAND_RED} opacity="0.45" />
+          </svg>
         </div>
       </div>
 
