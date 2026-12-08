@@ -2212,29 +2212,29 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
         </div>
       </div>
 
-      {/* 左下角：福委 Ken 俐落高訂名牌塊（與 Ken 依序進場同步滑入！） */}
+      {/* 左下角：福委 Ken 俐落高訂名牌塊（加大介紹字級確保會場後排清晰閱讀！） */}
       <div
         className="anim-block-up"
         style={{
           animationDelay: d(0.76),
           position: 'absolute',
-          left: '56px',
-          bottom: '56px',
+          left: '48px',
+          bottom: '44px',
           background: 'rgba(255, 255, 255, 0.97)',
           borderLeft: `10px solid ${BRAND_RED}`,
-          padding: '20px 30px',
+          padding: '22px 34px',
           boxShadow: '0 24px 56px rgba(6, 9, 36, 0.42)',
           zIndex: 8,
-          minWidth: '348px',
+          minWidth: '460px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '8px' }}>
           <span
             style={{
               background: BRAND_RED,
               color: '#FFFFFF',
-              padding: '4px 14px',
-              fontSize: '15px',
+              padding: '5px 16px',
+              fontSize: '20px',
               fontWeight: 900,
               letterSpacing: '0.18em',
             }}
@@ -2244,11 +2244,11 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
           <span
             style={{
               fontFamily: 'Inter, sans-serif',
-              fontSize: '13.5px',
+              fontSize: '17px',
               fontWeight: 900,
               color: BRAND_BLUE,
               letterSpacing: '0.16em',
-              opacity: 0.72,
+              opacity: 0.78,
             }}
           >
             HOST 01
@@ -2256,7 +2256,7 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
         </div>
         <div
           style={{
-            fontSize: '48px',
+            fontSize: '54px',
             fontWeight: 900,
             color: INK_NAVY,
             letterSpacing: '0.05em',
@@ -2267,31 +2267,31 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
         </div>
         <div
           style={{
-            marginTop: '6px',
-            fontSize: '16.5px',
-            fontWeight: 700,
-            color: '#4F5778',
-            letterSpacing: '0.1em',
+            marginTop: '10px',
+            fontSize: '26px',
+            fontWeight: 800,
+            color: '#2D3554',
+            letterSpacing: '0.06em',
           }}
         >
           — {kenTag}
         </div>
       </div>
 
-      {/* 右下角：副主持人 Candy 俐落高訂名牌塊（與 Candy 依序登場同步滑入！） */}
+      {/* 右下角：副主持人 Candy 俐落高訂名牌塊（加大介紹字級確保會場後排清晰閱讀！） */}
       <div
         className="anim-block-up"
         style={{
           animationDelay: d(2.38),
           position: 'absolute',
-          right: '56px',
-          bottom: '56px',
+          right: '48px',
+          bottom: '44px',
           background: 'rgba(255, 255, 255, 0.97)',
           borderRight: `10px solid ${CHAMPAGNE_GOLD}`,
-          padding: '20px 30px',
+          padding: '22px 34px',
           boxShadow: '0 24px 56px rgba(34, 2, 10, 0.48)',
           zIndex: 8,
-          minWidth: '348px',
+          minWidth: '460px',
           textAlign: 'right',
         }}
       >
@@ -2300,18 +2300,18 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: '12px',
-            marginBottom: '6px',
+            gap: '14px',
+            marginBottom: '8px',
           }}
         >
           <span
             style={{
               fontFamily: 'Inter, sans-serif',
-              fontSize: '13.5px',
+              fontSize: '17px',
               fontWeight: 900,
               color: '#8A081C',
               letterSpacing: '0.16em',
-              opacity: 0.78,
+              opacity: 0.82,
             }}
           >
             HOST 02
@@ -2320,8 +2320,8 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
             style={{
               background: BRAND_BLUE,
               color: GOLD_BRIGHT,
-              padding: '4px 14px',
-              fontSize: '15px',
+              padding: '5px 16px',
+              fontSize: '20px',
               fontWeight: 900,
               letterSpacing: '0.18em',
             }}
@@ -2331,7 +2331,7 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
         </div>
         <div
           style={{
-            fontSize: '48px',
+            fontSize: '54px',
             fontWeight: 900,
             color: INK_NAVY,
             letterSpacing: '0.05em',
@@ -2342,11 +2342,11 @@ export function HostsStageScene({ config, animKey, entryDelay = 0 }) {
         </div>
         <div
           style={{
-            marginTop: '6px',
-            fontSize: '16.5px',
-            fontWeight: 700,
-            color: '#4B5563',
-            letterSpacing: '0.1em',
+            marginTop: '10px',
+            fontSize: '26px',
+            fontWeight: 800,
+            color: '#2D3554',
+            letterSpacing: '0.06em',
           }}
         >
           {candyTag} —

@@ -61,7 +61,7 @@ const DEFAULT_EXECUTIVES = [
     line1: '願你和家人平安健康。',
     line2: '一起度過溫暖的聖誕。',
     photo: withBase('assets/opening/exec_05.jpg?v=7'),
-    popoutPhoto: withBase('assets/opening/exec_05_popout.png?v=7'),
+    popoutPhoto: withBase('assets/opening/exec_05_popout.png?v=8'),
     variant: 'popout-head-right',
   },
   {
@@ -85,10 +85,10 @@ const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
 
 /**
  * 緊貼原廠 1_AVer Standard Logo.ai 字母斜角與圓弧之單一連續銳利幾何外框路徑
- * 起點嚴格鎖定於字母 A 最左下角尖端 (82.80, -288.80)，順時針繞行 A（含 A-V 之間完整雙斜邊一路到底）-> V -> e -> r -> 底邊回到起點
+ * 起點嚴格鎖定於字母 A 最左下角尖端 (82.80, -288.80)，順時針繞行 A -> V -> e -> r -> 底邊緊貼 V 腳與 A 雙腿內凹梯形回到起點
  */
 const AVER_SHARP_OUTLINE_D =
-  'M 82.80 -288.80 L 144.80 -398.60 L 185.80 -398.60 L 201.20 -291.20 L 206.40 -291.20 L 188.60 -398.60 L 231.40 -398.60 L 238.00 -345.20 L 238.40 -344.40 L 265.40 -398.60 L 312.60 -398.60 L 300.60 -377.20 L 310.80 -377.40 L 317.20 -376.40 L 322.60 -374.80 L 330.00 -371.20 L 335.60 -367.20 L 339.40 -363.60 L 342.40 -377.40 L 382.60 -377.40 L 385.20 -377.40 L 390.00 -378.80 L 397.40 -379.20 L 404.20 -377.80 L 413.60 -373.80 L 397.80 -341.00 L 390.80 -342.60 L 387.80 -342.80 L 385.00 -342.40 L 380.80 -340.20 L 379.00 -338.40 L 376.80 -335.00 L 374.60 -329.80 L 372.40 -321.60 L 365.60 -288.80 L 304.60 -288.80 L 294.40 -290.60 L 286.60 -293.80 L 281.40 -297.00 L 277.80 -299.80 L 274.20 -303.40 L 270.80 -307.60 L 268.80 -310.60 L 266.20 -316.00 L 251.00 -288.80 L 82.80 -288.80 Z';
+  'M 82.80 -288.80 L 144.80 -398.60 L 185.80 -398.60 L 200.60 -294.60 L 205.80 -294.60 L 188.60 -398.60 L 231.40 -398.60 L 238.00 -345.20 L 238.40 -344.40 L 265.40 -398.60 L 312.60 -398.60 L 300.60 -377.20 L 310.80 -377.40 L 317.20 -376.40 L 322.60 -374.80 L 330.00 -371.20 L 335.60 -367.20 L 339.40 -363.60 L 342.40 -377.40 L 382.60 -377.40 L 385.20 -377.40 L 390.00 -378.80 L 397.40 -379.20 L 404.20 -377.80 L 413.60 -373.80 L 397.80 -341.00 L 390.80 -342.60 L 387.80 -342.80 L 385.00 -342.40 L 380.80 -340.20 L 379.00 -338.40 L 376.80 -335.00 L 374.60 -329.80 L 372.40 -321.60 L 365.60 -288.80 L 304.60 -288.80 L 294.40 -290.60 L 286.60 -293.80 L 281.40 -297.00 L 277.80 -299.80 L 274.20 -303.40 L 270.80 -307.60 L 268.80 -310.60 L 266.20 -316.00 L 251.00 -288.80 L 161.09 -288.80 L 159.75 -304.80 L 137.28 -304.80 L 129.67 -288.80 L 82.80 -288.80 Z';
 
 /**
  * 原廠 1_AVer Standard Logo.ai 純向量標誌元件
@@ -712,15 +712,16 @@ function SceneStandbyOpening({ t, isSleeping = false, snowResetSeed = 0 }) {
         <line x1="1495" y1="0" x2="1495" y2="1080" stroke="rgba(29,32,136,0.10)" strokeWidth="1.5" />
         <line x1="1010" y1="885" x2="1920" y2="885" stroke="rgba(29,32,136,0.14)" strokeWidth="1.5" />
 
-        {/* 右上無鋸齒空心描邊巨型年份 2026（加粗加深提升大螢幕立體辨識度） */}
+        {/* 右上零交叉純淨空心描邊巨型年份 2026（paintOrder stroke fill 徹底消除字體內部交錯線） */}
         <text
           x="1842"
           y="238"
           textAnchor="end"
-          fill="none"
-          stroke={INK_NAVY}
-          strokeWidth="4.2"
-          opacity="0.34"
+          fill="#F5F4F0"
+          stroke="rgba(20, 24, 64, 0.36)"
+          strokeWidth="8.2"
+          paintOrder="stroke fill"
+          strokeLinejoin="round"
           style={{ fontFamily: 'Inter, sans-serif', fontSize: '205px', fontWeight: 900, letterSpacing: '0.02em' }}
         >
           2026
@@ -813,10 +814,10 @@ function SceneStandbyOpening({ t, isSleeping = false, snowResetSeed = 0 }) {
           <span style={{ width: '54px', height: '3px', background: '#FFFFFF', display: 'inline-block' }} />
           <span
             style={{
-              fontSize: '26px',
+              fontSize: '30px',
               fontWeight: 800,
               color: '#FFFFFF',
-              letterSpacing: '0.28em',
+              letterSpacing: '0.24em',
             }}
           >
             2026 AVer 耶誕活動
@@ -900,27 +901,30 @@ function SceneStandbyOpening({ t, isSleeping = false, snowResetSeed = 0 }) {
           />
         </div>
 
-        {/* 底部溫馨副標語 */}
+        {/* 底部溫馨副標語（加大字級確保會場後排觀眾一眼清晰閱讀） */}
         <div
           style={{
-            marginTop: '64px',
+            marginTop: '58px',
             display: 'flex',
             alignItems: 'center',
-            gap: '16px',
-            color: 'rgba(255,255,255,0.94)',
-            fontSize: '26px',
-            fontWeight: 700,
-            letterSpacing: '0.22em',
+            gap: '20px',
+            color: '#FFFFFF',
+            fontSize: '38px',
+            fontWeight: 800,
+            letterSpacing: '0.1em',
+            textShadow: '0 4px 16px rgba(100, 0, 10, 0.25)',
           }}
         >
           <span
             style={{
               background: '#FFFFFF',
               color: BRAND_RED,
-              padding: '4px 14px',
-              fontSize: '17px',
+              padding: '8px 20px',
+              fontSize: '26px',
               fontWeight: 900,
-              letterSpacing: '0.16em',
+              letterSpacing: '0.14em',
+              flexShrink: 0,
+              boxShadow: '0 8px 20px rgba(90, 0, 10, 0.2)',
             }}
           >
             歲末歡聚
@@ -1013,37 +1017,37 @@ function SceneStandbyOpening({ t, isSleeping = false, snowResetSeed = 0 }) {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '16px',
-            fontSize: '20px',
+            gap: '18px',
+            fontSize: '26px',
             fontWeight: 800,
             color: BRAND_BLUE,
-            letterSpacing: '0.26em',
+            letterSpacing: '0.24em',
           }}
         >
-          <span style={{ width: '28px', height: '2px', background: BRAND_RED, display: 'inline-block' }} />
-          耶誕特別企劃・敬請期待
-          <span style={{ width: '28px', height: '2px', background: BRAND_RED, display: 'inline-block' }} />
+          <span style={{ width: '36px', height: '2.5px', background: BRAND_RED, display: 'inline-block' }} />
+          聖誕節特別企劃
+          <span style={{ width: '36px', height: '2.5px', background: BRAND_RED, display: 'inline-block' }} />
         </div>
       </div>
 
-      {/* 右下角極簡資訊標記（位於雪丘上方 zIndex: 6 確保零遮字） */}
+      {/* 右下角入座提示標記（大幅加大字級確保會場後排清晰可見，並位於雪丘上方 zIndex: 6 零遮字） */}
       <div
         style={{
           position: 'absolute',
-          right: '88px',
-          bottom: '68px',
+          right: '74px',
+          bottom: '64px',
           zIndex: 6,
           display: 'flex',
           alignItems: 'center',
-          gap: '14px',
+          gap: '16px',
           color: BRAND_BLUE,
-          fontSize: '18px',
-          fontWeight: 700,
-          letterSpacing: '0.22em',
-          opacity: 0.88,
+          fontSize: '30px',
+          fontWeight: 800,
+          letterSpacing: '0.14em',
+          opacity: 0.96,
         }}
       >
-        <span style={{ width: '10px', height: '10px', background: BRAND_RED, display: 'inline-block' }} />
+        <span style={{ width: '14px', height: '14px', background: BRAND_RED, display: 'inline-block', flexShrink: 0 }} />
         請入座準備・精彩活動即將揭幕
       </div>
 
@@ -1549,7 +1553,7 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
           >
             <OfficialAverLogo fillAlpha={1} width={135} />
             <span style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '0.22em', color: BRAND_BLUE }}>
-              {exec.sceneNote}
+              ── 聖誕親筆祝福
             </span>
           </div>
 
@@ -1668,10 +1672,12 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
             x={isLeft ? 1832 : 88}
             y="245"
             textAnchor={isLeft ? 'end' : 'start'}
-            fill="none"
-            stroke={INK_NAVY}
-            strokeWidth="4.6"
-            opacity={0.38 * enterShrink}
+            fill="#F5F4F0"
+            stroke="rgba(20, 24, 64, 0.38)"
+            strokeWidth="9.0"
+            paintOrder="stroke fill"
+            strokeLinejoin="round"
+            opacity={enterShrink}
             style={{ fontFamily: 'Inter, sans-serif', fontSize: '220px', fontWeight: 900 }}
           >
             {exec.id}
@@ -1735,7 +1741,7 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
               {exec.id} / 06
             </span>
             <span style={{ fontSize: '18px', fontWeight: 700, color: BRAND_BLUE, letterSpacing: '0.18em' }}>
-              ── {exec.sceneNote}
+              ── 聖誕親筆祝福
             </span>
           </div>
 
@@ -1868,10 +1874,12 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
           x={portraitOnRight ? 154 : 1766}
           y="242"
           textAnchor={portraitOnRight ? 'start' : 'end'}
-          fill="none"
-          stroke={INK_NAVY}
-          strokeWidth="4.6"
-          opacity={0.38 * enterShrink}
+          fill="#F6F5F1"
+          stroke="rgba(20, 24, 64, 0.38)"
+          strokeWidth="9.0"
+          paintOrder="stroke fill"
+          strokeLinejoin="round"
+          opacity={enterShrink}
           style={{ fontFamily: 'Inter, sans-serif', fontSize: '215px', fontWeight: 900 }}
         >
           {exec.id}
@@ -1915,7 +1923,7 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
             opacity: line1P,
           }}
         >
-          {exec.id} <span style={{ color: BRAND_BLUE }}>/ 06 ── 耶誕親筆祝福</span>
+          {exec.id} <span style={{ color: BRAND_BLUE }}>/ 06 ── 聖誕親筆祝福</span>
         </div>
 
         <div>
@@ -2104,23 +2112,24 @@ function Scene04Finale({ t, executives }) {
           bottom: 0,
           width: '856px',
           height: '340px',
+          boxSizing: 'border-box',
           background: '#F6F5F1',
           color: INK_NAVY,
           zIndex: 2,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 68px',
+          padding: '0 48px',
         }}
       >
-        <div style={{ opacity: logoP, transform: `translateY(${(1 - logoP) * 20}px)` }}>
-          <OfficialAverLogo fillAlpha={1} width={235} />
+        <div style={{ opacity: logoP, transform: `translateY(${(1 - logoP) * 20}px)`, flexShrink: 0 }}>
+          <OfficialAverLogo fillAlpha={1} width={226} />
         </div>
         <div style={{ textAlign: 'right', opacity: logoP }}>
-          <div style={{ fontSize: '28px', fontWeight: 900, color: BRAND_BLUE, letterSpacing: '0.16em' }}>
+          <div style={{ fontSize: '28px', fontWeight: 900, color: BRAND_BLUE, letterSpacing: '0.14em', whiteSpace: 'nowrap' }}>
             耶誕快樂・歲末獻映
           </div>
-          <div style={{ marginTop: '8px', fontSize: '17px', fontWeight: 600, color: '#555A78', letterSpacing: '0.22em' }}>
+          <div style={{ marginTop: '8px', fontSize: '18px', fontWeight: 600, color: '#555A78', letterSpacing: '0.2em' }}>
             2026 AVer 耶誕活動
           </div>
         </div>
