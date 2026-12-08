@@ -1375,32 +1375,8 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-bottom: 80px;
+  padding-bottom: 20px;
   will-change: transform;
-  transform: translate3d(0, 1080px, 0);
-}
-
-.closing-roll-track.is-rolling {
-  animation: creditsCinemaRoll var(--credits-duration, 32s) linear 1 forwards;
-}
-
-/* 播完或導播直達結尾時永久隱匿且鎖定於頂端畫面外，0 閃跳、0 回彈 */
-.closing-roll-track.is-finished {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.closing-roll-track.is-paused {
-  animation-play-state: paused !important;
-}
-
-@keyframes creditsCinemaRoll {
-  0% {
-    transform: translate3d(0, 960px, 0);
-  }
-  100% {
-    transform: translate3d(0, calc(-100% - 80px), 0);
-  }
 }
 
 /* 謝幕第 1 段：開場標題與品牌 */
@@ -1472,7 +1448,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 145px;
+  margin-bottom: 20px;
 }
 
 .credits-section-en {
@@ -1515,18 +1491,20 @@ body {
   align-items: center;
 }
 
-/* 純淨劇院電影文字風格：無底框、無邊框、無陰影背景，讓象牙白姓名俐落懸浮於午夜星空之上 */
+/* 純淨劇院電影文字風格：無底框、纖細非粗體象牙白姓名俐落懸浮於午夜星空之上 */
 .credits-staff-name {
   text-align: center;
   padding: 6px 12px;
   background: none;
   border: none;
   box-shadow: none;
-  font-size: 40px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  color: #faf6ec;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.78);
+  font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 38px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  color: rgba(250, 246, 236, 0.94);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* 謝幕第 3 段：主辦單位致意 */
@@ -1554,7 +1532,7 @@ body {
   text-shadow: 0 4px 22px rgba(0, 0, 0, 0.5);
 }
 
-/* 階段 2：壓軸終幕定格畫面（名單完全滑出後短暫呼吸 0.3s，接著 2.4s 極緩電影淡入並永久停住） */
+/* 階段 2：壓軸終幕定格畫面（名單 DOM 徹底卸載後短暫呼吸 0.3s，接著 2.8s 極緩電影淡入並永久停住） */
 .closing-end-card {
   position: absolute;
   inset: 0;
@@ -1566,18 +1544,26 @@ body {
   text-align: center;
   padding: 0 96px;
   opacity: 0;
-  transform: translate3d(0, 16px, 0) scale(0.975);
-  pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  will-change: opacity, transform;
 }
 
-.closing-end-card.is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  pointer-events: auto;
-  transition:
-    opacity 2.8s cubic-bezier(0.37, 0, 0.63, 1) 0.35s,
-    transform 2.8s cubic-bezier(0.25, 0.1, 0.25, 1) 0.35s;
+.closing-end-card.is-cinema-fade {
+  animation: closingEndCardFadeIn 2.8s cubic-bezier(0.25, 0.1, 0.25, 1) 0.3s both;
+}
+
+.closing-end-card.is-instant-fade {
+  animation: closingEndCardFadeIn 1.4s cubic-bezier(0.25, 0.1, 0.25, 1) 0.08s both;
+}
+
+@keyframes closingEndCardFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .end-card-eyebrow {

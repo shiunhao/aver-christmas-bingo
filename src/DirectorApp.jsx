@@ -837,6 +837,8 @@ function StageView() {
       clearTimers();
 
       if (isSame) {
+        // 第 12 景散場謝幕正在播或已定格時，避免誤觸 '=' 或點 Dock 突然閃跳回開頭；重播統一交由遙控台「↺ 從頭重播跑馬燈」控制
+        if (targetId === 'closing') return;
         setEntryDelay(0);
         setAnimKey((k) => k + 1);
         if (targetId === 'speech-video') {
@@ -1299,8 +1301,8 @@ function StageView() {
           <ScaledStage1080 background="#06091c">
             <ClosingCreditsStageScene
               config={closingCfg}
-              animKey={animKey}
               isActive={activeScene === 'closing'}
+              entryDelay={entryDelay}
             />
           </ScaledStage1080>
         </div>
