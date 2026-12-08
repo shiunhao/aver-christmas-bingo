@@ -1,17 +1,18 @@
 /**
  * 2026 AVer 耶誕活動 — 門禁通行與福委管理 PIN 碼安全模組
  * 1. QR Code 內建專屬通行參數 (?pass=aver2026xmas)，現場同仁掃碼自動放行零輸入，外人與爬蟲無法直接裸連領卡
- * 2. 現場備援通關密語（2026 或通行密鑰），避免忘記掃碼的同仁手動輸入也能快速進場
- * 3. 福委管理 PIN 碼（預設 2026），鎖定所有會廣播影響全場 300 支手機的 Firebase 雲端操作
+ * 2. 現場備援通關密語預設 1216（活動日期，同時相容 2026 與專屬密鑰），忘記掃碼的同仁手輸即可快速進場
+ * 3. 福委管理 PIN 碼預設 1216（活動日期），鎖定所有會廣播影響全場手機的 Firebase 雲端操作
  */
 
 // 玩家掃描 QR Code 自動通行的專屬密鑰（內建於活動海報與大螢幕 QR Code 連結中）
 export const PLAYER_ENTRY_PASS = 'aver2026xmas';
 
-// 現場備援手輸通關密語（方便同仁沒掃到 QR Code 時由主持人現場口頭提示輸入，與福委管理密碼分離更安全）
-export const PLAYER_BACKUP_CODE = '2026';
+// 現場備援手輸通關密語（預設 1216 活動日期，同時相容 2026）
+export const PLAYER_BACKUP_CODE = '1216';
+export const PLAYER_BACKUP_CODES = ['1216', '2026'];
 
-// 福委管理 PIN 碼（活動日期 1216；操作「清空全場手機紅格」與「重置全場手機卡片」前需驗證，同台導播機驗證過一次即記住）
+// 福委管理 PIN 碼（預設活動日期 1216；操作「清空全場手機紅格」與「重置全場手機卡片」前需驗證，同台導播機驗證過一次即記住）
 export const ADMIN_PIN_CODE = '1216';
 
 const STORAGE_PLAYER_PASS_KEY = 'aver_xmas_player_pass_ok_v1';
@@ -40,7 +41,7 @@ export function isValidPlayerPassInput(rawInput) {
   if (!normalized) return false;
   return (
     normalized === PLAYER_ENTRY_PASS.toLowerCase() ||
-    normalized === PLAYER_BACKUP_CODE.toLowerCase()
+    PLAYER_BACKUP_CODES.some((code) => normalized === code.toLowerCase())
   );
 }
 

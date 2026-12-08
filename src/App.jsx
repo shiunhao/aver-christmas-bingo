@@ -781,7 +781,7 @@ export default function App() {
                         type="password"
                         inputMode="numeric"
                         maxLength={8}
-                        placeholder="輸入福委 PIN 碼"
+                        placeholder="預設活動日期 4 碼"
                         value={adminPinInput}
                         onChange={(e) => {
                           setAdminPinInput(e.target.value);

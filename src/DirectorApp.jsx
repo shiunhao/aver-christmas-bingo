@@ -2047,7 +2047,7 @@ function RemoteConsoleView() {
                     setShowRemotePinBox(false);
                     setRemotePinInput('');
                     setRemotePinError('');
-                    setBingoClearStatus('🔓 福委驗證成功（本機已記住）！現在可點擊上方按鈕清空全場紅格。');
+                    setBingoClearStatus('🔓 福委驗證成功（PIN：1216｜現場備援密語：1216 / 2026）！現在可點擊上方按鈕清空全場紅格。');
                   } else {
                     setRemotePinError('❌ 福委 PIN 碼錯誤，禁止觸發全場雲端操作');
                   }
@@ -2070,23 +2070,23 @@ function RemoteConsoleView() {
                   type="password"
                   inputMode="numeric"
                   maxLength={8}
-                  placeholder="輸入 PIN 碼"
+                  placeholder="預設活動日期4碼"
                   value={remotePinInput}
                   onChange={(e) => {
                     setRemotePinInput(e.target.value);
                     if (remotePinError) setRemotePinError('');
                   }}
                   style={{
-                    width: '120px',
+                    width: '146px',
                     padding: '6px 10px',
                     borderRadius: '6px',
                     border: '1px solid rgba(251, 191, 36, 0.6)',
                     background: '#090D1A',
                     color: '#FFFFFF',
-                    fontSize: '13px',
+                    fontSize: '12.5px',
                     fontWeight: 700,
                     textAlign: 'center',
-                    letterSpacing: '0.15em',
+                    letterSpacing: '0.08em',
                   }}
                 />
                 <button
