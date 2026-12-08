@@ -242,7 +242,7 @@ export default function PlayerApp() {
       soundEngine.playTreeChime();
     } else {
       soundEngine.playTileUnmark();
-      setPassError('通關密語不正確，請掃描現場活動海報／大螢幕專屬 QR Code，或洽詢福委！');
+      setPassError('入場 PIN 碼不正確，請向現場主持人或福委確認 4 碼活動 PIN 碼！');
     }
   };
 
@@ -480,10 +480,10 @@ export default function PlayerApp() {
                     </div>
 
                     <h2 className="gate-title">活動專屬入場驗證</h2>
-                    <p className="gate-desc">掃描活動專屬 QR Code 即可直接領卡。</p>
+                    <p className="gate-desc">掃碼後請輸入現場 4 碼活動 PIN 碼領取專屬賓果卡。</p>
 
                     <label className="gate-field-label" htmlFor="player-pass-input">
-                      現場通關密語
+                      現場入場 PIN 碼
                     </label>
 
                     {/* 附帶 Antigravity 同款右上／左下窗花結霜羽紋的輸入欄 */}
@@ -505,9 +505,10 @@ export default function PlayerApp() {
                       <input
                         id="player-pass-input"
                         type="text"
-                        inputMode="text"
+                        inputMode="numeric"
+                        maxLength={8}
                         autoComplete="off"
-                        placeholder="輸入現場通關密語"
+                        placeholder="請輸入 4 碼入場 PIN 碼"
                         value={passInput}
                         onChange={(e) => {
                           setPassInput(e.target.value);

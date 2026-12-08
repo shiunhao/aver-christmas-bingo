@@ -1,48 +1,44 @@
 /**
- * 2026 AVer 耶誕活動 — 門禁通行與福委管理 PIN 碼安全模組
- * 1. QR Code 內建專屬通行參數 (?pass=aver2026xmas)，現場同仁掃碼自動放行零輸入，外人與爬蟲無法直接裸連領卡
- * 2. 現場備援通關密語預設 1216（活動日期，同時相容 2026 與專屬密鑰），忘記掃碼的同仁手輸即可快速進場
+ * 2026 AVer 耶誕活動 — 門禁 PIN 碼驗證與福委管理 PIN 碼安全模組
+ * 1. 全場掃描 QR Code 或開啟 player.html 皆須先輸入現場 4 碼入場 PIN 碼（預設 1216，同時相容 2026），外人與舊連結皆無法繞過領卡
+ * 2. 驗證通過領卡後自動於該手機本機記住憑證，後續誤重整或切回分頁皆免重複輸入
  * 3. 福委管理 PIN 碼預設 1216（活動日期），鎖定所有會廣播影響全場手機的 Firebase 雲端操作
  */
 
-// 玩家掃描 QR Code 自動通行的專屬密鑰（內建於活動海報與大螢幕 QR Code 連結中）
-export const PLAYER_ENTRY_PASS = 'aver2026xmas';
+// 玩家入場驗證通過之本機憑證標記
+export const PLAYER_ENTRY_PASS = 'pin_verified_1216';
 
-// 現場備援手輸通關密語（預設 1216 活動日期，同時相容 2026）
+// 現場入場 PIN 碼（預設活動日期 1216，同時相容 2026）
 export const PLAYER_BACKUP_CODE = '1216';
 export const PLAYER_BACKUP_CODES = ['1216', '2026'];
 
 // 福委管理 PIN 碼（預設活動日期 1216；操作「清空全場手機紅格」與「重置全場手機卡片」前需驗證，同台導播機驗證過一次即記住）
 export const ADMIN_PIN_CODE = '1216';
 
-const STORAGE_PLAYER_PASS_KEY = 'aver_xmas_player_pass_ok_v1';
+const STORAGE_PLAYER_PASS_KEY = 'aver_xmas_player_pass_ok_v2';
 const STORAGE_ADMIN_UNLOCKED_KEY = 'aver_xmas_admin_pin_ok_v2';
 const STORAGE_EXISTING_CARD_KEY = 'aver_xmas_bingo_player_card_v1';
 
 /**
- * 產生內含專屬通行參數之玩家領卡完整網址（供 QR Code 與海報下載使用）
+ * 產生乾淨之玩家領卡網址（供 QR Code 與海報下載使用，掃碼進場一律強制驗證現場 PIN 碼）
  */
 export function buildAuthorizedPlayerUrl(basePlayerUrl) {
   try {
     const url = new URL(basePlayerUrl);
-    url.searchParams.set('pass', PLAYER_ENTRY_PASS);
+    url.searchParams.delete('pass');
     return url.href;
   } catch {
-    const sep = basePlayerUrl.includes('?') ? '&' : '?';
-    return `${basePlayerUrl}${sep}pass=${PLAYER_ENTRY_PASS}`;
+    return basePlayerUrl.split('?')[0];
   }
 }
 
 /**
- * 驗證手輸或網址參數是否符合入場資格（大小寫不拘、自動去空白）
+ * 驗證手輸入場 PIN 碼是否正確（自動去除前後空白）
  */
 export function isValidPlayerPassInput(rawInput) {
   const normalized = String(rawInput || '').trim().toLowerCase();
   if (!normalized) return false;
-  return (
-    normalized === PLAYER_ENTRY_PASS.toLowerCase() ||
-    PLAYER_BACKUP_CODES.some((code) => normalized === code.toLowerCase())
-  );
+  return PLAYER_BACKUP_CODES.some((code) => normalized === code.toLowerCase());
 }
 
 /**
@@ -58,19 +54,17 @@ export function grantLocalPlayerAccess() {
 
 /**
  * 檢查玩家目前是否具備入場資格：
- * 1. 網址帶有正確 ?pass=aver2026xmas（掃描活動專屬 QR Code）-> 立刻放行、寫入本機憑證，並自動淨化網址列避免外流
- * 2. 手機本機已持有有效入場憑證，或先前已領過合法賓果卡 -> 自動放行
- * 3. 其餘陌生人／網路爬蟲直接裸連 player.html -> 回傳 false，阻擋領卡並顯示入場門禁卡！
+ * 1. 就算掃描舊海報帶有 ?pass= 參數亦不免密放行（自動淨化網址列），一律要求輸入現場 4 碼 PIN 碼！
+ * 2. 僅在該手機已輸入正確 PIN 碼取得本機憑證、或先前已合法領取過專屬賓果卡時自動放行（避免遊戲中重整被踢出）
+ * 3. 其餘所有全新裝置／無痕視窗／掃碼進場一律回傳 false，顯示門禁 PIN 碼驗證畫面
  */
 export function resolveInitialPlayerAccess() {
   if (typeof window === 'undefined') return true;
 
+  // 若網址殘留舊版 ?pass= 參數，先行淨化網址列且絕不自動放行
   try {
     const url = new URL(window.location.href);
-    const passParam = url.searchParams.get('pass');
-    if (passParam && isValidPlayerPassInput(passParam)) {
-      grantLocalPlayerAccess();
-      // 將網址列上的 pass 參數低調清除（保留 ?card= 預覽參數），避免有人截圖分享網址時把通行參數外流
+    if (url.searchParams.has('pass')) {
       url.searchParams.delete('pass');
       const cleaned = url.pathname + (url.search ? url.search : '') + (url.hash || '');
       try {
@@ -78,7 +72,6 @@ export function resolveInitialPlayerAccess() {
       } catch {
         // 忽略瀏覽器 history 限制
       }
-      return true;
     }
   } catch {
     // 忽略 URL 解析例外
@@ -88,7 +81,7 @@ export function resolveInitialPlayerAccess() {
     if (localStorage.getItem(STORAGE_PLAYER_PASS_KEY) === PLAYER_ENTRY_PASS) {
       return true;
     }
-    // 兼容已領取過專屬卡片的舊手機（避免更新上線當下誤鎖已入場同仁）
+    // 保留已領取過專屬卡片的手機（避免已入場同仁誤按重整被踢回門禁）
     const existingCardRaw = localStorage.getItem(STORAGE_EXISTING_CARD_KEY);
     if (existingCardRaw) {
       const parsed = JSON.parse(existingCardRaw);
