@@ -254,7 +254,7 @@ export default function App() {
       if (
         isEmbeddedInDirector &&
         !hasOpenModal &&
-        (/^[0-9-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')
+        (/^[0-9-=]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')
       ) {
         e.preventDefault();
         try {

@@ -1182,3 +1182,418 @@ body {
   background: var(--aver-blue);
   border-color: #3D42C4;
 }
+
+/* =====================================================================
+   第 12 景：散場祝福結尾 — 電影級工作人員謝幕跑馬燈 (1920 x 1080)
+   ===================================================================== */
+.closing-credits-stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #06091c;
+  color: #f8fafc;
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  user-select: none;
+}
+
+.closing-bg-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(44, 60, 152, 0.56) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 45% at 50% 105%, rgba(226, 184, 87, 0.24) 0%, transparent 66%),
+    linear-gradient(180deg, #060a1f 0%, #0d153c 44%, #131c4c 78%, #0a0f2b 100%);
+  z-index: 0;
+}
+
+.closing-warm-bokeh {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(70px);
+  z-index: 1;
+}
+
+.closing-warm-bokeh.bokeh-left {
+  width: 520px;
+  height: 520px;
+  left: -140px;
+  bottom: -120px;
+  background: radial-gradient(circle, rgba(230, 0, 18, 0.2) 0%, transparent 72%);
+  animation: closingBokehBreath 9s ease-in-out infinite;
+}
+
+.closing-warm-bokeh.bokeh-right {
+  width: 560px;
+  height: 560px;
+  right: -130px;
+  top: -110px;
+  background: radial-gradient(circle, rgba(74, 108, 224, 0.26) 0%, transparent 72%);
+  animation: closingBokehBreath 11s ease-in-out infinite reverse;
+}
+
+.closing-warm-bokeh.bokeh-bottom {
+  width: 820px;
+  height: 360px;
+  left: 50%;
+  bottom: -170px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(247, 204, 126, 0.24) 0%, transparent 70%);
+}
+
+@keyframes closingBokehBreath {
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.closing-stars-layer,
+.closing-snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.closing-stars-layer {
+  z-index: 2;
+}
+
+.closing-star-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff7dc;
+  box-shadow: 0 0 8px rgba(255, 240, 188, 0.78);
+  animation: closingStarTwinkle 3.6s ease-in-out infinite;
+}
+
+@keyframes closingStarTwinkle {
+  0%, 100% { opacity: 0.22; transform: scale(0.8); }
+  50% { opacity: 0.95; transform: scale(1.25); }
+}
+
+.closing-snow-layer {
+  z-index: 3;
+}
+
+.closing-snow-dot {
+  position: absolute;
+  top: -24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, rgba(226, 240, 255, 0.6) 65%, transparent 100%);
+  animation: closingSnowFall linear infinite;
+}
+
+@keyframes closingSnowFall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(var(--closing-drift, 32px), 1140px, 0);
+  }
+}
+
+/* 電影寬銀幕頂部低調品牌識別角標 */
+.closing-cinema-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 36px 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.closing-corner-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  opacity: 0.88;
+}
+
+.closing-corner-sep {
+  width: 1.5px;
+  height: 22px;
+  background: rgba(247, 204, 126, 0.55);
+}
+
+.closing-corner-tag {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: rgba(245, 234, 206, 0.88);
+}
+
+.closing-corner-right {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: rgba(247, 204, 126, 0.68);
+}
+
+/* 電影上下柔邊漸層淡入淡出滾動視口 */
+.closing-viewport {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 13%,
+    #000000 22%,
+    #000000 80%,
+    rgba(0, 0, 0, 0.85) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 13%,
+    #000000 22%,
+    #000000 80%,
+    rgba(0, 0, 0, 0.85) 90%,
+    transparent 100%
+  );
+}
+
+.closing-roll-track {
+  width: 1460px;
+  height: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 160px;
+  will-change: transform;
+  transform: translate3d(0, 520px, 0);
+}
+
+.closing-roll-track.is-rolling {
+  animation: creditsCinemaRoll var(--credits-duration, 38s) linear infinite;
+}
+
+.closing-roll-track.is-paused {
+  animation-play-state: paused !important;
+}
+
+@keyframes creditsCinemaRoll {
+  0% {
+    transform: translate3d(0, 540px, 0);
+  }
+  100% {
+    transform: translate3d(0, calc(-100% - 80px), 0);
+  }
+}
+
+/* 謝幕第 1 段：開場標題與品牌 */
+.credits-hero-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 135px;
+}
+
+.credits-kicker {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #f7cc7e;
+  margin-bottom: 34px;
+  text-shadow: 0 2px 16px rgba(247, 204, 126, 0.36);
+}
+
+.credits-logo-wrap {
+  margin-bottom: 32px;
+  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.45));
+}
+
+.credits-main-title {
+  margin: 0 0 24px;
+  font-size: 92px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1.08;
+  background: linear-gradient(180deg, #ffffff 0%, #fff2cc 58%, #f3c46b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.48));
+}
+
+.credits-sub-title {
+  margin: 0 0 46px;
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(236, 243, 255, 0.94);
+}
+
+.credits-gold-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 680px;
+}
+
+.credits-gold-divider .divider-line {
+  flex: 1;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(247, 204, 126, 0.8) 50%, transparent 100%);
+}
+
+.credits-gold-divider .divider-star {
+  font-size: 22px;
+  color: #f7cc7e;
+  text-shadow: 0 0 12px rgba(247, 204, 126, 0.75);
+}
+
+/* 謝幕第 2 段：工作人員名單 */
+.credits-staff-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 145px;
+}
+
+.credits-section-en {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.36em;
+  color: #f7cc7e;
+  margin-bottom: 14px;
+}
+
+.credits-section-zh {
+  margin: 0 0 18px;
+  font-size: 54px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+}
+
+.credits-section-desc {
+  margin: 0 0 64px;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: rgba(208, 222, 255, 0.84);
+}
+
+.credits-staff-grid {
+  width: 100%;
+  max-width: 1320px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.credits-staff-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.credits-staff-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid rgba(247, 204, 126, 0.24);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fffaf0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.52);
+  box-shadow: 0 8px 24px rgba(4, 8, 28, 0.28);
+}
+
+.credits-staff-name .staff-star {
+  font-size: 16px;
+  color: #f7cc7e;
+  opacity: 0.85;
+}
+
+/* 謝幕第 3 段：主辦單位與壓軸祝福 */
+.credits-finale-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+.credits-presented-label {
+  margin-top: 28px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: rgba(247, 204, 126, 0.82);
+}
+
+.credits-presented-org {
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.5);
+}
+
+.credits-closing-wish {
+  margin: 18px 0 10px;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  line-height: 1.65;
+  color: rgba(232, 240, 255, 0.92);
+  max-width: 1060px;
+}
+
+.credits-see-you-pill {
+  margin-top: 16px;
+  padding: 20px 54px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c91222 0%, #990a18 100%);
+  border: 2px solid #f7cc7e;
+  color: #fffaf0;
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.45),
+    0 0 28px rgba(247, 204, 126, 0.28);
+}
+
+.credits-footer-note {
+  margin-top: 28px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: rgba(204, 218, 252, 0.65);
+}
+
+.closing-paused-badge {
+  position: absolute;
+  right: 42px;
+  bottom: 34px;
+  z-index: 12;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(15, 23, 56, 0.84);
+  border: 1px solid rgba(247, 204, 126, 0.65);
+  color: #f7cc7e;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}

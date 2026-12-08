@@ -12,6 +12,11 @@ import {
   BottlePushRankingStageScene,
 } from './components/BottlePushStageScene.jsx';
 import { HotelShowcaseOverlay } from './components/HotelShowcaseOverlay.jsx';
+import {
+  ClosingCreditsStageScene,
+  DEFAULT_CLOSING_CONFIG,
+  CLOSING_STAFF_MEMBERS,
+} from './components/ClosingCreditsStageScene.jsx';
 import { clearAllPlayersMarksOnly } from './services/cardClaimService.js';
 import { isFirebaseConfigured } from './config/firebaseConfig.js';
 import {
@@ -149,6 +154,16 @@ const SCENES = [
     desc: '橫向雙欄時尚倒數計時器（自動淡入暖冬爵士咖啡聖誕配樂）',
     type: 'native',
     accent: '#6366F1',
+  },
+  {
+    id: 'closing',
+    keyNum: '=',
+    icon: '🎬',
+    name: '散場祝福結尾',
+    shortName: '散場謝幕',
+    desc: '電影級星空細雪謝幕跑馬燈（滾動呈現全體 24 位工作人員名單×自動淡入暖冬爵士聖誕配樂）',
+    type: 'native',
+    accent: '#E2B857',
   },
 ];
 
@@ -390,6 +405,7 @@ function StageView() {
   const [speechCfg, setSpeechCfg] = useState(DEFAULT_SPEECH);
   const [awardCfg, setAwardCfg] = useState(DEFAULT_AWARD);
   const [breakCfg, setBreakCfg] = useState(DEFAULT_BREAK);
+  const [closingCfg, setClosingCfg] = useState(DEFAULT_CLOSING_CONFIG);
   const [bottleState, setBottleState] = useState(() => loadBottleState());
   const bottleStateRef = useRef(bottleState);
   bottleStateRef.current = bottleState;
@@ -651,7 +667,7 @@ function StageView() {
         !muted &&
         volume > 0.005 &&
         (sceneId === 'award' || sceneId === 'hosts' || sceneId === 'bottle-ranking');
-      const wantBreak = !muted && volume > 0.005 && sceneId === 'break';
+      const wantBreak = !muted && volume > 0.005 && (sceneId === 'break' || sceneId === 'closing');
       const wantRace = !muted && volume > 0.005 && sceneId === 'bottle-push';
 
       if (!wantStandby) {
@@ -930,6 +946,8 @@ function StageView() {
         setAwardCfg(msg.config);
       } else if (msg.type === 'UPDATE_BREAK') {
         setBreakCfg(msg.config);
+      } else if (msg.type === 'UPDATE_CLOSING') {
+        setClosingCfg(msg.config);
       } else if (msg.type === 'COUNTDOWN_CMD') {
         if (msg.action === 'set') setCountdownSec(msg.seconds);
         if (msg.action === 'start') setCountdownRunning(true);
@@ -1276,6 +1294,16 @@ function StageView() {
             />
           </ScaledStage1080>
         </div>
+
+        <div className={`scene-layer ${activeScene === 'closing' ? 'active' : 'inactive'}`}>
+          <ScaledStage1080 background="#06091c">
+            <ClosingCreditsStageScene
+              config={closingCfg}
+              animKey={animKey}
+              isActive={activeScene === 'closing'}
+            />
+          </ScaledStage1080>
+        </div>
       </div>
 
       <TransitionOverlay mode={transitionMode} transKey={transKey} active={transPhase !== 'idle'} />
@@ -1325,6 +1353,7 @@ function StageView() {
           activeScene === 'hosts' ||
           activeScene === 'award' ||
           activeScene === 'break' ||
+          activeScene === 'closing' ||
           activeScene === 'bottle-push' ||
           activeScene === 'bottle-ranking') &&
         !bgmMuted && (
@@ -1370,6 +1399,7 @@ function RemoteConsoleView() {
   const [speechCfg, setSpeechCfg] = useState(DEFAULT_SPEECH);
   const [awardCfg, setAwardCfg] = useState(DEFAULT_AWARD);
   const [breakCfg, setBreakCfg] = useState(DEFAULT_BREAK);
+  const [closingCfg, setClosingCfg] = useState(DEFAULT_CLOSING_CONFIG);
   const [bottleState, setBottleState] = useState(() => loadBottleState());
   const [hotelShowcaseOpen, setHotelShowcaseOpen] = useState(false);
   const [countdownMin, setCountdownMin] = useState(10);
@@ -2794,6 +2824,82 @@ function RemoteConsoleView() {
                 post({ type: 'UPDATE_BREAK', config: next });
               }}
               placeholder={`中場副標語（目前預設 ${countdownMin} 分鐘）`}
+            />
+          </div>
+
+          <div
+            className="remote-panel-card"
+            style={{
+              background: 'linear-gradient(155deg, rgba(19, 28, 76, 0.92) 0%, rgba(12, 16, 40, 0.96) 100%)',
+              borderColor: 'rgba(247, 204, 126, 0.45)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#F7CC7E' }}>
+                🎬 散場祝福結尾（鍵 =）・電影謝幕跑馬燈
+              </div>
+              <span style={{ fontSize: '11px', color: 'rgba(226, 236, 255, 0.8)' }}>
+                已收錄全體 {CLOSING_STAFF_MEMBERS.length} 位工作人員名單
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                className="remote-action-btn primary"
+                onClick={() => triggerSwitch('closing')}
+              >
+                🎬 切散場謝幕 (=)
+              </button>
+              <button
+                className="remote-action-btn"
+                onClick={() => {
+                  const next = { ...closingCfg, paused: false, replayKey: (closingCfg.replayKey || 0) + 1 };
+                  setClosingCfg(next);
+                  post({ type: 'UPDATE_CLOSING', config: next });
+                }}
+              >
+                ↺ 從頭重播跑馬燈
+              </button>
+              <button
+                className="remote-action-btn"
+                onClick={() => {
+                  const next = { ...closingCfg, paused: !closingCfg.paused };
+                  setClosingCfg(next);
+                  post({ type: 'UPDATE_CLOSING', config: next });
+                }}
+              >
+                {closingCfg.paused ? '▶ 繼續滾動' : '⏸ 暫停定格'}
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '12px', color: '#CBD5E1' }}>滾動速度：</span>
+              {[
+                { sec: 55, label: '慢速溫馨 (55秒)' },
+                { sec: 38, label: '標準電影 (38秒)' },
+                { sec: 26, label: '輕快節奏 (26秒)' },
+              ].map((opt) => (
+                <button
+                  key={opt.sec}
+                  className={`remote-action-btn ${closingCfg.durationSec === opt.sec ? 'blue' : ''}`}
+                  style={{ padding: '6px 11px', fontSize: '12px' }}
+                  onClick={() => {
+                    const next = { ...closingCfg, durationSec: opt.sec, paused: false };
+                    setClosingCfg(next);
+                    post({ type: 'UPDATE_CLOSING', config: next });
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <input
+              className="remote-input"
+              value={closingCfg.seeYouLine}
+              onChange={(e) => {
+                const next = { ...closingCfg, seeYouLine: e.target.value };
+                setClosingCfg(next);
+                post({ type: 'UPDATE_CLOSING', config: next });
+              }}
+              placeholder="壓軸結尾標語（例如：2026 AVer 耶誕快樂・我們尾牙見！）"
             />
           </div>
         </div>
