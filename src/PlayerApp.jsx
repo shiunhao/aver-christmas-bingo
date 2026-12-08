@@ -58,8 +58,10 @@ export default function PlayerApp() {
   const [errorMsg, setErrorMsg] = useState('');
   const [sfxOn, setSfxOn] = useState(true);
 
-  // 剛點擊的格子索引（觸發 Q 彈動畫）
+  // 剛點擊的格子索引（觸發 Q 彈動畫）與被攔截未開出格子的搖頭抖動狀態
   const [lastClickedIdx, setLastClickedIdx] = useState(null);
+  const [rejectedTile, setRejectedTile] = useState(null);
+  const [invalidClickToast, setInvalidClickToast] = useState(null);
 
   // 完成連線慶祝特效彈窗狀態
   const [celebrationBanner, setCelebrationBanner] = useState(null);
@@ -72,7 +74,11 @@ export default function PlayerApp() {
   const prevLineIdsRef = useRef(new Set());
   const celebrationTimerRef = useRef(null);
   const resetToastTimerRef = useRef(null);
+  const invalidToastTimerRef = useRef(null);
+  const rejectAnimTimerRef = useRef(null);
   const cloudSyncTimerRef = useRef(null);
+  const cloudDrawnSetRef = useRef(new Set());
+  const cloudDrawnSyncedRef = useRef(false);
   const isInitialLoadRef = useRef(true);
   const handlingRoundRef = useRef('');
   const handlingClearRef = useRef('');
@@ -124,8 +130,13 @@ export default function PlayerApp() {
           isInitialLoadRef.current = false;
         }, 150);
 
-        // 統一監聽主持人兩大控場訊號：全新開局換卡 (roundId) ＋ 僅清空試點紅格不換卡 (clearMarksId)
+        // 統一監聽主持人三大控場訊號：已開出號碼把關 (drawnNumbers) ＋ 全新開局換卡 (roundId) ＋ 僅清空試點紅格 (clearMarksId)
         unsubscribeRound = subscribeGameControl({
+          onDrawnNumbersChange: (cloudDrawnList) => {
+            if (!mounted) return;
+            cloudDrawnSetRef.current = new Set(cloudDrawnList);
+            cloudDrawnSyncedRef.current = true;
+          },
           onNewRound: async (newRoundId, cloudClearId) => {
             if (!mounted || handlingRoundRef.current === newRoundId) return;
             handlingRoundRef.current = newRoundId;
@@ -227,6 +238,8 @@ export default function PlayerApp() {
       unsubscribeRound();
       if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
       if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
+      if (invalidToastTimerRef.current) clearTimeout(invalidToastTimerRef.current);
+      if (rejectAnimTimerRef.current) clearTimeout(rejectAnimTimerRef.current);
       if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
     };
   }, [hasEntryAccess, scheduleCloudProgressSync]);
@@ -305,18 +318,59 @@ export default function PlayerApp() {
     [fireLineConfetti]
   );
 
+  // 顯示未開出號碼防亂點警告氣泡與方塊抖動回饋
+  const triggerInvalidTileFeedback = useCallback((idx, message) => {
+    soundEngine.playTileUnmark();
+    setRejectedTile({ idx, seq: Date.now() });
+    setInvalidClickToast({ id: Date.now(), text: message });
+
+    if (rejectAnimTimerRef.current) clearTimeout(rejectAnimTimerRef.current);
+    rejectAnimTimerRef.current = setTimeout(() => {
+      setRejectedTile(null);
+    }, 420);
+
+    if (invalidToastTimerRef.current) clearTimeout(invalidToastTimerRef.current);
+    invalidToastTimerRef.current = setTimeout(() => {
+      setInvalidClickToast(null);
+    }, 2400);
+  }, []);
+
   // 點擊 5x5 賓果格子
   const handleTileClick = (idx) => {
     soundEngine.ensureContext();
-    setLastClickedIdx(idx);
 
     if (idx === 12) {
+      setLastClickedIdx(idx);
       soundEngine.playTreeChime();
       return;
     }
 
     const nextMarked = [...marked];
     const willBeMarked = !nextMarked[idx];
+
+    // 防亂點把關：正式遊戲連線狀態下，點選「尚未開出」之號碼立即攔截、搖頭抖動並跳錯誤提示！
+    if (
+      willBeMarked &&
+      card &&
+      card.claimMode !== 'url_preview' &&
+      cloudDrawnSyncedRef.current
+    ) {
+      const cellNum = Number(card.grid[idx]);
+      if (cloudDrawnSetRef.current.size === 0) {
+        triggerInvalidTileFeedback(idx, '⛔ 主持人尚未開獎，請等大螢幕抽出號碼後再點選！');
+        return;
+      }
+      if (!cloudDrawnSetRef.current.has(cellNum)) {
+        const colLetter = BINGO_LETTERS[idx % 5] || '';
+        triggerInvalidTileFeedback(
+          idx,
+          `⛔ 號碼 ${colLetter}-${cellNum} 尚未開出，不可提前標記！`
+        );
+        return;
+      }
+    }
+
+    setLastClickedIdx(idx);
     nextMarked[idx] = willBeMarked;
     nextMarked[12] = true;
 
@@ -614,6 +668,7 @@ export default function PlayerApp() {
                             const isMarked = isFree ? true : Boolean(marked[idx]);
                             const isWinning = winningCellIndices.has(idx);
                             const isJustClicked = lastClickedIdx === idx;
+                            const isRejected = rejectedTile && rejectedTile.idx === idx;
 
                             return (
                               <button
@@ -624,7 +679,8 @@ export default function PlayerApp() {
                                   'player-tile-btn',
                                   isFree ? 'is-free' : isMarked ? 'is-marked' : 'is-unmarked',
                                   isWinning ? 'is-winning-cell' : '',
-                                  isJustClicked ? 'just-clicked' : ''
+                                  isJustClicked ? 'just-clicked' : '',
+                                  isRejected ? 'is-rejected' : ''
                                 ]
                                   .filter(Boolean)
                                   .join(' ')}
@@ -710,6 +766,18 @@ export default function PlayerApp() {
             </div>
             <div className="celebration-hint">✦ 點擊任意處繼續對獎 ✦</div>
           </div>
+        </div>
+      )}
+
+      {/* 防亂點把關：點選未開出號碼時於頂部浮現紅金錯誤提示氣泡 */}
+      {invalidClickToast && (
+        <div
+          key={invalidClickToast.id}
+          className="player-invalid-click-toast"
+          role="alert"
+          onClick={() => setInvalidClickToast(null)}
+        >
+          {invalidClickToast.text}
         </div>
       )}
 

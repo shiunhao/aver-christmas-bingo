@@ -178,10 +178,17 @@ async function getDb() {
   if (firestoreInstance) return firestoreInstance;
 
   const { initializeApp, getApps } = await import('firebase/app');
-  const { getFirestore } = await import('firebase/firestore');
+  const { initializeFirestore, getFirestore } = await import('firebase/firestore');
 
   const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-  firestoreInstance = getFirestore(app);
+  try {
+    // 啟用自動長輪詢偵測，大幅提升企業防火牆／Proxy 網路下的即時同步穩定度
+    firestoreInstance = initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true
+    });
+  } catch {
+    firestoreInstance = getFirestore(app);
+  }
   return firestoreInstance;
 }
 
@@ -598,11 +605,40 @@ export async function resetAllGameAndCardsToNewRound() {
     doc(db, 'games', 'current'),
     {
       roundId: newRoundId,
+      drawnNumbers: [],
       resetAt: serverTimestamp()
     },
     { merge: true }
   );
   return newRoundId;
+}
+
+/**
+ * 主持人端專用：即時將主網實際開出的號碼清單同步至 games/current.drawnNumbers
+ * 供所有手機玩家端把關「僅允許標記已開出號碼，點未開出號碼立即阻擋並跳錯誤提示」
+ */
+export async function syncDrawnNumbersToCloud(drawnNumbers) {
+  if (!isFirebaseConfigured()) return false;
+  try {
+    const db = await getDb();
+    if (!db) return false;
+    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
+    const clean = Array.isArray(drawnNumbers)
+      ? drawnNumbers.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
+      : [];
+    await setDoc(
+      doc(db, 'games', 'current'),
+      {
+        drawnNumbers: clean,
+        drawnUpdatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.warn('同步主網已開出號碼至雲端失敗（不影響主機抽號）：', err);
+    return false;
+  }
 }
 
 /**
@@ -668,11 +704,12 @@ export async function clearAllPlayersMarksOnly() {
 }
 
 /**
- * 手機玩家端專用：統一監聽 games/current 的兩大主持人控場訊號（0 額外監聽連線）
- * 1. roundId 變更 -> 開啟全新一局（清空並重領新卡）
- * 2. clearMarksId 變更 -> 僅清空誤點紅格，完整保留原本專屬卡號！
+ * 手機玩家端專用：統一監聽 games/current 的三大主持人即時控場訊號（0 額外監聽連線）
+ * 1. drawnNumbers 變更 -> 即時同步主網實際已開出號碼清單（用於阻擋玩家提前亂點未開號碼！）
+ * 2. roundId 變更 -> 開啟全新一局（清空並重領新卡）
+ * 3. clearMarksId 變更 -> 僅清空誤點紅格，完整保留原本專屬卡號！
  */
-export function subscribeGameControl({ onNewRound, onClearMarks } = {}) {
+export function subscribeGameControl({ onNewRound, onClearMarks, onDrawnNumbersChange } = {}) {
   let unsubscribe = () => {};
   let cancelled = false;
 
@@ -687,8 +724,15 @@ export function subscribeGameControl({ onNewRound, onClearMarks } = {}) {
       unsubscribe = onSnapshot(
         roundRef,
         (snap) => {
+          const data = snap.exists() ? snap.data() || {} : {};
+
+          // 同步最新已開出號碼清單（即使文件尚未建立 drawnNumbers，亦視為空陣列 []＝尚未開獎）
+          const cloudDrawn = Array.isArray(data.drawnNumbers)
+            ? data.drawnNumbers.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
+            : [];
+          onDrawnNumbersChange?.(cloudDrawn);
+
           if (!snap.exists()) return;
-          const data = snap.data() || {};
           const newRoundId = data.roundId ? String(data.roundId) : '';
           const newClearMarksId = data.clearMarksId ? String(data.clearMarksId) : '';
 

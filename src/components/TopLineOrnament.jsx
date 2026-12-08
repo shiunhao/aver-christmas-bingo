@@ -152,7 +152,7 @@ export default function TopLineOrnament({
     }
   }, [stats.maxLines, isRolling]);
 
-  // 根據最高連線數決定聖誕主題裝飾等級
+  // 根據最高連線數決定聖誕主題裝飾等級（依需求僅顯示是否達成連線，不顯示聽牌／快連線提示）
   const tierInfo = useMemo(() => {
     const m = stats.maxLines;
     if (m === 0) {
@@ -160,10 +160,7 @@ export default function TopLineOrnament({
         tierClass: 'tier-0',
         characterEmoji: '🔔',
         badgeTitle: '聖誕連線戰況',
-        mainText:
-          stats.almostCount > 0
-            ? `🔥 ${stats.almostCount} 張卡聽牌中`
-            : '等待首條連線誕生'
+        mainText: '等待首條連線誕生'
       };
     }
     if (m === 1) {
@@ -184,7 +181,7 @@ export default function TopLineOrnament({
       return {
         tierClass: 'tier-3',
         characterEmoji: '🦌',
-        badgeTitle: '馴鹿雪橇・三線聽牌'
+        badgeTitle: '馴鹿雪橇・三線狂飆'
       };
     }
     if (m === 4) {
@@ -199,7 +196,7 @@ export default function TopLineOrnament({
       characterEmoji: '🎅',
       badgeTitle: '奇蹟大滿貫・聖誕狂歡'
     };
-  }, [stats.maxLines, stats.almostCount]);
+  }, [stats.maxLines]);
 
   return (
     <div
@@ -246,12 +243,6 @@ export default function TopLineOrnament({
               <>
                 最高 <strong className="ornament-line-num">{stats.maxLines}</strong> 條線
               </>
-            ) : stats.almostCount > 0 ? (
-              <span className="ornament-zero-text is-almost">
-                <PixelFlame />
-                <strong className="ornament-line-num">{stats.almostCount}</strong>
-                <span>張卡聽牌中</span>
-              </span>
             ) : (
               <span className="ornament-zero-text">{tierInfo.mainText}</span>
             )}

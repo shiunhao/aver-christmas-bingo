@@ -10,7 +10,8 @@ import { soundEngine } from './utils/soundEngine';
 import { getBingoLetter, getNumberPhrase } from './utils/christmasPhrases';
 import {
   resetAllGameAndCardsToNewRound,
-  clearAllPlayersMarksOnly
+  clearAllPlayersMarksOnly,
+  syncDrawnNumbersToCloud
 } from './services/cardClaimService';
 import { isFirebaseConfigured } from './config/firebaseConfig';
 import {
@@ -89,12 +90,19 @@ export default function App() {
 
   const rollTimerRef = useRef(null);
 
-  // 同步儲存至 localStorage
+  // 同步儲存至 localStorage（若主機意外重整恢復既有已開號碼，順帶補同步至雲端確保手機把關不斷鏈）
+  const initialMountSyncRef = useRef(true);
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(drawnNumbers));
     } catch {
       // 忽略寫入錯誤
+    }
+    if (initialMountSyncRef.current) {
+      initialMountSyncRef.current = false;
+      if (drawnNumbers.length > 0 && isFirebaseConfigured()) {
+        syncDrawnNumbersToCloud(drawnNumbers);
+      }
     }
   }, [drawnNumbers]);
 
@@ -205,9 +213,13 @@ export default function App() {
         const nextDelay = Math.round(42 + Math.pow(progress, 2.1) * 110);
         rollTimerRef.current = setTimeout(runStep, nextDelay);
       } else {
-        // 定格開出最終號碼！
+        // 定格開出最終號碼！同步即時廣播給全場手機端防亂點把關清單
         setDisplayNumber(targetNumber);
-        setDrawnNumbers((prev) => [...prev, targetNumber]);
+        const nextDrawnList = [...drawnNumbers, targetNumber];
+        setDrawnNumbers(nextDrawnList);
+        if (isFirebaseConfigured()) {
+          syncDrawnNumbersToCloud(nextDrawnList);
+        }
         setIsRolling(false);
         setJustRevealed(true);
         soundEngine.playDrawReveal();
@@ -384,6 +396,9 @@ export default function App() {
       } finally {
         setIsResettingCloud(false);
       }
+    } else if (isFirebaseConfigured()) {
+      // 僅重置本機主網開獎紀錄時，亦同步清空雲端已開出號碼清單
+      syncDrawnNumbersToCloud([]);
     }
 
     setIsRolling(false);
