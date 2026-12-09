@@ -73,18 +73,8 @@ const SCENES = [
     accent: '#10B981',
   },
   {
-    id: 'speech',
-    keyNum: '4',
-    icon: '🎤',
-    name: '長官祝福字卡',
-    shortName: '長官祝福',
-    desc: '品牌建築色塊 × 落地聖誕樹主視覺（自動靜音不搶麥、適合引言或長官上台）',
-    type: 'native',
-    accent: '#1D2088',
-  },
-  {
     id: 'speech-video',
-    keyNum: '5',
+    keyNum: '4',
     icon: '🎬',
     name: '長官祝福影片',
     shortName: '長官祝福影片',
@@ -92,6 +82,16 @@ const SCENES = [
     type: 'iframe',
     src: withBase('opening.html?embed=1&view=video'),
     accent: '#E11D48',
+  },
+  {
+    id: 'speech',
+    keyNum: '5',
+    icon: '🎤',
+    name: '長官祝福字卡',
+    shortName: '長官祝福',
+    desc: '品牌建築色塊 × 落地聖誕樹主視覺（自動靜音不搶麥、適合引言或長官上台）',
+    type: 'native',
+    accent: '#1D2088',
   },
   {
     id: 'bingo',
@@ -620,7 +620,7 @@ function StageView() {
         sendBingoCmd('leave');
         sendBlessingCmd('leave');
         if (isSceneEntry) {
-          // 切入鍵 5 時先停在 3.00s 第一幀待命，待轉場紅幕拉開瞬間 (340ms) 順暢自動開播 46 秒祝福影片！
+          // 切入鍵 4 時先停在 3.00s 第一幀待命，待轉場紅幕拉開瞬間 (340ms) 順暢自動開播 46 秒祝福影片！
           sendSpeechVideoCmd('prepare-video', { muted, volume });
           if (videoLaunchTimerRef.current) clearTimeout(videoLaunchTimerRef.current);
           videoLaunchTimerRef.current = setTimeout(() => {
@@ -717,7 +717,7 @@ function StageView() {
     [fadeAudio, safePlay, sendOpeningCmd, sendSpeechVideoCmd, sendBingoCmd, sendBlessingCmd]
   );
 
-  // 監聽來自開場／祝福影片 iframe 的播放狀態與 READY 握手（徹底消除鍵 5 iframe onLoad 競態造成停在白畫面！）
+  // 監聽來自開場／祝福影片 iframe 的播放狀態與 READY 握手（徹底消除鍵 4 iframe onLoad 競態造成停在白畫面！）
   useEffect(() => {
     const onOpeningState = (e) => {
       const data = e.data;
@@ -1193,12 +1193,6 @@ function StageView() {
           </ScaledStage1080>
         </div>
 
-        <div className={`scene-layer ${activeScene === 'speech' ? 'active' : 'inactive'}`}>
-          <ScaledStage1080>
-            <SpeechStageScene config={speechCfg} animKey={animKey} entryDelay={entryDelay} />
-          </ScaledStage1080>
-        </div>
-
         <div className={`scene-layer ${activeScene === 'speech-video' ? 'active' : 'inactive'}`}>
           <iframe
             ref={speechVideoFrameRef}
@@ -1218,6 +1212,12 @@ function StageView() {
               }
             }}
           />
+        </div>
+
+        <div className={`scene-layer ${activeScene === 'speech' ? 'active' : 'inactive'}`}>
+          <ScaledStage1080>
+            <SpeechStageScene config={speechCfg} animKey={animKey} entryDelay={entryDelay} />
+          </ScaledStage1080>
         </div>
 
         <div className={`scene-layer ${activeScene === 'bingo' ? 'active' : 'inactive'}`}>
@@ -1848,7 +1848,7 @@ function RemoteConsoleView() {
 
           <div className="remote-panel-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🎬 長官祝福影片（鍵 5）＆ 首頁待機（鍵 1）遙控</div>
+              <div style={{ fontSize: '14px', fontWeight: 800 }}>🎬 長官祝福影片（鍵 4）＆ 首頁待機（鍵 1）遙控</div>
               <span style={{ fontSize: '11.5px', color: '#34D399', fontWeight: 700 }}>
                 🔒 首頁已鎖定防誤觸
               </span>
@@ -1861,7 +1861,7 @@ function RemoteConsoleView() {
                   else post({ type: 'SPEECH_VIDEO_CMD', cmd: 'play-main', fromStart: true });
                 }}
               >
-                ▶ 播放長官祝福影片（鍵 5）
+                ▶ 播放長官祝福影片（鍵 4）
               </button>
               <button
                 className="remote-action-btn"
@@ -2696,7 +2696,7 @@ function RemoteConsoleView() {
 
           <div className="remote-panel-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🎤 長官祝福・即時字卡設定</div>
+              <div style={{ fontSize: '14px', fontWeight: 800 }}>🎤 長官祝福字卡（鍵 5）・即時字卡設定</div>
               <button
                 className="remote-action-btn"
                 style={{ padding: '4px 10px', fontSize: '12px' }}
