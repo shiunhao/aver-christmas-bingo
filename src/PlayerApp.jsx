@@ -10,8 +10,11 @@ import {
   clearLocalPlayerCardAndMarks,
   saveLocalRoundId,
   saveLocalClearMarksId,
-  subscribeGameControl
+  subscribeGameControl,
+  getInitialCloudDrawnNumbers,
+  fetchCloudDrawnNumbersOnce
 } from './services/cardClaimService';
+import { isFirebaseConfigured } from './config/firebaseConfig';
 import { evaluateBingoLines } from './utils/bingoEngine';
 import { soundEngine } from './utils/soundEngine';
 import {
@@ -244,11 +247,36 @@ export default function PlayerApp() {
         setLoading(true);
         const claimed = await getOrClaimPlayerCard();
         if (!mounted) return;
+        // 若領卡階段已順手讀到雲端開獎清單，於第 0 毫秒即刻啟用防亂點（0 空窗期）並先行過濾未開獎殘留紅格
+        const initialCloudDrawn = getInitialCloudDrawnNumbers();
+        if (Array.isArray(initialCloudDrawn)) {
+          cloudDrawnSetRef.current = new Set(initialCloudDrawn);
+          cloudDrawnSyncedRef.current = true;
+        }
         // 預覽測試卡 (?card=xxxx) 一律由乾淨空盤開始，絕不讀取或汙染正式 localStorage 紅格進度
-        const savedMarks =
+        let savedMarks =
           claimed.claimMode === 'url_preview'
             ? Array.from({ length: 25 }, (_, i) => i === 12)
             : loadSavedMarks(claimed.cardNo);
+        if (
+          claimed.claimMode !== 'url_preview' &&
+          cloudDrawnSyncedRef.current &&
+          Array.isArray(claimed.grid)
+        ) {
+          let purged = false;
+          savedMarks = savedMarks.map((val, idx) => {
+            if (idx === 12) return true;
+            if (!val) return false;
+            if (!cloudDrawnSetRef.current.has(Number(claimed.grid[idx]))) {
+              purged = true;
+              return false;
+            }
+            return true;
+          });
+          if (purged) {
+            saveMarksToLocal(claimed.cardNo, savedMarks);
+          }
+        }
         const initialEval = evaluateBingoLines(savedMarks);
         prevLineIdsRef.current = new Set(initialEval.completedLines.map((l) => l.id));
 
@@ -542,13 +570,18 @@ export default function PlayerApp() {
       const currentMarked = markedRef.current;
       const willBeMarked = !currentMarked[idx];
 
-      // 防亂點把關：正式遊戲連線狀態下，點選「尚未開出」之號碼立即攔截、搖頭抖動並跳錯誤提示！
-      if (
-        willBeMarked &&
-        currentCard &&
-        currentCard.claimMode !== 'url_preview' &&
-        cloudDrawnSyncedRef.current
-      ) {
+      // 防亂點把關（零空窗嚴格模式）：正式遊戲下點選「尚未開出」之號碼一律立即攔截、搖頭抖動並跳錯誤提示！
+      if (willBeMarked && currentCard && currentCard.claimMode !== 'url_preview' && isFirebaseConfigured()) {
+        if (!cloudDrawnSyncedRef.current) {
+          triggerInvalidTileFeedback(idx, '⏳ 正在同步大螢幕最新開獎號碼，請稍候 1 秒再點選！');
+          fetchCloudDrawnNumbersOnce().then((list) => {
+            if (Array.isArray(list)) {
+              cloudDrawnSetRef.current = new Set(list);
+              cloudDrawnSyncedRef.current = true;
+            }
+          });
+          return;
+        }
         const cellNum = Number(currentCard.grid[idx]);
         if (cloudDrawnSetRef.current.size === 0) {
           triggerInvalidTileFeedback(idx, '⛔ 主持人尚未開獎，請等大螢幕抽出號碼後再點選！');

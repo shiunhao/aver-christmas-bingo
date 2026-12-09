@@ -17,6 +17,35 @@ const DEFAULT_ROUND_ID = 'round_1';
 
 let cachedPool = null;
 let firestoreInstance = null;
+let latestCloudDrawnNumbers = null;
+
+/**
+ * 取得領卡階段順手讀取到的最新雲端已開出號碼（若尚未取得回傳 null，供 PlayerApp 第 0 毫秒立即啟動防亂點）
+ */
+export function getInitialCloudDrawnNumbers() {
+  return latestCloudDrawnNumbers;
+}
+
+/**
+ * 手動單次補抓雲端最新已開出號碼清單（供網路抖動或 onSnapshot 尚未回傳時即時補同步）
+ */
+export async function fetchCloudDrawnNumbersOnce() {
+  if (!isFirebaseConfigured()) return null;
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    const { doc, getDoc } = await import('firebase/firestore');
+    const snap = await getDoc(doc(db, 'games', 'current'));
+    const data = snap.exists() ? snap.data() || {} : {};
+    const clean = Array.isArray(data.drawnNumbers)
+      ? data.drawnNumbers.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
+      : [];
+    latestCloudDrawnNumbers = clean;
+    return clean;
+  } catch {
+    return null;
+  }
+}
 
 export function getSavedLocalRoundId() {
   try {
@@ -292,6 +321,13 @@ export async function getOrClaimPlayerCard() {
           const gData = roundSnap.data() || {};
           if (gData.roundId) cloudRoundId = String(gData.roundId);
           if (gData.clearMarksId) cloudClearMarksId = String(gData.clearMarksId);
+          latestCloudDrawnNumbers = Array.isArray(gData.drawnNumbers)
+            ? gData.drawnNumbers
+                .map((n) => Number(n))
+                .filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
+            : [];
+        } else {
+          latestCloudDrawnNumbers = [];
         }
       }
     } catch {
