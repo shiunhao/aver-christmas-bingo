@@ -60,6 +60,10 @@ class SoundEngine {
   }
 
   ensureContext() {
+    // 快速路徑：音訊引擎已就緒且運行中時直接回傳，確保點格零額外開銷
+    if (this.ctx && this.ctx.state === 'running') {
+      return this.ctx;
+    }
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {

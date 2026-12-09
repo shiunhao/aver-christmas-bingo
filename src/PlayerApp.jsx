@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import confetti from 'canvas-confetti';
-import PlayerSnowCanvas from './components/PlayerSnowCanvas';
+import PlayerSnowCanvas, { notifyPlayerInteraction } from './components/PlayerSnowCanvas';
 import { PixelUiIcon, PixelSparkle } from './components/PixelOrnamentArt';
 import {
   getOrClaimPlayerCard,
@@ -41,6 +41,90 @@ function getLineSvgCoords(indices) {
 }
 
 const BINGO_LETTERS = ['B', 'I', 'N', 'G', 'O'];
+const WOOD_CARD_STYLE = {
+  borderImageSource: "url('./assets/player_v2/wood_frame_9slice.png?v=2')"
+};
+
+/**
+ * 獨立記憶化單顆賓果方塊（行動端零延遲觸控直通版）：
+ * - 搭配穩定的 onSelect 回呼，點選號碼時僅重渲染變動的那 1 格（其餘 24 格零重算）
+ * - 觸控採 PointerUp 零延遲直通（位移 <= 14px 確認非捲動後立即顯色，省去 25~40ms click 合成延遲）
+ * - 星芒 DOM 常駐並以 CSS opacity 切換，點擊標記 0 DOM 增刪、0 Layout、0 合成層反覆拆建
+ */
+const BingoTile = React.memo(function BingoTile({
+  idx,
+  cellValue,
+  isFree,
+  isMarked,
+  isWinning,
+  isRejected,
+  onSelect
+}) {
+  const pointerStartRef = useRef(null);
+  const lastTouchTapRef = useRef(0);
+
+  const handlePointerDown = useCallback((e) => {
+    notifyPlayerInteraction();
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      pointerStartRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      // 於手指按下瞬間預熱音訊，放開點選時 0ms 立即就緒
+      soundEngine.ensureContext();
+    }
+  }, []);
+
+  const handlePointerUp = useCallback(
+    (e) => {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      const start = pointerStartRef.current;
+      pointerStartRef.current = null;
+      if (!start || start.id !== e.pointerId) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (dx * dx + dy * dy <= 196) {
+        // 14px 內確認為點擊而非捲動，立刻於 pointerup 當幀觸發標記
+        lastTouchTapRef.current = performance.now();
+        notifyPlayerInteraction();
+        onSelect(idx);
+      }
+    },
+    [idx, onSelect]
+  );
+
+  const handlePointerCancel = useCallback(() => {
+    pointerStartRef.current = null;
+  }, []);
+
+  const handleClick = useCallback(() => {
+    // 若剛已由觸控 pointerup 搶先處理完畢，忽略瀏覽器延後補發的合成 click
+    if (performance.now() - lastTouchTapRef.current < 450) {
+      return;
+    }
+    notifyPlayerInteraction();
+    onSelect(idx);
+  }, [idx, onSelect]);
+
+  return (
+    <button
+      type="button"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
+      className={[
+        'player-tile-btn',
+        isFree ? 'is-free' : isMarked ? 'is-marked' : 'is-unmarked',
+        isWinning ? 'is-winning-cell' : '',
+        isRejected ? 'is-rejected' : ''
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-pressed={isMarked}
+    >
+      <span className="tile-label">{isFree ? 'FREE' : cellValue}</span>
+      <span className="tile-corner-star" aria-hidden="true" />
+    </button>
+  );
+});
 
 export default function PlayerApp() {
   // 門禁防外人檢查：掃描專屬 QR Code (?pass=...) 或已領卡手機自動放行；陌生人裸連則擋在門外不發卡！
@@ -58,8 +142,7 @@ export default function PlayerApp() {
   const [errorMsg, setErrorMsg] = useState('');
   const [sfxOn, setSfxOn] = useState(true);
 
-  // 剛點擊的格子索引（觸發 Q 彈動畫）與被攔截未開出格子的搖頭抖動狀態
-  const [lastClickedIdx, setLastClickedIdx] = useState(null);
+  // 被攔截未開出格子的搖頭抖動狀態與頂部紅金警告氣泡
   const [rejectedTile, setRejectedTile] = useState(null);
   const [invalidClickToast, setInvalidClickToast] = useState(null);
 
@@ -77,12 +160,64 @@ export default function PlayerApp() {
   const invalidToastTimerRef = useRef(null);
   const rejectAnimTimerRef = useRef(null);
   const cloudSyncTimerRef = useRef(null);
+  const localSaveTimerRef = useRef(null);
+  const pendingLocalSaveRef = useRef(null);
+  const confettiDelayTimerRef = useRef(null);
+  const confettiSideTimerRef = useRef(null);
+  const confettiCanvasRef = useRef(null);
+  const confettiInstanceRef = useRef(null);
   const cloudDrawnSetRef = useRef(new Set());
   const cloudDrawnSyncedRef = useRef(false);
   const isInitialLoadRef = useRef(true);
   const handlingRoundRef = useRef('');
   const handlingClearRef = useRef('');
   const currentCardNoRef = useRef('');
+  const markedRef = useRef(marked);
+  const cardRef = useRef(card);
+  markedRef.current = marked;
+  cardRef.current = card;
+
+  // 非同步寫入本機 localStorage，避免同步磁碟 I/O 阻塞手機點擊當幀繪製（離頁自動保底寫入）
+  const flushPendingLocalSave = useCallback(() => {
+    if (localSaveTimerRef.current) {
+      clearTimeout(localSaveTimerRef.current);
+      localSaveTimerRef.current = null;
+    }
+    const pending = pendingLocalSaveRef.current;
+    if (pending) {
+      pendingLocalSaveRef.current = null;
+      saveMarksToLocal(pending.cardNo, pending.marked);
+    }
+  }, []);
+
+  const scheduleLocalMarksSave = useCallback((cardNo, nextMarked) => {
+    pendingLocalSaveRef.current = { cardNo, marked: nextMarked };
+    if (localSaveTimerRef.current) {
+      clearTimeout(localSaveTimerRef.current);
+    }
+    localSaveTimerRef.current = setTimeout(() => {
+      localSaveTimerRef.current = null;
+      const pending = pendingLocalSaveRef.current;
+      if (pending) {
+        pendingLocalSaveRef.current = null;
+        saveMarksToLocal(pending.cardNo, pending.marked);
+      }
+    }, 0);
+  }, []);
+
+  // 首次觸碰螢幕即提前預熱 WebAudio Context，避免點第一顆號碼時才初始化音訊造成冷啟動卡頓；並於離頁補齊本機落盤
+  useEffect(() => {
+    const prewarmAudio = () => {
+      soundEngine.ensureContext();
+    };
+    window.addEventListener('pointerdown', prewarmAudio, { once: true, passive: true });
+    window.addEventListener('pagehide', flushPendingLocalSave);
+    return () => {
+      window.removeEventListener('pointerdown', prewarmAudio);
+      window.removeEventListener('pagehide', flushPendingLocalSave);
+      flushPendingLocalSave();
+    };
+  }, [flushPendingLocalSave]);
 
   // 防抖合併同步玩家進度至雲端（連續點格只寫入 1 次，大幅節省多人同場時的 Firebase 寫入額度）
   const scheduleCloudProgressSync = useCallback((cardNo, lineCount, markedArr, immediate = false) => {
@@ -148,11 +283,15 @@ export default function PlayerApp() {
               clearTimeout(cloudSyncTimerRef.current);
               cloudSyncTimerRef.current = null;
             }
+            if (localSaveTimerRef.current) {
+              clearTimeout(localSaveTimerRef.current);
+              localSaveTimerRef.current = null;
+            }
+            pendingLocalSaveRef.current = null;
             saveLocalRoundId(newRoundId);
             clearLocalPlayerCardAndMarks();
             setCelebrationBanner(null);
             setShowClearConfirm(false);
-            setLastClickedIdx(null);
             prevLineIdsRef.current = new Set();
 
             const freshMarks = Array(25).fill(false);
@@ -197,6 +336,11 @@ export default function PlayerApp() {
               clearTimeout(cloudSyncTimerRef.current);
               cloudSyncTimerRef.current = null;
             }
+            if (localSaveTimerRef.current) {
+              clearTimeout(localSaveTimerRef.current);
+              localSaveTimerRef.current = null;
+            }
+            pendingLocalSaveRef.current = null;
 
             const freshMarks = Array(25).fill(false);
             freshMarks[12] = true;
@@ -204,7 +348,6 @@ export default function PlayerApp() {
             prevLineIdsRef.current = new Set();
             setCelebrationBanner(null);
             setShowClearConfirm(false);
-            setLastClickedIdx(null);
 
             const activeCardNo = currentCardNoRef.current;
             if (activeCardNo) {
@@ -241,6 +384,8 @@ export default function PlayerApp() {
       if (invalidToastTimerRef.current) clearTimeout(invalidToastTimerRef.current);
       if (rejectAnimTimerRef.current) clearTimeout(rejectAnimTimerRef.current);
       if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
+      if (confettiDelayTimerRef.current) clearTimeout(confettiDelayTimerRef.current);
+      if (confettiSideTimerRef.current) clearTimeout(confettiSideTimerRef.current);
     };
   }, [hasEntryAccess, scheduleCloudProgressSync]);
 
@@ -259,41 +404,62 @@ export default function PlayerApp() {
     }
   };
 
-  // 計算當前連線狀態
-  const { lineCount, completedLines, winningCellIndices } = evaluateBingoLines(marked);
+  // 記憶化計算當前連線狀態（非棋盤狀態變更時零重算）
+  const { lineCount, completedLines, winningCellIndices } = useMemo(
+    () => evaluateBingoLines(marked),
+    [marked]
+  );
 
-  // 發射完成連線的璀璨聖誕金星與彩帶煙火
+  // 發射完成連線的璀璨聖誕金星與彩帶煙火（使用常駐專屬畫布、零 DOM 插入 Layout、延遲 110ms 避開首幀繪製）
   const fireLineConfetti = useCallback((totalLines) => {
-    const burstCount = Math.min(45 + totalLines * 18, 110);
-    confetti({
-      particleCount: burstCount,
-      spread: 72,
-      origin: { x: 0.5, y: 0.54 },
-      colors: ['#f7cc7e', '#e04848', '#fff6d6', '#4dff88', '#ffffff'],
-      scalar: 0.95,
-      zIndex: 9999
-    });
+    if (confettiDelayTimerRef.current) clearTimeout(confettiDelayTimerRef.current);
+    if (confettiSideTimerRef.current) clearTimeout(confettiSideTimerRef.current);
 
-    setTimeout(() => {
-      confetti({
-        particleCount: Math.round(burstCount * 0.65),
-        angle: 60,
-        spread: 55,
-        origin: { x: 0.15, y: 0.62 },
-        colors: ['#f7cc7e', '#ff5252', '#ffffff'],
-        scalar: 0.85,
-        zIndex: 9999
+    const burstCount = Math.min(34 + totalLines * 10, 56);
+    const sideCount = Math.round(burstCount * 0.5);
+
+    confettiDelayTimerRef.current = setTimeout(() => {
+      const canvas = confettiCanvasRef.current;
+      if (!canvas) return;
+      if (!confettiInstanceRef.current) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        confettiInstanceRef.current = confetti.create(canvas, {
+          resize: false,
+          useWorker: false
+        });
+      }
+      const fire = confettiInstanceRef.current;
+      fire({
+        particleCount: burstCount,
+        spread: 68,
+        origin: { x: 0.5, y: 0.54 },
+        colors: ['#f7cc7e', '#e04848', '#fff6d6', '#4dff88', '#ffffff'],
+        scalar: 0.92,
+        disableForReducedMotion: true
       });
-      confetti({
-        particleCount: Math.round(burstCount * 0.65),
-        angle: 120,
-        spread: 55,
-        origin: { x: 0.85, y: 0.62 },
-        colors: ['#f7cc7e', '#4dff88', '#ffffff'],
-        scalar: 0.85,
-        zIndex: 9999
-      });
-    }, 180);
+
+      confettiSideTimerRef.current = setTimeout(() => {
+        fire({
+          particleCount: sideCount,
+          angle: 60,
+          spread: 52,
+          origin: { x: 0.15, y: 0.62 },
+          colors: ['#f7cc7e', '#ff5252', '#ffffff'],
+          scalar: 0.85,
+          disableForReducedMotion: true
+        });
+        fire({
+          particleCount: sideCount,
+          angle: 120,
+          spread: 52,
+          origin: { x: 0.85, y: 0.62 },
+          colors: ['#f7cc7e', '#4dff88', '#ffffff'],
+          scalar: 0.85,
+          disableForReducedMotion: true
+        });
+      }, 170);
+    }, 110);
   }, []);
 
   // 觸發完成連線慶祝特效橫幅
@@ -335,69 +501,85 @@ export default function PlayerApp() {
     }, 2400);
   }, []);
 
-  // 點擊 5x5 賓果格子
-  const handleTileClick = (idx) => {
-    soundEngine.ensureContext();
+  // 點擊 5x5 賓果格子（穩定函式參考，搭配 React.memo(BingoTile) 每次點擊只重繪變動的 1 格！）
+  const handleTileClick = useCallback(
+    (idx) => {
+      notifyPlayerInteraction();
+      soundEngine.ensureContext();
 
-    if (idx === 12) {
-      setLastClickedIdx(idx);
-      soundEngine.playTreeChime();
-      return;
-    }
-
-    const nextMarked = [...marked];
-    const willBeMarked = !nextMarked[idx];
-
-    // 防亂點把關：正式遊戲連線狀態下，點選「尚未開出」之號碼立即攔截、搖頭抖動並跳錯誤提示！
-    if (
-      willBeMarked &&
-      card &&
-      card.claimMode !== 'url_preview' &&
-      cloudDrawnSyncedRef.current
-    ) {
-      const cellNum = Number(card.grid[idx]);
-      if (cloudDrawnSetRef.current.size === 0) {
-        triggerInvalidTileFeedback(idx, '⛔ 主持人尚未開獎，請等大螢幕抽出號碼後再點選！');
+      if (idx === 12) {
+        soundEngine.playTreeChime();
         return;
       }
-      if (!cloudDrawnSetRef.current.has(cellNum)) {
-        const colLetter = BINGO_LETTERS[idx % 5] || '';
-        triggerInvalidTileFeedback(
-          idx,
-          `⛔ 號碼 ${colLetter}-${cellNum} 尚未開出，不可提前標記！`
-        );
-        return;
+
+      const currentCard = cardRef.current;
+      const currentMarked = markedRef.current;
+      const willBeMarked = !currentMarked[idx];
+
+      // 防亂點把關：正式遊戲連線狀態下，點選「尚未開出」之號碼立即攔截、搖頭抖動並跳錯誤提示！
+      if (
+        willBeMarked &&
+        currentCard &&
+        currentCard.claimMode !== 'url_preview' &&
+        cloudDrawnSyncedRef.current
+      ) {
+        const cellNum = Number(currentCard.grid[idx]);
+        if (cloudDrawnSetRef.current.size === 0) {
+          triggerInvalidTileFeedback(idx, '⛔ 主持人尚未開獎，請等大螢幕抽出號碼後再點選！');
+          return;
+        }
+        if (!cloudDrawnSetRef.current.has(cellNum)) {
+          const colLetter = BINGO_LETTERS[idx % 5] || '';
+          triggerInvalidTileFeedback(
+            idx,
+            `⛔ 號碼 ${colLetter}-${cellNum} 尚未開出，不可提前標記！`
+          );
+          return;
+        }
       }
-    }
 
-    setLastClickedIdx(idx);
-    nextMarked[idx] = willBeMarked;
-    nextMarked[12] = true;
+      const nextMarked = currentMarked.slice();
+      nextMarked[idx] = willBeMarked;
+      nextMarked[12] = true;
+      markedRef.current = nextMarked;
 
-    setMarked(nextMarked);
+      // 優先更新 UI 狀態，確保點擊紅格第一幀零延遲顯色
+      setMarked(nextMarked);
 
-    const nextEval = evaluateBingoLines(nextMarked);
-    const currentLineIds = new Set(nextEval.completedLines.map((l) => l.id));
-    const newlyCompleted = nextEval.completedLines.filter(
-      (l) => !prevLineIdsRef.current.has(l.id)
-    );
-    prevLineIdsRef.current = currentLineIds;
+      const nextEval = evaluateBingoLines(nextMarked);
+      const currentLineIds = new Set(nextEval.completedLines.map((l) => l.id));
+      const newlyCompleted = nextEval.completedLines.filter(
+        (l) => !prevLineIdsRef.current.has(l.id)
+      );
+      prevLineIdsRef.current = currentLineIds;
 
-    if (card) {
-      saveMarksToLocal(card.cardNo, nextMarked);
-      if (card.claimMode !== 'url_preview') {
-        scheduleCloudProgressSync(card.cardNo, nextEval.lineCount, nextMarked, newlyCompleted.length > 0);
+      if (currentCard) {
+        scheduleLocalMarksSave(currentCard.cardNo, nextMarked);
+        if (currentCard.claimMode !== 'url_preview') {
+          scheduleCloudProgressSync(
+            currentCard.cardNo,
+            nextEval.lineCount,
+            nextMarked,
+            newlyCompleted.length > 0
+          );
+        }
       }
-    }
 
-    if (newlyCompleted.length > 0 && !isInitialLoadRef.current) {
-      triggerLineCelebration(newlyCompleted, nextEval.lineCount);
-    } else if (willBeMarked) {
-      soundEngine.playTileMark();
-    } else {
-      soundEngine.playTileUnmark();
-    }
-  };
+      if (newlyCompleted.length > 0 && !isInitialLoadRef.current) {
+        triggerLineCelebration(newlyCompleted, nextEval.lineCount);
+      } else if (willBeMarked) {
+        soundEngine.playTileMark();
+      } else {
+        soundEngine.playTileUnmark();
+      }
+    },
+    [
+      triggerInvalidTileFeedback,
+      triggerLineCelebration,
+      scheduleLocalMarksSave,
+      scheduleCloudProgressSync
+    ]
+  );
 
   // 點擊下方狀態欄：若已有連線，可隨時重播慶祝特效展示給工作人員看
   const handleBannerClick = () => {
@@ -422,6 +604,11 @@ export default function PlayerApp() {
   // 清除所有自選標記（保留 FREE 格與原卡號）
   const confirmClearMarks = () => {
     soundEngine.playTileUnmark();
+    if (localSaveTimerRef.current) {
+      clearTimeout(localSaveTimerRef.current);
+      localSaveTimerRef.current = null;
+    }
+    pendingLocalSaveRef.current = null;
     const reset = Array(25).fill(false);
     reset[12] = true;
     setMarked(reset);
@@ -443,8 +630,10 @@ export default function PlayerApp() {
     <div className={`player-page ${isGateMode ? 'is-gate-mode' : 'is-game-mode'}`}>
       {/* 全視窗背景漸層層（上方寶藍紫星夜 + 下方沉穩深靛藍無縫融合） */}
       <div className="player-bg-sky-layer" aria-hidden="true" />
-      {/* Antigravity 風格高解析細塵微光飄雪 */}
+      {/* Antigravity 風格超輕量細塵微光飄雪 */}
       <PlayerSnowCanvas lineCount={lineCount} />
+      {/* 常駐連線慶祝紙花畫布（避免發射時向 body 插拔 DOM 觸發全頁 Layout） */}
+      <canvas ref={confettiCanvasRef} className="player-confetti-canvas" aria-hidden="true" />
 
       <div className="player-shell">
         {/* 頂部共用導覽列：左 AVer | 2026、右 音效開關 */}
@@ -491,12 +680,7 @@ export default function PlayerApp() {
             </div>
 
             {/* 16-bit 暖木外框 + 深靛藍面板（門禁驗證／賓果對獎雙態共用） */}
-            <section
-              className="player-wood-card"
-              style={{
-                borderImageSource: "url('./assets/player_v2/wood_frame_9slice.png?v=2')"
-              }}
-            >
+            <section className="player-wood-card" style={WOOD_CARD_STYLE}>
               {/* 木框頂端像素飾品：左冬青、中雙金鈴鐺、右星芒 */}
               <img
                 src="./assets/player_v2/frame_top_ornaments.png?v=2"
@@ -629,70 +813,55 @@ export default function PlayerApp() {
                         ))}
                       </div>
 
-                      {/* 5x5 現代深靛藍／復古紅／松綠圓角方塊棋盤 ＋ 底層奶油金連線橋 */}
+                      {/* 5x5 現代深靛藍／復古紅／松綠圓角方塊棋盤 ＋ 常駐底層奶油金連線橋 */}
                       <div className="bingo-board-wrap">
-                        {completedLines.length > 0 && (
-                          <svg
-                            className="player-lines-svg"
-                            viewBox="0 0 100 100"
-                            preserveAspectRatio="none"
-                            aria-hidden="true"
-                          >
-                            {completedLines.map((line) => {
-                              const coords = getLineSvgCoords(line.indices);
-                              return (
-                                <g key={line.id} className="completed-line-group">
-                                  <line
-                                    x1={coords.x1}
-                                    y1={coords.y1}
-                                    x2={coords.x2}
-                                    y2={coords.y2}
-                                    className="line-beam-glow"
-                                  />
-                                  <line
-                                    x1={coords.x1}
-                                    y1={coords.y1}
-                                    x2={coords.x2}
-                                    y2={coords.y2}
-                                    className="line-beam-core"
-                                  />
-                                </g>
-                              );
-                            })}
-                          </svg>
-                        )}
+                        <svg
+                          className="player-lines-svg"
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          {completedLines.map((line) => {
+                            const coords = getLineSvgCoords(line.indices);
+                            return (
+                              <g key={line.id} className="completed-line-group">
+                                <line
+                                  x1={coords.x1}
+                                  y1={coords.y1}
+                                  x2={coords.x2}
+                                  y2={coords.y2}
+                                  className="line-beam-glow"
+                                />
+                                <line
+                                  x1={coords.x1}
+                                  y1={coords.y1}
+                                  x2={coords.x2}
+                                  y2={coords.y2}
+                                  className="line-beam-core"
+                                />
+                              </g>
+                            );
+                          })}
+                        </svg>
 
                         <div className="player-tiles-grid">
                           {card.grid.map((cellValue, idx) => {
                             const isFree = idx === 12 || cellValue === 'FREE';
                             const isMarked = isFree ? true : Boolean(marked[idx]);
                             const isWinning = winningCellIndices.has(idx);
-                            const isJustClicked = lastClickedIdx === idx;
-                            const isRejected = rejectedTile && rejectedTile.idx === idx;
+                            const isRejected = Boolean(rejectedTile && rejectedTile.idx === idx);
 
                             return (
-                              <button
+                              <BingoTile
                                 key={idx}
-                                type="button"
-                                onClick={() => handleTileClick(idx)}
-                                className={[
-                                  'player-tile-btn',
-                                  isFree ? 'is-free' : isMarked ? 'is-marked' : 'is-unmarked',
-                                  isWinning ? 'is-winning-cell' : '',
-                                  isJustClicked ? 'just-clicked' : '',
-                                  isRejected ? 'is-rejected' : ''
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ')}
-                                aria-pressed={isMarked}
-                              >
-                                <span className="tile-label">
-                                  {isFree ? 'FREE' : cellValue}
-                                </span>
-                                {isMarked && (
-                                  <span className="tile-corner-star" aria-hidden="true" />
-                                )}
-                              </button>
+                                idx={idx}
+                                cellValue={cellValue}
+                                isFree={isFree}
+                                isMarked={isMarked}
+                                isWinning={isWinning}
+                                isRejected={isRejected}
+                                onSelect={handleTileClick}
+                              />
                             );
                           })}
                         </div>

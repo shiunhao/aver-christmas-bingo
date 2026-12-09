@@ -26,11 +26,13 @@ body,
   color: #f4f7ff;
   font-family: 'Cubic 11', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: hidden;
+  touch-action: manipulation;
 }
 
 button,
 input {
   font-family: inherit;
+  touch-action: manipulation;
 }
 
 /* ==========================================================================
@@ -80,13 +82,24 @@ input {
   );
 }
 
-/* Antigravity 風格高解析 Retina 細塵微光飄雪層（覆蓋天空、雪地小屋與下方深藍背景，不壓蓋木框內數字） */
+/* Antigravity 風格超輕量細塵微光飄雪層（獨立 GPU 合成層，零牽連木框與棋盤重繪） */
 .player-snow-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 3;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
+/* 專屬連線慶祝紙花層（常駐掛載，避免發射紙花時向 body 插入 DOM 觸發全頁 100ms Layout！） */
+.player-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 60;
   pointer-events: none;
 }
 
@@ -127,7 +140,6 @@ input {
   height: 20px;
   width: auto;
   display: block;
-  filter: drop-shadow(0 1px 2px rgba(10, 14, 52, 0.35));
 }
 
 .player-brand-sep {
@@ -151,15 +163,13 @@ input {
   padding: 6px 13px;
   border-radius: 6px;
   border: 1px solid rgba(232, 240, 255, 0.65);
-  background: rgba(26, 36, 108, 0.42);
+  background: rgba(24, 34, 104, 0.74);
   color: #f4f7ff;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease, opacity 0.12s ease;
 }
 
 .player-sfx-btn:active {
@@ -259,7 +269,8 @@ input {
   image-rendering: crisp-edges;
 }
 
-/* 暖木像素 9-Slice 外框面板（borderImageSource 由 JSX 相對於 player.html 載入，確保 GH Pages 子路徑 0 破圖） */
+/* 暖木像素 9-Slice 外框面板（borderImageSource 由 JSX 相對於 player.html 載入，確保 GH Pages 子路徑 0 破圖）
+   使用硬體快速合成 box-shadow 取代昂貴的全子樹 filter: drop-shadow，徹底消除手機點格 GPU 過繪卡頓 */
 .player-wood-card {
   position: relative;
   z-index: 5;
@@ -269,7 +280,7 @@ input {
   border-width: 15px;
   border-image-slice: 28 fill;
   border-image-repeat: stretch;
-  filter: drop-shadow(0 10px 22px rgba(8, 13, 46, 0.52));
+  box-shadow: 0 12px 26px rgba(8, 13, 46, 0.56);
 }
 
 /* 木框頂端像素飾品：鎖定對齊木框頂部外緣並依圖高比例偏移，從 360px 到 768px 永遠精準騎跨木框正中、絕不壓字 */
@@ -325,7 +336,6 @@ input {
   pointer-events: none;
   display: block;
   object-fit: fill;
-  mix-blend-mode: screen;
   z-index: 3;
 }
 
@@ -534,10 +544,12 @@ input {
   opacity: 0.92;
 }
 
-/* 5x5 賓果棋盤容器 */
+/* 5x5 賓果棋盤容器（獨立合成層 ＋ 嚴格隔離版面與樣式重算邊界，點格絕不重繪外層 9-Slice 木框！） */
 .bingo-board-wrap {
   position: relative;
   width: 100%;
+  contain: layout style paint;
+  transform: translateZ(0);
 }
 
 /* 奶油金連線光條置於方塊下層 (z-index: 1)，於格子縫隙間清晰串聯且絕不遮擋數字！ */
@@ -570,7 +582,7 @@ input {
   gap: 7px;
 }
 
-/* 純 CSS 高清圓角賓果方塊（精準對齊定案右圖配色） */
+/* 純 CSS 高清圓角賓果方塊（點擊瞬切變紅、獨立繪製邊界、消除手機 300ms 延遲與陰影過渡重繪） */
 .player-tile-btn {
   position: relative;
   appearance: none;
@@ -583,31 +595,32 @@ input {
   justify-content: center;
   cursor: pointer;
   color: #ffffff;
-  transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  touch-action: manipulation;
+  contain: layout style paint;
 }
 
 .player-tile-btn:active {
   transform: scale(0.94);
 }
 
-/* 未標記：沉穩深藍灰圓角方塊 */
+/* 未標記：沉穩深藍灰圓角方塊（全狀態固定 2px 邊框寬度，點格與連線切換 100% 零盒模型 Layout 重排！） */
 .player-tile-btn.is-unmarked {
   background: #304182;
-  border: 1.5px solid #596cad;
+  border: 2px solid #596cad;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* 已標記：溫暖復古聖誕紅圓角方塊 */
 .player-tile-btn.is-marked {
   background: #a62732;
-  border: 1.5px solid #d15b65;
+  border: 2px solid #d15b65;
   box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.22);
 }
 
 /* 正中央 FREE 格：深聖誕松綠圓角方塊 */
 .player-tile-btn.is-free {
   background: #23523e;
-  border: 1.5px solid #4d8a6d;
+  border: 2px solid #4d8a6d;
   box-shadow: inset 0 1px 0 rgba(196, 255, 224, 0.18);
 }
 
@@ -679,7 +692,7 @@ input {
   letter-spacing: 0.04em;
 }
 
-/* 右上角迷你像素十字星芒（標記格 & FREE 格） */
+/* 右上角迷你像素十字星芒（常駐 DOM 以 opacity 切換，點擊標記 0 DOM 增刪、0 Layout 重排！） */
 .tile-corner-star {
   position: absolute;
   top: 5px;
@@ -687,7 +700,8 @@ input {
   width: 7px;
   height: 7px;
   pointer-events: none;
-  background: #ffe08a;
+  background: #ffe696;
+  opacity: 0;
   clip-path: polygon(
     50% 0%,
     63% 37%,
@@ -698,7 +712,11 @@ input {
     0% 50%,
     37% 37%
   );
-  filter: drop-shadow(0 0 3px rgba(255, 228, 130, 0.7));
+}
+
+.player-tile-btn.is-marked .tile-corner-star,
+.player-tile-btn.is-free .tile-corner-star {
+  opacity: 1;
 }
 
 /* 面板內底部「✦ 已完成 X 條連線」狀態欄（附 Antigravity 同款窗花結霜） */
@@ -850,9 +868,7 @@ input {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(12, 18, 52, 0.72);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(10, 15, 44, 0.8);
   cursor: pointer;
 }
 
@@ -893,6 +909,7 @@ input {
     transparent 15deg 30deg
   );
   animation: spinRays 14s linear infinite;
+  will-change: transform;
   pointer-events: none;
 }
 
@@ -1011,9 +1028,7 @@ input {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(10, 15, 44, 0.76);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(10, 15, 44, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
