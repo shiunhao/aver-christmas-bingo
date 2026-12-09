@@ -238,7 +238,7 @@ input {
 .player-card-anchor::before {
   content: '';
   position: absolute;
-  top: 2px;
+  top: 0;
   left: -50vw;
   right: -50vw;
   bottom: -100vh;
@@ -283,14 +283,14 @@ input {
   box-shadow: 0 12px 26px rgba(8, 13, 46, 0.56);
 }
 
-/* 木框頂端像素飾品：鎖定對齊木框頂部外緣並依圖高比例偏移，從 360px 到 768px 永遠精準騎跨木框正中、絕不壓字 */
+/* 木框頂端像素飾品：鎖定騎坐於暖橘木框上緣正中（不墜入下方深靛藍面板交界線），從 360px 到桌機寬度皆 0 裁切、0 壓字 */
 .player-frame-ornaments {
   position: absolute;
   left: -15px;
   right: -15px;
   width: calc(100% + 30px);
   top: -15px;
-  transform: translateY(-73%);
+  transform: translateY(-82%);
   height: auto;
   z-index: 12;
   pointer-events: none;

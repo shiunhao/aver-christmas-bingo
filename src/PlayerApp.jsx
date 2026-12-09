@@ -717,7 +717,7 @@ export default function PlayerApp() {
             <section className="player-wood-card" style={WOOD_CARD_STYLE}>
               {/* 木框頂端像素飾品：左冬青、中雙金鈴鐺、右星芒 */}
               <img
-                src="./assets/player_v2/frame_top_ornaments.png?v=2"
+                src="./assets/player_v2/frame_top_ornaments.png?v=3"
                 alt=""
                 className="player-frame-ornaments"
                 draggable={false}
