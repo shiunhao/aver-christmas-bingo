@@ -148,8 +148,6 @@ export default function PlayerApp() {
 
   // 完成連線慶祝特效彈窗狀態
   const [celebrationBanner, setCelebrationBanner] = useState(null);
-  // 清空標記確認小視窗
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
   // 主持人控場溫馨提示（支援「重新開局換新卡」與「僅清空試點紅格、保留原卡號」兩種通知）
   const [hostNoticeToast, setHostNoticeToast] = useState('');
 
@@ -291,7 +289,6 @@ export default function PlayerApp() {
             saveLocalRoundId(newRoundId);
             clearLocalPlayerCardAndMarks();
             setCelebrationBanner(null);
-            setShowClearConfirm(false);
             prevLineIdsRef.current = new Set();
 
             const freshMarks = Array(25).fill(false);
@@ -347,7 +344,6 @@ export default function PlayerApp() {
             setMarked(freshMarks);
             prevLineIdsRef.current = new Set();
             setCelebrationBanner(null);
-            setShowClearConfirm(false);
 
             const activeCardNo = currentCardNoRef.current;
             if (activeCardNo) {
@@ -601,29 +597,6 @@ export default function PlayerApp() {
     if (next) soundEngine.playClick();
   };
 
-  // 清除所有自選標記（保留 FREE 格與原卡號）
-  const confirmClearMarks = () => {
-    soundEngine.playTileUnmark();
-    if (localSaveTimerRef.current) {
-      clearTimeout(localSaveTimerRef.current);
-      localSaveTimerRef.current = null;
-    }
-    pendingLocalSaveRef.current = null;
-    const reset = Array(25).fill(false);
-    reset[12] = true;
-    setMarked(reset);
-    prevLineIdsRef.current = new Set();
-    setCelebrationBanner(null);
-    if (card) {
-      saveMarksToLocal(card.cardNo, reset);
-      if (card.claimMode !== 'url_preview') {
-        syncPlayerProgressToCloud(card.cardNo, 0, reset);
-      }
-    }
-    setShowClearConfirm(false);
-  };
-
-  const markedCount = marked.filter(Boolean).length;
   const isGateMode = !hasEntryAccess;
 
   return (
@@ -786,22 +759,6 @@ export default function PlayerApp() {
                           <h2 className="bingo-card-title">我的賓果卡</h2>
                           <div className="bingo-card-no">卡片編號 {card.cardNo}</div>
                         </div>
-                        <button
-                          type="button"
-                          className={`bingo-reset-btn ${markedCount <= 1 ? 'is-idle' : ''}`}
-                          onClick={() => {
-                            soundEngine.ensureContext();
-                            if (markedCount <= 1) {
-                              soundEngine.playClick();
-                              return;
-                            }
-                            soundEngine.playClick();
-                            setShowClearConfirm(true);
-                          }}
-                          title="清除目前點選的紅格（不會更換卡片編號）"
-                        >
-                          重標
-                        </button>
                       </div>
 
                       {/* B I N G O 表頭 */}
@@ -957,41 +914,6 @@ export default function PlayerApp() {
           onClick={() => setHostNoticeToast('')}
         >
           {hostNoticeToast}
-        </div>
-      )}
-
-      {/* 重新標記防誤觸確認小視窗 */}
-      {showClearConfirm && (
-        <div
-          className="player-confirm-backdrop"
-          onClick={() => setShowClearConfirm(false)}
-        >
-          <div
-            className="player-confirm-box"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="confirm-box-title">↺ 要清空目前的紅格標記嗎？</div>
-            <p className="confirm-box-desc">
-              這只會清除您手動點選的紅格（正中央 FREE 格保留），
-              <strong>您的卡片編號 {card?.cardNo} 不會改變</strong>。
-            </p>
-            <div className="confirm-box-actions">
-              <button
-                type="button"
-                className="confirm-btn-cancel"
-                onClick={() => setShowClearConfirm(false)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="confirm-btn-ok"
-                onClick={confirmClearMarks}
-              >
-                確定清空重標
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>
