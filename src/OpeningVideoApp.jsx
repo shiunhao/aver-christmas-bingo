@@ -2958,7 +2958,7 @@ export default function OpeningVideoApp() {
     const onKeyDown = (e) => {
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea') return;
-      if (isEmbedMode && (/^[0-9-=]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')) {
+      if (isEmbedMode && (/^[0-9=\\-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         try {
           window.parent?.postMessage({ type: 'DIRECTOR_HOTKEY', key: e.key }, '*');

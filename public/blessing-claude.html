@@ -4701,7 +4701,7 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
       if (typing || inModal) return;
       // Ctrl+F、Cmd+M、Ctrl+R 是瀏覽器自己的快捷鍵，不要順便觸發全螢幕、音樂、重抽
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isEmbeddedInDirector && (/^[0-9-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')) {
+      if (isEmbeddedInDirector && (/^[0-9=\\-]$/.test(e.key) || e.key === 'm' || e.key === 'M' || e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         try { window.parent && window.parent.postMessage({ type: 'DIRECTOR_HOTKEY', key: e.key }, '*'); } catch (err) {}
         return;

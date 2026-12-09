@@ -795,13 +795,13 @@ body {
   backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 14px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  row-gap: 6px;
-  column-gap: 6px;
+  row-gap: 5px;
+  column-gap: 5px;
   width: max-content;
   max-width: calc(100vw - 24px);
   overflow: visible;
@@ -820,13 +820,13 @@ body {
   color: #E4E7F5;
   border: 1px solid #30365C;
   border-radius: 8px;
-  padding: 5px 8px;
-  font-size: 12px;
+  padding: 5px 7px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
   flex-shrink: 0;
   transition: all 0.18s ease;
@@ -858,9 +858,9 @@ body {
 
 .dock-kbd {
   font-family: 'Inter', monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   background: rgba(255, 255, 255, 0.14);
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 4px;
 }
 
@@ -1628,4 +1628,147 @@ body {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.06em;
+}
+
+/* =========================================================
+   今日活動大綱（第 3 景）專屬進場與 5 組動態純向量小 Icon GPU 動畫
+   ========================================================= */
+.agenda-left-enter {
+  will-change: transform, opacity;
+  animation: agendaLeftIn 0.78s var(--ease-expo-out) both;
+}
+
+.agenda-card-enter {
+  will-change: transform, opacity;
+  animation: agendaCardIn 0.72s var(--ease-expo-out) both;
+}
+
+@keyframes agendaLeftIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes agendaCardIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(68px, 0, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes agendaClapper {
+  0%, 100% {
+    transform: rotate(-14deg);
+  }
+  45%, 55% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes agendaBingoBounce {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -3.5px, 0) rotate(3deg);
+  }
+}
+
+@keyframes agendaGiftPop {
+  0%, 100% {
+    transform: translate3d(0, -1px, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -4.5px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes agendaBottleWobble {
+  0%, 100% {
+    transform: rotate(-11deg);
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes agendaBubbleRise {
+  0% {
+    transform: translate3d(0, 2px, 0) scale(0.92);
+    opacity: 0.94;
+  }
+  60% {
+    transform: translate3d(0, -2.5px, 0) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -4px, 0) scale(0.95);
+    opacity: 0.86;
+  }
+}
+
+@keyframes agendaSparkleMain {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.09) rotate(8deg);
+  }
+}
+
+@keyframes agendaSparkleSide {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+}
+
+.anim-agenda-clapper-top {
+  transform-origin: 9px 19px;
+  animation: agendaClapper 2.4s ease-in-out infinite;
+}
+
+.anim-agenda-bingo-ball {
+  transform-origin: 26px 27px;
+  animation: agendaBingoBounce 2.2s ease-in-out infinite;
+}
+
+.anim-agenda-gift-lid {
+  transform-origin: 26px 21px;
+  animation: agendaGiftPop 2.4s ease-in-out infinite;
+}
+
+.anim-agenda-bottle-body {
+  transform-origin: 24px 31px;
+  animation: agendaBottleWobble 2.3s ease-in-out infinite;
+}
+
+.anim-agenda-bottle-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agendaBubbleRise 2.0s ease-in-out infinite;
+}
+
+.anim-agenda-sparkle-main {
+  transform-origin: 26px 26px;
+  animation: agendaSparkleMain 2.6s ease-in-out infinite;
+}
+
+.anim-agenda-sparkle-side {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agendaSparkleSide 2.0s ease-in-out infinite alternate;
 }
