@@ -5,17 +5,17 @@
  * 3. 福委管理 PIN 碼預設 1216（活動日期），鎖定所有會廣播影響全場手機的 Firebase 雲端操作
  */
 
-// 玩家入場驗證通過之本機憑證標記
-export const PLAYER_ENTRY_PASS = 'pin_verified_1216';
-
-// 現場入場 PIN 碼（預設活動日期 1216，同時相容 2026）
-export const PLAYER_BACKUP_CODE = '1216';
-export const PLAYER_BACKUP_CODES = ['1216', '2026'];
-
-// 福委管理 PIN 碼（預設活動日期 1216；操作「清空全場手機紅格」與「重置全場手機卡片」前需驗證，同台導播機驗證過一次即記住）
+// 福委管理 PIN 碼（主網密碼預設 1216；手機端賓果入場 PIN 碼 100% 同步採用同一組主網密碼，活動現場公布）
 export const ADMIN_PIN_CODE = '1216';
 
-const STORAGE_PLAYER_PASS_KEY = 'aver_xmas_player_pass_ok_v2';
+// 玩家入場驗證通過之本機憑證標記
+export const PLAYER_ENTRY_PASS = `pin_verified_${ADMIN_PIN_CODE}`;
+
+// 手機端現場入場 PIN 碼（嚴格與主網密碼 ADMIN_PIN_CODE 唯一同步，移除其他相容碼防猜測）
+export const PLAYER_BACKUP_CODE = ADMIN_PIN_CODE;
+export const PLAYER_BACKUP_CODES = [ADMIN_PIN_CODE];
+
+const STORAGE_PLAYER_PASS_KEY = 'aver_xmas_player_pass_ok_v3';
 const STORAGE_ADMIN_UNLOCKED_KEY = 'aver_xmas_admin_pin_ok_v2';
 const STORAGE_EXISTING_CARD_KEY = 'aver_xmas_bingo_player_card_v1';
 

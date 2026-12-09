@@ -534,7 +534,7 @@ export default function PlayerApp() {
                     </div>
 
                     <h2 className="gate-title">活動專屬入場驗證</h2>
-                    <p className="gate-desc">掃碼後請輸入現場 4 碼活動 PIN 碼領取專屬賓果卡。</p>
+                    <p className="gate-desc">請輸入現場公布的 4 碼活動 PIN 碼，領取專屬賓果卡。</p>
 
                     <label className="gate-field-label" htmlFor="player-pass-input">
                       現場入場 PIN 碼
