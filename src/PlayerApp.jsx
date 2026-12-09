@@ -348,7 +348,7 @@ export default function PlayerApp() {
               if (!mounted) return;
               setErrorMsg(
                 err.message === 'ALL_CARDS_CLAIMED'
-                  ? '目前 500 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
+                  ? '目前 800 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！'
                   : '重新領取賓果卡時發生異常，請重新整理頁面。'
               );
               setLoading(false);
@@ -394,7 +394,7 @@ export default function PlayerApp() {
       } catch (err) {
         if (!mounted) return;
         if (err.message === 'ALL_CARDS_CLAIMED') {
-          setErrorMsg('目前 500 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
+          setErrorMsg('目前 800 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
         } else {
           setErrorMsg('載入賓果卡時發生異常，請重新整理頁面再試一次。');
         }

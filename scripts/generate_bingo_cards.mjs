@@ -1,5 +1,5 @@
 /**
- * 批次產生 500 張（支援 500 人滿場活動，可隨時調整 TOTAL_CARDS 擴充）完整排列互不相同的標準 5x5 聖誕賓果卡
+ * 批次產生 800 張（支援 400 人單局含換瀏覽器與備援之 2 倍安全容量，可隨時調整 TOTAL_CARDS 擴充）完整排列互不相同的標準 5x5 聖誕賓果卡
  * 規則：
  * - B 欄 (col 0): 1 ~ 15 (抽 5 個不重複)
  * - I 欄 (col 1): 16 ~ 30 (抽 5 個不重複)
@@ -7,13 +7,14 @@
  * - G 欄 (col 3): 46 ~ 60 (抽 5 個不重複)
  * - O 欄 (col 4): 61 ~ 75 (抽 5 個不重複)
  * - 每張卡皆以 25 格完整位置序列建立唯一簽章 (signature)，透過 Set 確保 100% 互不重複。
+ * - 若已有既有卡池且目標張數更大，優先保留原有卡片（0001~0500）並往後安全追加互不重複新卡，確保 100% 向下相容！
  */
 
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-const TOTAL_CARDS = 500;
+const TOTAL_CARDS = 800;
 const OUT_DIR = path.resolve('public/data');
 const OUT_FILE = path.join(OUT_DIR, 'cards_pool.json');
 
@@ -65,6 +66,25 @@ function main() {
 
   const signatures = new Set();
   const cards = [];
+
+  // 向下相容：若既有 cards_pool.json 存在，保留原有卡片並在此基礎上往後追加不重複新卡
+  if (fs.existsSync(OUT_FILE)) {
+    try {
+      const existing = JSON.parse(fs.readFileSync(OUT_FILE, 'utf-8'));
+      if (Array.isArray(existing.cards)) {
+        for (const c of existing.cards) {
+          if (cards.length >= TOTAL_CARDS) break;
+          const sig = c.signature || computeGridSignature(c.grid);
+          if (!signatures.has(sig)) {
+            signatures.add(sig);
+            cards.push(c);
+          }
+        }
+      }
+    } catch {
+      // 若舊檔無法解析則重新生成
+    }
+  }
 
   while (cards.length < TOTAL_CARDS) {
     const grid = generateSingleCardGrid();

@@ -157,11 +157,11 @@ async function tryClaimSlotTransaction(db, candidate, deviceId, { doc, runTransa
 }
 
 /**
- * 載入靜態 500 張預製卡池 (public/data/cards_pool.json?v=500，附版號破除瀏覽器舊卡池快取)
+ * 載入靜態 800 張預製卡池 (public/data/cards_pool.json?v=800，附版號破除瀏覽器舊卡池快取)
  */
 export async function loadCardsPool() {
   if (cachedPool) return cachedPool;
-  const res = await fetch('./data/cards_pool.json?v=500');
+  const res = await fetch('./data/cards_pool.json?v=800');
   if (!res.ok) {
     throw new Error('無法載入賓果卡題庫 (cards_pool.json)');
   }
@@ -486,7 +486,7 @@ export async function getOrClaimPlayerCard() {
             }
 
             if (freeCandidates.length === 0) {
-              // 500 張卡片確已 100% 全數被領滿！
+              // 800 張卡片確已 100% 全數被領滿！
               throw new Error('ALL_CARDS_CLAIMED');
             }
 
@@ -555,8 +555,8 @@ export async function debugSwitchRandomCard() {
 }
 
 /**
- * 管理員工具：將所有預製賓果卡（目前 500 張）自動分批匯入/重置至 Firebase Firestore
- * （每批最多 400 筆，安全低於 Firestore 單批 500 筆上限）
+ * 管理員工具：將所有預製賓果卡（目前 800 張）自動分批匯入/重置至 Firebase Firestore
+ * （每批最多 400 筆，安全低於 Firestore 單批 500 筆上限，800 張僅需 2 批即完成）
  */
 export async function seedCardsPoolToFirestore() {
   if (!isFirebaseConfigured()) {
@@ -593,7 +593,7 @@ export async function seedCardsPoolToFirestore() {
 }
 
 /**
- * 主持人端專用：一鍵開啟全新一局（先重置雲端 500 張卡池，再廣播全新 roundId 通知所有手機自動清空並重領新卡）
+ * 主持人端專用：一鍵開啟全新一局（先重置雲端 800 張卡池，再廣播全新 roundId 通知所有手機自動清空並重領新卡）
  */
 export async function resetAllGameAndCardsToNewRound() {
   if (!isFirebaseConfigured()) {
