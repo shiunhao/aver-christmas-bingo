@@ -69,15 +69,15 @@ input {
   );
 }
 
-/* 正式賓果對獎態：上方寶藍紫星夜自然過渡，並由 .player-card-anchor::before 精準於木框頂緣切換深靛藍 */
+/* 正式賓果對獎態：上方寶藍紫星夜延伸至 54%，並由 .player-card-anchor::before 精準於木框頂緣切換深靛藍 */
 .player-page.is-game-mode .player-bg-sky-layer {
   background: linear-gradient(
     180deg,
     #1f1f8d 0%,
-    #2e31b2 14%,
-    #5258d9 28%,
-    #888ef2 40%,
-    #1b2560 45%,
+    #2e31b2 16%,
+    #5258d9 34%,
+    #888ef2 49%,
+    #1b2560 56%,
     #1b2560 100%
   );
 }
@@ -215,12 +215,15 @@ input {
   flex-direction: column;
   justify-content: flex-end;
   position: relative;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
+/* 正式對獎態：木框自然沉貼於畫面中下方、緊接頁尾提示，徹底消除修長手機底部一大段深藍空地；
+   上方以 padding-top 保底預留像素雪地小屋空間，矮螢幕亦絕不撞擊標題 */
 .player-page.is-game-mode .player-main-stage {
-  justify-content: flex-start;
-  margin-top: clamp(68px, 11.5vh, 108px);
+  justify-content: flex-end;
+  margin-top: 0;
+  padding-top: clamp(78px, 12vh, 138px);
 }
 
 .player-page.is-gate-mode .player-main-stage {
@@ -234,14 +237,14 @@ input {
   width: 100%;
 }
 
-/* 精準鎖定於木框頂緣以下全寬延伸的深靛藍底布：不論任何手機螢幕高度，木框左右兩側永不露出天空紫縫！ */
+/* 精準鎖定於木框頂緣至底緣全寬延伸的深靛藍底布（僅向下延伸至頁尾安全範圍，絕不使用 -100vh 撐出額外捲動空白！） */
 .player-card-anchor::before {
   content: '';
   position: absolute;
   top: 0;
   left: -50vw;
   right: -50vw;
-  bottom: -100vh;
+  bottom: -20px;
   background: #1b2560;
   z-index: 1;
   pointer-events: none;
@@ -849,12 +852,12 @@ input {
 .player-footer-note {
   position: relative;
   z-index: 5;
-  margin-top: 16px;
+  margin-top: 12px;
   text-align: center;
   font-size: 12.5px;
   letter-spacing: 0.05em;
   color: rgba(188, 202, 240, 0.72);
-  padding-bottom: 4px;
+  padding-bottom: 2px;
 }
 
 /* ==========================================================================
@@ -1130,7 +1133,7 @@ input {
     font-size: 27px;
   }
   .player-page.is-game-mode .player-main-stage {
-    margin-top: 76px;
+    padding-top: 72px;
   }
   .player-page.is-gate-mode .player-main-stage {
     padding-top: 112px;
@@ -1167,7 +1170,7 @@ input {
     font-size: 24px;
   }
   .player-page.is-game-mode .player-main-stage {
-    margin-top: 62px;
+    padding-top: 58px;
   }
   .player-page.is-gate-mode .player-hero-title {
     margin-top: 14px;
@@ -1203,7 +1206,7 @@ input {
 /* 大螢幕修長旗艦機與平板（如 iPhone Pro Max 430x932、Galaxy Ultra 412x915、iPad） */
 @media (min-height: 880px) {
   .player-page.is-game-mode .player-main-stage {
-    margin-top: clamp(118px, 14.5vh, 148px);
+    padding-top: clamp(118px, 14.5vh, 168px);
   }
   .player-page.is-gate-mode .player-main-stage {
     padding-top: clamp(190px, 24vh, 240px);
