@@ -313,24 +313,26 @@ export async function getOrClaimPlayerCard() {
     saveLocalClearMarksId(cloudClearMarksId);
   }
 
-  // 2. 檢查 URL 是否指定預覽卡號 (例如 ?card=0001)
+  // 2. 檢查 URL 是否指定預覽卡號 (例如 ?card=0001)：預覽卡絕不寫入正式 localStorage，避免汙染正式入場卡號與紅格！
   const urlParams = new URLSearchParams(window.location.search);
   const forcedCardNo = urlParams.get('card');
   if (forcedCardNo) {
     const padded = forcedCardNo.padStart(4, '0');
     const found = cards.find((c) => c.cardNo === padded || c.cardId === forcedCardNo);
     if (found) {
-      return saveCardToLocal(found, 'url_preview');
+      return { ...found, claimMode: 'url_preview' };
     }
   }
 
-  // 2. 檢查 localStorage 是否已有領取過的卡片
+  // 2. 檢查 localStorage 是否已有領取過的正式卡片（若先前曾被舊版預覽卡 url_preview 汙染，立即清除並重新領取全新正式卡）
   let localCandidate = null;
   try {
     const existingRaw = localStorage.getItem(STORAGE_CARD_KEY);
     if (existingRaw) {
       const existing = JSON.parse(existingRaw);
-      if (
+      if (existing && existing.claimMode === 'url_preview') {
+        clearLocalPlayerCardAndMarks();
+      } else if (
         existing &&
         existing.cardNo &&
         Array.isArray(existing.grid) &&

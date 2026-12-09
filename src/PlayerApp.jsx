@@ -244,7 +244,11 @@ export default function PlayerApp() {
         setLoading(true);
         const claimed = await getOrClaimPlayerCard();
         if (!mounted) return;
-        const savedMarks = loadSavedMarks(claimed.cardNo);
+        // 預覽測試卡 (?card=xxxx) 一律由乾淨空盤開始，絕不讀取或汙染正式 localStorage 紅格進度
+        const savedMarks =
+          claimed.claimMode === 'url_preview'
+            ? Array.from({ length: 25 }, (_, i) => i === 12)
+            : loadSavedMarks(claimed.cardNo);
         const initialEval = evaluateBingoLines(savedMarks);
         prevLineIdsRef.current = new Set(initialEval.completedLines.map((l) => l.id));
 
@@ -267,8 +271,34 @@ export default function PlayerApp() {
         unsubscribeRound = subscribeGameControl({
           onDrawnNumbersChange: (cloudDrawnList) => {
             if (!mounted) return;
-            cloudDrawnSetRef.current = new Set(cloudDrawnList);
+            const drawnSet = new Set(cloudDrawnList);
+            cloudDrawnSetRef.current = drawnSet;
             cloudDrawnSyncedRef.current = true;
+
+            // 正式遊戲模式下自動淨化任何「尚未出現在大螢幕已開出清單」的舊測試殘留紅格（已開出之合法紅格與中央 FREE 格 100% 保留）
+            const activeCard = cardRef.current;
+            if (activeCard && activeCard.claimMode !== 'url_preview' && Array.isArray(activeCard.grid)) {
+              const curMarks = markedRef.current;
+              let changed = false;
+              const sanitized = curMarks.map((val, idx) => {
+                if (idx === 12) return true;
+                if (!val) return false;
+                const cellNum = Number(activeCard.grid[idx]);
+                if (!drawnSet.has(cellNum)) {
+                  changed = true;
+                  return false;
+                }
+                return true;
+              });
+              if (changed) {
+                markedRef.current = sanitized;
+                const nextEval = evaluateBingoLines(sanitized);
+                prevLineIdsRef.current = new Set(nextEval.completedLines.map((l) => l.id));
+                setMarked(sanitized);
+                saveMarksToLocal(activeCard.cardNo, sanitized);
+                scheduleCloudProgressSync(activeCard.cardNo, nextEval.lineCount, sanitized, false);
+              }
+            }
           },
           onNewRound: async (newRoundId, cloudClearId) => {
             if (!mounted || handlingRoundRef.current === newRoundId) return;
@@ -549,16 +579,14 @@ export default function PlayerApp() {
       );
       prevLineIdsRef.current = currentLineIds;
 
-      if (currentCard) {
+      if (currentCard && currentCard.claimMode !== 'url_preview') {
         scheduleLocalMarksSave(currentCard.cardNo, nextMarked);
-        if (currentCard.claimMode !== 'url_preview') {
-          scheduleCloudProgressSync(
-            currentCard.cardNo,
-            nextEval.lineCount,
-            nextMarked,
-            newlyCompleted.length > 0
-          );
-        }
+        scheduleCloudProgressSync(
+          currentCard.cardNo,
+          nextEval.lineCount,
+          nextMarked,
+          newlyCompleted.length > 0
+        );
       }
 
       if (newlyCompleted.length > 0 && !isInitialLoadRef.current) {
