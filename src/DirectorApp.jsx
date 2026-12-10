@@ -76,7 +76,7 @@ const SCENES = [
     icon: '📋',
     name: '今日活動大綱',
     shortName: '活動大綱',
-    desc: '單層品牌深藍 × 5 大精彩環節一覽＋專屬純向量動態小 Icon（自動靜音不搶麥）',
+    desc: '單層品牌深藍 × 6 大精彩環節一覽＋專屬純向量動態小 Icon（自動靜音不搶麥）',
     type: 'native',
     accent: '#1D2088',
   },

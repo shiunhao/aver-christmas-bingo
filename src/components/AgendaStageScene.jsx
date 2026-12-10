@@ -1,11 +1,12 @@
 import React from 'react';
 import { AverBrandSvg } from './StageIntermission.jsx';
 
-export const AGENDA_STORAGE_KEY = 'aver_2026_agenda_config_v1';
+export const AGENDA_STORAGE_KEY = 'aver_2026_agenda_config_v2';
 
 export const AGENDA_ICON_OPTIONS = [
   { id: 'clapper', label: '🎬 電影打板' },
   { id: 'bingo', label: '🎱 賓果球' },
+  { id: 'ticket', label: '🎟️ 電影票' },
   { id: 'gift', label: '🎁 禮物盒' },
   { id: 'bottle', label: '🍾 水瓶君' },
   { id: 'sparkles', label: '✨ 三星芒' },
@@ -19,10 +20,11 @@ export const DEFAULT_AGENDA_CONFIG = {
   subtitleLine2: '陪您共度歡樂午後',
   items: [
     { id: 'item-1', title: '溫馨揭幕・長官祝福', sub: '高階長官親筆祝福影片獻映，共慶歲末時光', iconId: 'clapper' },
-    { id: 'item-2', title: '聖誕幸運賓果', sub: '全場手機掃碼連線對獎，快手搶先喊 BINGO！', iconId: 'bingo' },
-    { id: 'item-3', title: '聖誕祝福抽獎', sub: '祝福卡驚喜抽獎，還有神祕尾牙大獎搶先曝光！', iconId: 'gift' },
+    { id: 'item-2', title: '聖誕幸運賓果', sub: '全場手機掃碼連線對獎，快手喊 BINGO 贏走 500 元獎金！', iconId: 'bingo' },
+    { id: 'item-3', title: '聖誕祝福抽獎', sub: '祝福卡驚喜開抽，人氣電影票好禮幸運帶回家！', iconId: 'ticket' },
     { id: 'item-4', title: '推倒吧！水瓶君', sub: '團隊接力熱血推瓶，一起歡呼挑戰最高分！', iconId: 'bottle' },
-    { id: 'item-5', title: '活動結束・溫馨散場', sub: '感謝全體同仁熱情參與，祝福耶誕快樂・我們尾牙見！', iconId: 'sparkles' },
+    { id: 'item-5', title: '堅持到底抽獎', sub: '留到最後享驚喜！精選禮券與神祕尾牙大獎等你抽！', iconId: 'gift' },
+    { id: 'item-6', title: '活動結束・溫馨散場', sub: '感謝全體同仁熱情參與，祝福耶誕快樂・我們尾牙見！', iconId: 'sparkles' },
   ],
 };
 
@@ -136,6 +138,50 @@ function renderAgendaVectorIcon(iconId, idx, size = 54) {
         <path
           className="anim-agenda-sparkle-side"
           d="M10 10 L11.5 13 L14.5 14.5 L11.5 16 L10 19 L8.5 16 L5.5 14.5 L8.5 13 Z"
+          fill="#F7DE8A"
+        />
+      </svg>
+    );
+  }
+
+  if (iconId === 'ticket') {
+    const gradId = `agenda-ico-ticket-${idx}`;
+    return (
+      <svg viewBox="0 0 52 52" fill="none" style={svgStyle} shapeRendering="geometricPrecision">
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FF3B4A" />
+            <stop offset="100%" stopColor="#B8000E" />
+          </linearGradient>
+        </defs>
+        <g className="anim-agenda-ticket-tilt">
+          <path
+            d="M6 16 H46 V22 A4 4 0 0 0 46 30 V36 H6 V30 A4 4 0 0 0 6 22 Z"
+            fill={`url(#${gradId})`}
+            stroke="#F7DE8A"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <line x1="34" y1="16.5" x2="34" y2="35.5" stroke="#F7DE8A" strokeWidth="1.6" strokeDasharray="2.6 2.4" />
+          <path
+            d="M20 20.5 L21.8 24.1 L25.8 24.7 L22.9 27.5 L23.6 31.4 L20 29.5 L16.4 31.4 L17.1 27.5 L14.2 24.7 L18.2 24.1 Z"
+            fill="#FFF2B8"
+            stroke="#E2B857"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          <line x1="38" y1="22.5" x2="42.5" y2="22.5" stroke="#FFF7D6" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="38" y1="26" x2="41.8" y2="26" stroke="#FFF7D6" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="38" y1="29.5" x2="42.5" y2="29.5" stroke="#FFF7D6" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+        <path
+          className="anim-agenda-sparkle-side"
+          d="M42 9 L43.2 11.6 L45.8 12.8 L43.2 14 L42 16.6 L40.8 14 L38.2 12.8 L40.8 11.6 Z"
+          fill="#FFF2B8"
+        />
+        <path
+          className="anim-agenda-sparkle-side"
+          d="M10.5 36.5 L11.4 38.4 L13.3 39.3 L11.4 40.2 L10.5 42.1 L9.6 40.2 L7.7 39.3 L9.6 38.4 Z"
           fill="#F7DE8A"
         />
       </svg>

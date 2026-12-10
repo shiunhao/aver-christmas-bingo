@@ -1844,6 +1844,21 @@ body {
   animation: agendaSparkleMain 2.6s ease-in-out infinite;
 }
 
+@keyframes agendaTicketTilt {
+  0%,
+  100% {
+    transform: rotate(-14deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-6deg) translateY(-2.2px);
+  }
+}
+
+.anim-agenda-ticket-tilt {
+  transform-origin: 26px 26px;
+  animation: agendaTicketTilt 2.4s ease-in-out infinite;
+}
+
 .anim-agenda-sparkle-side {
   transform-box: fill-box;
   transform-origin: center;
