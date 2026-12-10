@@ -87,100 +87,21 @@ textarea {
 }
 
 /* ==========================================================================
-   1. 右上角三個木牌控制按鈕 (精準對齊原圖 x=706..1012, y=12..45)
+   1. 左上角三排整合導覽控制列 & 右上角極簡「已開號碼」6×2 超巨字視窗
    ========================================================================== */
-.top-wood-btn {
-  position: absolute;
-  top: 2.08%;
-  height: 5.73%;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  z-index: 10;
-  transition: transform 0.08s steps(2), filter 0.1s steps(2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
 
-.top-wood-btn:hover {
-  transform: translateY(calc(var(--u) * -0.15));
-  filter: brightness(1.12);
-}
-
-.top-wood-btn:active {
-  transform: translateY(calc(var(--u) * 0.15));
-}
-
-/* 音樂按鈕: x=706..803 (68.94% .. 78.42%) */
-.btn-music {
-  left: 68.94%;
-  width: 9.48%;
-}
-
-/* 音效按鈕: x=812..910 (79.3% .. 88.87%) */
-.btn-sfx {
-  left: 79.3%;
-  width: 9.57%;
-}
-
-/* 全螢幕按鈕: x=919..1012 (89.75% .. 98.83%) */
-.btn-fullscreen {
-  left: 89.75%;
-  width: 9.08%;
-}
-
-/* 當切換為「關」或「退出全螢幕」時，覆蓋原圖同款 16-bit 硬邊像素木牌視覺 */
-.wood-btn-override {
-  width: 100%;
-  height: 100%;
-  background: #3d1809;
-  border: calc(var(--u) * 0.18) solid #d69d5a;
-  border-radius: 0;
-  box-shadow:
-    inset calc(var(--u) * 0.12) calc(var(--u) * 0.12) 0 #6b3015,
-    0 0 0 calc(var(--u) * 0.16) #180703;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 0.35);
-  color: #ffb899;
-  font-size: calc(var(--u) * 1.25);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-shadow: calc(var(--u) * 0.14) calc(var(--u) * 0.14) 0 #180703;
-}
-
-.override-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(var(--u) * 1.35);
-  height: calc(var(--u) * 1.35);
-  flex-shrink: 0;
-}
-
-.override-icon svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  image-rendering: pixelated;
-}
-
-/* 左上角主持輔助點陣像素方框按鈕列 */
+/* 左上角第 1 排：掃碼領卡 (Q) & 喊 BINGO 慶祝 (B) — 統一 16-bit 深棕木紋金邊實心像素按鈕 */
 .host-quick-pills {
   position: absolute;
-  top: 1.9%;
+  top: 1.85%;
   left: 1.85%;
   display: flex;
-  gap: calc(var(--u) * 0.85);
+  gap: calc(var(--u) * 0.72);
   z-index: 26;
 }
 
 .quick-pill {
-  --px: calc(var(--u) * 0.16);
+  --px: calc(var(--u) * 0.15);
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 0.42);
@@ -189,7 +110,7 @@ textarea {
   border-radius: 0;
   color: #fff3d6;
   padding: calc(var(--u) * 0.34) calc(var(--u) * 0.78);
-  font-size: calc(var(--u) * 1.08);
+  font-size: calc(var(--u) * 1.04);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-shadow: calc(var(--u) * 0.14) calc(var(--u) * 0.14) 0 #180703;
@@ -213,29 +134,60 @@ textarea {
 }
 
 .quick-pill-icon {
-  width: calc(var(--u) * 1.25);
-  height: calc(var(--u) * 1.25);
+  width: calc(var(--u) * 1.2);
+  height: calc(var(--u) * 1.2);
   flex-shrink: 0;
   display: block;
   image-rendering: pixelated;
 }
 
-.quick-pill:hover {
+.quick-pill:hover,
+.media-pill:hover {
   transform: translateY(calc(var(--u) * -0.15));
-  filter: brightness(1.1);
+  filter: brightness(1.12);
 }
 
-.quick-pill:active {
+.quick-pill:active,
+.media-pill:active {
   transform: translateY(calc(var(--u) * 0.12));
 }
 
-.quick-pill.qr-pill {
-  background: #1f5c2e;
+.quick-pill.qr-pill,
+.quick-pill.bingo-pill {
+  background: #3d1809;
+}
+
+/* 左上角第 2 排：音控與全螢幕（音樂 開／音效 開／全螢幕）— 同款深棕木紋金邊像素按鈕 */
+.host-media-pills {
+  position: absolute;
+  top: 7.45%;
+  left: 1.85%;
+  display: flex;
+  gap: calc(var(--u) * 0.62);
+  z-index: 26;
+}
+
+.media-pill {
+  --px: calc(var(--u) * 0.14);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.36);
+  background: #3d1809;
+  border: none;
+  border-radius: 0;
+  color: #fff3d6;
+  padding: calc(var(--u) * 0.28) calc(var(--u) * 0.72);
+  font-size: calc(var(--u) * 0.94);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-shadow: calc(var(--u) * 0.12) calc(var(--u) * 0.12) 0 #180703;
+  cursor: pointer;
+  transition: transform 0.08s steps(2);
   box-shadow:
-    0 calc(var(--px) * -1) 0 0 #88e694,
-    0 var(--px) 0 0 #133b1c,
-    calc(var(--px) * -1) 0 0 0 #62c470,
-    var(--px) 0 0 0 #133b1c,
+    0 calc(var(--px) * -1) 0 0 #d99b52,
+    0 var(--px) 0 0 #823d13,
+    calc(var(--px) * -1) 0 0 0 #c9833b,
+    var(--px) 0 0 0 #823d13,
     calc(var(--px) * -1) calc(var(--px) * -1) 0 0 #180703,
     var(--px) calc(var(--px) * -1) 0 0 #180703,
     calc(var(--px) * -1) var(--px) 0 0 #180703,
@@ -248,23 +200,189 @@ textarea {
     0 calc(var(--px) * 3) 0 0 rgba(12, 3, 1, 0.72);
 }
 
-.quick-pill.bingo-pill {
-  background: #9c1b1f;
+.media-pill.is-off {
+  background: #270e05;
+  color: #ffb396;
+}
+
+.media-pill-icon {
+  width: calc(var(--u) * 1.12);
+  height: calc(var(--u) * 1.12);
+  flex-shrink: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* ==========================================================================
+   1B. 右上角極簡「已開號碼」6 欄 × 2 排超巨字翻頁視窗（覆蓋底圖原右上 3 鈕）
+   ========================================================================== */
+.top-right-drawn-board {
+  --px: calc(var(--u) * 0.18);
+  position: absolute;
+  left: 67.0%;
+  top: 1.5%;
+  width: 32.0%;
+  height: 29.8%;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  background: #172051;
+  border: calc(var(--u) * 0.24) solid #5c2a12;
+  outline: calc(var(--u) * 0.16) solid #180703;
   box-shadow:
-    0 calc(var(--px) * -1) 0 0 #ffdb73,
-    0 var(--px) 0 0 #590a0d,
-    calc(var(--px) * -1) 0 0 0 #f2b84b,
-    var(--px) 0 0 0 #590a0d,
-    calc(var(--px) * -1) calc(var(--px) * -1) 0 0 #180703,
-    var(--px) calc(var(--px) * -1) 0 0 #180703,
-    calc(var(--px) * -1) var(--px) 0 0 #180703,
-    var(--px) var(--px) 0 0 #180703,
-    0 calc(var(--px) * -2) 0 0 #180703,
-    0 calc(var(--px) * 2) 0 0 #180703,
-    calc(var(--px) * -2) 0 0 0 #180703,
-    calc(var(--px) * 2) 0 0 0 #180703,
-    var(--px) calc(var(--px) * 3) 0 0 rgba(12, 3, 1, 0.72),
-    0 calc(var(--px) * 3) 0 0 rgba(12, 3, 1, 0.72);
+    inset 0 0 0 calc(var(--u) * 0.14) #e4a952,
+    calc(var(--u) * 0.38) calc(var(--u) * 0.42) 0 rgba(12, 3, 1, 0.76);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.top-right-drawn-board:hover {
+  filter: brightness(1.03);
+}
+
+.drawn-board-header {
+  position: relative;
+  flex: 0 0 18.2%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #4b1f0d 0%, #371508 100%);
+  border-bottom: calc(var(--u) * 0.14) solid #d69b4e;
+  box-shadow: inset 0 calc(var(--u) * 0.08) 0 rgba(255, 224, 156, 0.2);
+}
+
+.drawn-board-title {
+  color: #fff6de;
+  font-size: calc(var(--u) * 1.44);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-shadow: calc(var(--u) * 0.12) calc(var(--u) * 0.12) 0 #180703;
+}
+
+.drawn-board-pager {
+  position: absolute;
+  right: calc(var(--u) * 0.65);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.35);
+  background: rgba(16, 6, 3, 0.65);
+  border: calc(var(--u) * 0.1) solid rgba(214, 155, 78, 0.72);
+  padding: calc(var(--u) * 0.1) calc(var(--u) * 0.32);
+}
+
+.drawn-pager-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: #ffe399;
+  font-size: calc(var(--u) * 0.88);
+  font-weight: 700;
+  line-height: 1;
+  padding: calc(var(--u) * 0.12) calc(var(--u) * 0.2);
+  cursor: pointer;
+}
+
+.drawn-pager-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.drawn-pager-btn:not(:disabled):hover {
+  color: #ffffff;
+  transform: scale(1.14);
+}
+
+.drawn-pager-text {
+  color: #fff4d2;
+  font-family: 'Inter', 'Cubic 11', monospace;
+  font-size: calc(var(--u) * 0.92);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  min-width: calc(var(--u) * 2.2);
+  text-align: center;
+}
+
+.drawn-board-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(var(--u) * 0.56);
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 35%, #202d72 0%, #151e4c 100%);
+}
+
+/* 空狀態（尚未抽號）：深冬夜藍虛線框與星芒「等待開獎中」 */
+.drawn-board-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.42);
+  border: calc(var(--u) * 0.14) dashed rgba(138, 168, 244, 0.44);
+  background: rgba(17, 25, 68, 0.52);
+  text-align: center;
+}
+
+.drawn-empty-star {
+  width: calc(var(--u) * 1.45);
+  height: calc(var(--u) * 1.45);
+  display: block;
+}
+
+.drawn-empty-title {
+  color: #fff5d6;
+  font-size: calc(var(--u) * 1.66);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-shadow: calc(var(--u) * 0.12) calc(var(--u) * 0.12) 0 #0a0f2b;
+}
+
+.drawn-empty-sub {
+  color: rgba(196, 214, 255, 0.78);
+  font-size: calc(var(--u) * 0.92);
+  letter-spacing: 0.06em;
+}
+
+/* 有號碼狀態：6 欄 × 2 排超巨字格（1080p 下約 54px） */
+.drawn-board-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 0.42);
+  min-height: 0;
+}
+
+.drawn-num-slot-blank {
+  background: rgba(15, 22, 60, 0.34);
+  border: calc(var(--u) * 0.08) solid rgba(92, 118, 204, 0.2);
+}
+
+.drawn-num-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #273788 0%, #1d296a 100%);
+  border: calc(var(--u) * 0.12) solid #5c75cb;
+  color: #ffffff;
+  font-family: 'Inter', 'Cubic 11', 'Noto Sans TC', sans-serif;
+  font-size: calc(var(--u) * 2.75);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 calc(var(--u) * 0.14) 0 rgba(9, 13, 38, 0.85);
+}
+
+.drawn-num-cell.is-latest {
+  background: linear-gradient(180deg, #dc2836 0%, #a3121e 100%);
+  border: calc(var(--u) * 0.2) solid #ffd966;
+  color: #fffef5;
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.08) rgba(255, 240, 175, 0.38),
+    0 0 calc(var(--u) * 0.45) rgba(255, 217, 102, 0.38);
 }
 
 /* ==========================================================================
@@ -663,10 +781,10 @@ textarea {
 }
 
 .hotspot-boy-right {
-  left: 68%;
+  left: 69%;
   top: 45%;
-  width: 19.5%;
-  height: 38%;
+  width: 10.5%;
+  height: 42%;
 }
 
 .hotspot-tree {
@@ -1214,17 +1332,17 @@ textarea {
    新增：QR Code 投影彈窗 & 3 秒卡號官方驗獎面板（全面點陣切角風格）
    ========================================================================== */
 .quick-pill.qr-pill:hover {
-  background: #277238;
+  filter: brightness(1.12);
 }
 
-/* QR Code 投影掃碼彈窗：無圓角像素木框 + 超清晰像素條碼 */
+/* QR Code 投影掃碼彈窗：無圓角像素木框 + 超清晰像素條碼 ＋ 低調緊急備援切換 */
 .qr-modal-card {
-  max-width: min(92vw, 580px);
+  max-width: min(92vw, 600px);
   width: auto;
 }
 
 .qr-modal-body {
-  padding: 24px 28px 28px;
+  padding: 22px 26px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1244,9 +1362,33 @@ textarea {
     6px 6px 0 rgba(8, 2, 0, 0.72);
 }
 
+.qr-code-frame.is-offline-mode {
+  background: #fff8e7;
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 3px #78350f,
+    6px 6px 0 rgba(8, 2, 0, 0.78);
+}
+
+.qr-offline-banner {
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #92400e;
+  border: 2px solid #fde68a;
+  color: #fffbeb;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
 .qr-code-img {
-  width: min(58vh, 68vw, 440px);
-  height: min(58vh, 68vw, 440px);
+  width: min(55vh, 68vw, 420px);
+  height: min(55vh, 68vw, 420px);
   object-fit: contain;
   border-radius: 0;
   image-rendering: pixelated;
@@ -1257,21 +1399,30 @@ textarea {
   margin-top: 12px;
   color: #4a230d;
   font-weight: 700;
-  font-size: clamp(0.95rem, 2.05vh, 1.2rem);
+  font-size: clamp(0.92rem, 2vh, 1.14rem);
   letter-spacing: 0.04em;
   text-align: center;
 }
 
-.qr-download-btn {
+.qr-modal-actions-row {
   margin-top: 14px;
-  padding: 9px 18px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.qr-download-btn {
+  padding: 9px 16px;
   background: #1d5e31;
   border: 2px solid #9df0aa;
   border-radius: 0;
   box-shadow: 3px 3px 0 #180703;
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.94rem;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
   text-shadow: 1px 1px 0 #0d2b16;
@@ -1281,6 +1432,32 @@ textarea {
 .qr-download-btn:hover {
   transform: translate(-1px, -1px);
   filter: brightness(1.1);
+}
+
+.qr-offline-switch-btn {
+  margin-left: auto;
+  padding: 7px 12px;
+  background: rgba(54, 24, 10, 0.82);
+  border: 1.5px solid rgba(217, 155, 82, 0.55);
+  border-radius: 4px;
+  color: rgba(255, 224, 156, 0.86);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.qr-offline-switch-btn:hover {
+  border-color: #fbbf24;
+  color: #fff7d6;
+  background: rgba(120, 53, 15, 0.9);
+}
+
+.qr-offline-switch-btn.is-active {
+  background: #1e3a8a;
+  border-color: #93c5fd;
+  color: #eff6ff;
 }
 
 /* HistoryModal 中的 3 秒卡號驗獎輸入框與 5x5 官方透視面板 */
@@ -1394,12 +1571,12 @@ textarea {
 }
 
 /* ==========================================================================
-   左上角（按鈕正下方）：16-bit 點陣化聖誕戰況木匾掛飾
+   左上角第 3 排（音控按鈕正下方）：16-bit 點陣化聖誕戰況木匾掛飾
    ========================================================================== */
 .top-left-xmas-ornament {
   position: absolute;
   left: 1.65%;
-  top: 9.6%;
+  top: 13.4%;
   z-index: 25;
   display: flex;
   flex-direction: column;

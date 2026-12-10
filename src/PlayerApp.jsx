@@ -6,21 +6,22 @@ import {
   getOrClaimPlayerCard,
   loadSavedMarks,
   saveMarksToLocal,
+  getOrCreateOfflineBackupCard,
+  loadOfflineSavedMarks,
+  saveOfflineMarksToLocal,
   syncPlayerProgressToCloud,
   clearLocalPlayerCardAndMarks,
   saveLocalRoundId,
   saveLocalClearMarksId,
-  subscribeGameControl,
-  getInitialCloudDrawnNumbers,
-  fetchCloudDrawnNumbersOnce
+  subscribeGameControl
 } from './services/cardClaimService';
-import { isFirebaseConfigured } from './config/firebaseConfig';
 import { evaluateBingoLines } from './utils/bingoEngine';
 import { soundEngine } from './utils/soundEngine';
 import {
   resolveInitialPlayerAccess,
   isValidPlayerPassInput,
-  grantLocalPlayerAccess
+  grantLocalPlayerAccess,
+  isOfflineBackupRoute
 } from './config/accessGuard';
 
 /**
@@ -60,7 +61,6 @@ const BingoTile = React.memo(function BingoTile({
   isFree,
   isMarked,
   isWinning,
-  isRejected,
   onSelect
 }) {
   const pointerStartRef = useRef(null);
@@ -116,8 +116,7 @@ const BingoTile = React.memo(function BingoTile({
       className={[
         'player-tile-btn',
         isFree ? 'is-free' : isMarked ? 'is-marked' : 'is-unmarked',
-        isWinning ? 'is-winning-cell' : '',
-        isRejected ? 'is-rejected' : ''
+        isWinning ? 'is-winning-cell' : ''
       ]
         .filter(Boolean)
         .join(' ')}
@@ -130,24 +129,25 @@ const BingoTile = React.memo(function BingoTile({
 });
 
 export default function PlayerApp() {
-  // 門禁防外人檢查：掃描專屬 QR Code (?pass=...) 或已領卡手機自動放行；陌生人裸連則擋在門外不發卡！
+  const isOfflineMode = useMemo(() => isOfflineBackupRoute(), []);
+  // 門禁檢查：緊急備援碼 (?offline=1) 免輸入 PIN 秒開本機卡；一般線上連結一律須驗證現場 4 碼 PIN
   const [hasEntryAccess, setHasEntryAccess] = useState(() => resolveInitialPlayerAccess());
   const [passInput, setPassInput] = useState('');
   const [passError, setPassError] = useState('');
 
-  const [card, setCard] = useState(null);
+  const [card, setCard] = useState(() => (isOfflineMode ? getOrCreateOfflineBackupCard() : null));
   const [marked, setMarked] = useState(() => {
+    if (isOfflineMode) {
+      const backupCard = getOrCreateOfflineBackupCard();
+      return loadOfflineSavedMarks(backupCard.cardNo);
+    }
     const init = Array(25).fill(false);
     init[12] = true;
     return init;
   });
-  const [loading, setLoading] = useState(() => hasEntryAccess);
+  const [loading, setLoading] = useState(() => hasEntryAccess && !isOfflineMode);
   const [errorMsg, setErrorMsg] = useState('');
   const [sfxOn, setSfxOn] = useState(true);
-
-  // 被攔截未開出格子的搖頭抖動狀態與頂部紅金警告氣泡
-  const [rejectedTile, setRejectedTile] = useState(null);
-  const [invalidClickToast, setInvalidClickToast] = useState(null);
 
   // 完成連線慶祝特效彈窗狀態
   const [celebrationBanner, setCelebrationBanner] = useState(null);
@@ -158,8 +158,6 @@ export default function PlayerApp() {
   const prevLineIdsRef = useRef(new Set());
   const celebrationTimerRef = useRef(null);
   const resetToastTimerRef = useRef(null);
-  const invalidToastTimerRef = useRef(null);
-  const rejectAnimTimerRef = useRef(null);
   const cloudSyncTimerRef = useRef(null);
   const localSaveTimerRef = useRef(null);
   const pendingLocalSaveRef = useRef(null);
@@ -167,12 +165,10 @@ export default function PlayerApp() {
   const confettiSideTimerRef = useRef(null);
   const confettiCanvasRef = useRef(null);
   const confettiInstanceRef = useRef(null);
-  const cloudDrawnSetRef = useRef(new Set());
-  const cloudDrawnSyncedRef = useRef(false);
-  const isInitialLoadRef = useRef(true);
+  const isInitialLoadRef = useRef(!isOfflineMode);
   const handlingRoundRef = useRef('');
   const handlingClearRef = useRef('');
-  const currentCardNoRef = useRef('');
+  const currentCardNoRef = useRef(card?.cardNo || '');
   const markedRef = useRef(marked);
   const cardRef = useRef(card);
   markedRef.current = marked;
@@ -187,24 +183,35 @@ export default function PlayerApp() {
     const pending = pendingLocalSaveRef.current;
     if (pending) {
       pendingLocalSaveRef.current = null;
-      saveMarksToLocal(pending.cardNo, pending.marked);
-    }
-  }, []);
-
-  const scheduleLocalMarksSave = useCallback((cardNo, nextMarked) => {
-    pendingLocalSaveRef.current = { cardNo, marked: nextMarked };
-    if (localSaveTimerRef.current) {
-      clearTimeout(localSaveTimerRef.current);
-    }
-    localSaveTimerRef.current = setTimeout(() => {
-      localSaveTimerRef.current = null;
-      const pending = pendingLocalSaveRef.current;
-      if (pending) {
-        pendingLocalSaveRef.current = null;
+      if (isOfflineMode) {
+        saveOfflineMarksToLocal(pending.cardNo, pending.marked);
+      } else {
         saveMarksToLocal(pending.cardNo, pending.marked);
       }
-    }, 0);
-  }, []);
+    }
+  }, [isOfflineMode]);
+
+  const scheduleLocalMarksSave = useCallback(
+    (cardNo, nextMarked) => {
+      pendingLocalSaveRef.current = { cardNo, marked: nextMarked };
+      if (localSaveTimerRef.current) {
+        clearTimeout(localSaveTimerRef.current);
+      }
+      localSaveTimerRef.current = setTimeout(() => {
+        localSaveTimerRef.current = null;
+        const pending = pendingLocalSaveRef.current;
+        if (pending) {
+          pendingLocalSaveRef.current = null;
+          if (isOfflineMode) {
+            saveOfflineMarksToLocal(pending.cardNo, pending.marked);
+          } else {
+            saveMarksToLocal(pending.cardNo, pending.marked);
+          }
+        }
+      }, 0);
+    },
+    [isOfflineMode]
+  );
 
   // 首次觸碰螢幕即提前預熱 WebAudio Context，避免點第一顆號碼時才初始化音訊造成冷啟動卡頓；並於離頁補齊本機落盤
   useEffect(() => {
@@ -233,8 +240,19 @@ export default function PlayerApp() {
     }, delayMs);
   }, []);
 
-  // 初始化自動領卡或還原已綁定卡片（未通過門禁驗證前絕不連線 Firebase、絕不佔用 500 張卡池名額！）
+  // 初始化自動領卡或還原已綁定卡片（離線備援模式 0 連線 Firebase；未通過門禁驗證前亦絕不佔用 800 卡池）
   useEffect(() => {
+    if (isOfflineMode) {
+      const initialEval = evaluateBingoLines(markedRef.current);
+      prevLineIdsRef.current = new Set(initialEval.completedLines.map((l) => l.id));
+      isInitialLoadRef.current = false;
+      return () => {
+        if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
+        if (confettiDelayTimerRef.current) clearTimeout(confettiDelayTimerRef.current);
+        if (confettiSideTimerRef.current) clearTimeout(confettiSideTimerRef.current);
+      };
+    }
+
     if (!hasEntryAccess) {
       setLoading(false);
       return;
@@ -247,36 +265,11 @@ export default function PlayerApp() {
         setLoading(true);
         const claimed = await getOrClaimPlayerCard();
         if (!mounted) return;
-        // 若領卡階段已順手讀到雲端開獎清單，於第 0 毫秒即刻啟用防亂點（0 空窗期）並先行過濾未開獎殘留紅格
-        const initialCloudDrawn = getInitialCloudDrawnNumbers();
-        if (Array.isArray(initialCloudDrawn)) {
-          cloudDrawnSetRef.current = new Set(initialCloudDrawn);
-          cloudDrawnSyncedRef.current = true;
-        }
         // 預覽測試卡 (?card=xxxx) 一律由乾淨空盤開始，絕不讀取或汙染正式 localStorage 紅格進度
-        let savedMarks =
+        const savedMarks =
           claimed.claimMode === 'url_preview'
             ? Array.from({ length: 25 }, (_, i) => i === 12)
             : loadSavedMarks(claimed.cardNo);
-        if (
-          claimed.claimMode !== 'url_preview' &&
-          cloudDrawnSyncedRef.current &&
-          Array.isArray(claimed.grid)
-        ) {
-          let purged = false;
-          savedMarks = savedMarks.map((val, idx) => {
-            if (idx === 12) return true;
-            if (!val) return false;
-            if (!cloudDrawnSetRef.current.has(Number(claimed.grid[idx]))) {
-              purged = true;
-              return false;
-            }
-            return true;
-          });
-          if (purged) {
-            saveMarksToLocal(claimed.cardNo, savedMarks);
-          }
-        }
         const initialEval = evaluateBingoLines(savedMarks);
         prevLineIdsRef.current = new Set(initialEval.completedLines.map((l) => l.id));
 
@@ -295,39 +288,8 @@ export default function PlayerApp() {
           isInitialLoadRef.current = false;
         }, 150);
 
-        // 統一監聽主持人三大控場訊號：已開出號碼把關 (drawnNumbers) ＋ 全新開局換卡 (roundId) ＋ 僅清空試點紅格 (clearMarksId)
+        // 監聽主持人兩大控場訊號：全新開局換卡 (roundId) ＋ 僅清空試點紅格 (clearMarksId)
         unsubscribeRound = subscribeGameControl({
-          onDrawnNumbersChange: (cloudDrawnList) => {
-            if (!mounted) return;
-            const drawnSet = new Set(cloudDrawnList);
-            cloudDrawnSetRef.current = drawnSet;
-            cloudDrawnSyncedRef.current = true;
-
-            // 正式遊戲模式下自動淨化任何「尚未出現在大螢幕已開出清單」的舊測試殘留紅格（已開出之合法紅格與中央 FREE 格 100% 保留）
-            const activeCard = cardRef.current;
-            if (activeCard && activeCard.claimMode !== 'url_preview' && Array.isArray(activeCard.grid)) {
-              const curMarks = markedRef.current;
-              let changed = false;
-              const sanitized = curMarks.map((val, idx) => {
-                if (idx === 12) return true;
-                if (!val) return false;
-                const cellNum = Number(activeCard.grid[idx]);
-                if (!drawnSet.has(cellNum)) {
-                  changed = true;
-                  return false;
-                }
-                return true;
-              });
-              if (changed) {
-                markedRef.current = sanitized;
-                const nextEval = evaluateBingoLines(sanitized);
-                prevLineIdsRef.current = new Set(nextEval.completedLines.map((l) => l.id));
-                setMarked(sanitized);
-                saveMarksToLocal(activeCard.cardNo, sanitized);
-                scheduleCloudProgressSync(activeCard.cardNo, nextEval.lineCount, sanitized, false);
-              }
-            }
-          },
           onNewRound: async (newRoundId, cloudClearId) => {
             if (!mounted || handlingRoundRef.current === newRoundId) return;
             handlingRoundRef.current = newRoundId;
@@ -435,13 +397,11 @@ export default function PlayerApp() {
       unsubscribeRound();
       if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
       if (resetToastTimerRef.current) clearTimeout(resetToastTimerRef.current);
-      if (invalidToastTimerRef.current) clearTimeout(invalidToastTimerRef.current);
-      if (rejectAnimTimerRef.current) clearTimeout(rejectAnimTimerRef.current);
       if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
       if (confettiDelayTimerRef.current) clearTimeout(confettiDelayTimerRef.current);
       if (confettiSideTimerRef.current) clearTimeout(confettiSideTimerRef.current);
     };
-  }, [hasEntryAccess, scheduleCloudProgressSync]);
+  }, [hasEntryAccess, isOfflineMode, scheduleCloudProgressSync]);
 
   // 現場備援手輸通關密語驗證
   const handlePassSubmit = (e) => {
@@ -538,24 +498,7 @@ export default function PlayerApp() {
     [fireLineConfetti]
   );
 
-  // 顯示未開出號碼防亂點警告氣泡與方塊抖動回饋
-  const triggerInvalidTileFeedback = useCallback((idx, message) => {
-    soundEngine.playTileUnmark();
-    setRejectedTile({ idx, seq: Date.now() });
-    setInvalidClickToast({ id: Date.now(), text: message });
-
-    if (rejectAnimTimerRef.current) clearTimeout(rejectAnimTimerRef.current);
-    rejectAnimTimerRef.current = setTimeout(() => {
-      setRejectedTile(null);
-    }, 420);
-
-    if (invalidToastTimerRef.current) clearTimeout(invalidToastTimerRef.current);
-    invalidToastTimerRef.current = setTimeout(() => {
-      setInvalidClickToast(null);
-    }, 2400);
-  }, []);
-
-  // 點擊 5x5 賓果格子（穩定函式參考，搭配 React.memo(BingoTile) 每次點擊只重繪變動的 1 格！）
+  // 點擊 5x5 賓果格子（0ms 零延遲即時變紅，解除未開號鎖定；保留本機防抖存檔與雲端進度回報）
   const handleTileClick = useCallback(
     (idx) => {
       notifyPlayerInteraction();
@@ -570,39 +513,12 @@ export default function PlayerApp() {
       const currentMarked = markedRef.current;
       const willBeMarked = !currentMarked[idx];
 
-      // 防亂點把關（零空窗嚴格模式）：正式遊戲下點選「尚未開出」之號碼一律立即攔截、搖頭抖動並跳錯誤提示！
-      if (willBeMarked && currentCard && currentCard.claimMode !== 'url_preview' && isFirebaseConfigured()) {
-        if (!cloudDrawnSyncedRef.current) {
-          triggerInvalidTileFeedback(idx, '⏳ 正在同步大螢幕最新開獎號碼，請稍候 1 秒再點選！');
-          fetchCloudDrawnNumbersOnce().then((list) => {
-            if (Array.isArray(list)) {
-              cloudDrawnSetRef.current = new Set(list);
-              cloudDrawnSyncedRef.current = true;
-            }
-          });
-          return;
-        }
-        const cellNum = Number(currentCard.grid[idx]);
-        if (cloudDrawnSetRef.current.size === 0) {
-          triggerInvalidTileFeedback(idx, '⛔ 主持人尚未開獎，請等大螢幕抽出號碼後再點選！');
-          return;
-        }
-        if (!cloudDrawnSetRef.current.has(cellNum)) {
-          const colLetter = BINGO_LETTERS[idx % 5] || '';
-          triggerInvalidTileFeedback(
-            idx,
-            `⛔ 號碼 ${colLetter}-${cellNum} 尚未開出，不可提前標記！`
-          );
-          return;
-        }
-      }
-
       const nextMarked = currentMarked.slice();
       nextMarked[idx] = willBeMarked;
       nextMarked[12] = true;
       markedRef.current = nextMarked;
 
-      // 優先更新 UI 狀態，確保點擊紅格第一幀零延遲顯色
+      // 優先更新 UI 狀態，確保點擊紅格第一幀 0ms 零延遲顯色
       setMarked(nextMarked);
 
       const nextEval = evaluateBingoLines(nextMarked);
@@ -614,12 +530,14 @@ export default function PlayerApp() {
 
       if (currentCard && currentCard.claimMode !== 'url_preview') {
         scheduleLocalMarksSave(currentCard.cardNo, nextMarked);
-        scheduleCloudProgressSync(
-          currentCard.cardNo,
-          nextEval.lineCount,
-          nextMarked,
-          newlyCompleted.length > 0
-        );
+        if (!isOfflineMode) {
+          scheduleCloudProgressSync(
+            currentCard.cardNo,
+            nextEval.lineCount,
+            nextMarked,
+            newlyCompleted.length > 0
+          );
+        }
       }
 
       if (newlyCompleted.length > 0 && !isInitialLoadRef.current) {
@@ -631,7 +549,7 @@ export default function PlayerApp() {
       }
     },
     [
-      triggerInvalidTileFeedback,
+      isOfflineMode,
       triggerLineCelebration,
       scheduleLocalMarksSave,
       scheduleCloudProgressSync
@@ -818,7 +736,12 @@ export default function PlayerApp() {
                       <div className="bingo-panel-head">
                         <div className="bingo-card-meta">
                           <h2 className="bingo-card-title">我的賓果卡</h2>
-                          <div className="bingo-card-no">卡片編號 {card.cardNo}</div>
+                          <div className="bingo-card-no">
+                            <span>卡片編號 {card.cardNo}</span>
+                            {(isOfflineMode || card.isBackupCard) && (
+                              <span className="bingo-backup-badge">備援卡</span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -867,7 +790,6 @@ export default function PlayerApp() {
                             const isFree = idx === 12 || cellValue === 'FREE';
                             const isMarked = isFree ? true : Boolean(marked[idx]);
                             const isWinning = winningCellIndices.has(idx);
-                            const isRejected = Boolean(rejectedTile && rejectedTile.idx === idx);
 
                             return (
                               <BingoTile
@@ -877,7 +799,6 @@ export default function PlayerApp() {
                                 isFree={isFree}
                                 isMarked={isMarked}
                                 isWinning={isWinning}
-                                isRejected={isRejected}
                                 onSelect={handleTileClick}
                               />
                             );
@@ -925,9 +846,11 @@ export default function PlayerApp() {
           </div>
         </main>
 
-        {/* 木框下方極簡提示文字 */}
+        {/* 木框下方簡短對獎指引 */}
         <footer className="player-footer-note">
-          {isGateMode ? '僅限 2026 AVer 耶誕活動現場同仁' : '點選已開出的號碼做標記'}
+          {isGateMode
+            ? '僅限 2026 AVer 耶誕活動現場同仁'
+            : '請依大螢幕已開出號碼點擊標記，中獎以大螢幕紀錄為準'}
         </footer>
       </div>
 
@@ -953,18 +876,6 @@ export default function PlayerApp() {
             </div>
             <div className="celebration-hint">✦ 點擊任意處繼續對獎 ✦</div>
           </div>
-        </div>
-      )}
-
-      {/* 防亂點把關：點選未開出號碼時於頂部浮現紅金錯誤提示氣泡 */}
-      {invalidClickToast && (
-        <div
-          key={invalidClickToast.id}
-          className="player-invalid-click-toast"
-          role="alert"
-          onClick={() => setInvalidClickToast(null)}
-        >
-          {invalidClickToast.text}
         </div>
       )}
 

@@ -10,8 +10,7 @@ import { soundEngine } from './utils/soundEngine';
 import { getBingoLetter, getNumberPhrase } from './utils/christmasPhrases';
 import {
   resetAllGameAndCardsToNewRound,
-  clearAllPlayersMarksOnly,
-  syncDrawnNumbersToCloud
+  clearAllPlayersMarksOnly
 } from './services/cardClaimService';
 import { isFirebaseConfigured } from './config/firebaseConfig';
 import {
@@ -35,9 +34,9 @@ const CHAR_GREETINGS = {
     '🥁 準備好喊 BINGO 了嗎？全場聽牌中！'
   ],
   2: [
-    '❄️ 外面雪下得好美，今天真是個美好的聖誕午後！',
+    '✨ 右上角開獎板超大超清楚，不會漏看喔！',
     '🦌 我毛衣上的麋鹿說下一個號碼超關鍵！',
-    '🎁 右下角禮物盒點開可以核對所有號碼喔！'
+    '☕ 一邊喝熱可可一邊對右上角號碼最愜意了~'
   ]
 };
 
@@ -68,7 +67,8 @@ export default function App() {
   const [sfxOn, setSfxOn] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // 彈窗狀態
+  // 彈窗與右上角「已開號碼」翻頁狀態
+  const [boardPage, setBoardPage] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
   const [inspectCardNo, setInspectCardNo] = useState('');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -90,20 +90,14 @@ export default function App() {
 
   const rollTimerRef = useRef(null);
 
-  // 同步儲存至 localStorage（若主機意外重整恢復既有已開號碼，順帶補同步至雲端確保手機把關不斷鏈）
-  const initialMountSyncRef = useRef(true);
+  // 同步儲存至本機 localStorage，並於每次抽出新號或重置時自動切回「已開號碼」視窗第 1 頁（停止每球雲端廣播）
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(drawnNumbers));
     } catch {
       // 忽略寫入錯誤
     }
-    if (initialMountSyncRef.current) {
-      initialMountSyncRef.current = false;
-      if (drawnNumbers.length > 0 && isFirebaseConfigured()) {
-        syncDrawnNumbersToCloud(drawnNumbers);
-      }
-    }
+    setBoardPage(0);
   }, [drawnNumbers]);
 
   // 監聽全螢幕狀態變化（嵌入導播時同步外層導播的全螢幕狀態，避免雙重 iframe 劫持）
@@ -213,13 +207,10 @@ export default function App() {
         const nextDelay = Math.round(42 + Math.pow(progress, 2.1) * 110);
         rollTimerRef.current = setTimeout(runStep, nextDelay);
       } else {
-        // 定格開出最終號碼！同步即時廣播給全場手機端防亂點把關清單
+        // 定格開出最終號碼（停止每球推播至 400 支手機，由現場大螢幕直接公布）
         setDisplayNumber(targetNumber);
         const nextDrawnList = [...drawnNumbers, targetNumber];
         setDrawnNumbers(nextDrawnList);
-        if (isFirebaseConfigured()) {
-          syncDrawnNumbersToCloud(nextDrawnList);
-        }
         setIsRolling(false);
         setJustRevealed(true);
         soundEngine.playDrawReveal();
@@ -396,9 +387,6 @@ export default function App() {
       } finally {
         setIsResettingCloud(false);
       }
-    } else if (isFirebaseConfigured()) {
-      // 僅重置本機主網開獎紀錄時，亦同步清空雲端已開出號碼清單
-      syncDrawnNumbersToCloud([]);
     }
 
     setIsRolling(false);
@@ -445,6 +433,12 @@ export default function App() {
   const drawCount = drawnNumbers.length;
   const isAllDrawn = drawCount >= TOTAL_NUMBERS && !isRolling;
 
+  // 右上角極簡 6×2「已開號碼」視窗資料（由新到舊每頁 12 顆）
+  const reversedDrawnNumbers = [...drawnNumbers].reverse();
+  const totalBoardPages = Math.max(1, Math.ceil(reversedDrawnNumbers.length / 12));
+  const safeBoardPage = Math.min(boardPage, totalBoardPages - 1);
+  const currentBoardNumbers = reversedDrawnNumbers.slice(safeBoardPage * 12, safeBoardPage * 12 + 12);
+
   return (
     <div className="app-viewport" onClick={unlockAudio}>
       {/* 16:9 像素級鎖定比例舞台容器 (1024 x 576 座標空間) */}
@@ -467,78 +461,10 @@ export default function App() {
         />
 
         {/* ====================================================================
-            頂層：與原圖 100% 座標對齊的互動 UI 元素與場景彩蛋熱區
+            頂層：1:1 新版面 UI（左上三排按鈕與戰況 ＋ 右上 6×2 超巨字「已開號碼」板）
         ==================================================================== */}
 
-        {/* 1. 右上角控制列按鈕 (音樂、音效、全螢幕) */}
-        <button
-          type="button"
-          className={`top-wood-btn btn-music ${!musicOn ? 'is-off' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleMusic();
-          }}
-          title="切換聖誕背景音樂盒 (M)"
-        >
-          {!musicOn && (
-            <span className="wood-btn-override">
-              <span className="override-icon">
-                <PixelUiIcon name="music" />
-              </span>
-              <span>音樂 關</span>
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className={`top-wood-btn btn-sfx ${!sfxOn ? 'is-off' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleSfx();
-          }}
-          title="切換開獎與互動音效"
-        >
-          {!sfxOn && (
-            <span className="wood-btn-override">
-              <span className="override-icon">
-                <PixelUiIcon name="mute" />
-              </span>
-              <span>音效 關</span>
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="top-wood-btn btn-fullscreen"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleFullscreen();
-          }}
-          title="切換全螢幕投影模式 (F11)"
-        >
-          {isFullscreen && (
-            <span className="wood-btn-override">
-              <span className="override-icon">
-                <PixelUiIcon name="exitFs" />
-              </span>
-              <span>退出全螢幕</span>
-            </span>
-          )}
-        </button>
-
-        {/* 左上角：聖誕金鈴鐺・馴鹿・聖誕老人最高連線數動態掛飾 */}
-        <TopLineOrnament
-          drawnNumbers={drawnNumbers}
-          isRolling={isRolling}
-          onInspectCard={(cardNo) => {
-            setInspectCardNo(cardNo);
-            setShowHistory(true);
-          }}
-        />
-
-        {/* 頂部快捷輔助按鈕 (點陣方框鈕：掃碼領卡 & 喊 BINGO 慶祝) */}
+        {/* 左上角第 1 排：掃碼領卡 (Q) & 喊 BINGO 慶祝 (B) */}
         <div className="host-quick-pills" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
@@ -564,6 +490,121 @@ export default function App() {
             <PixelUiIcon name="party" className="quick-pill-icon" />
             <span>喊 BINGO 慶祝 (B)</span>
           </button>
+        </div>
+
+        {/* 左上角第 2 排：音控與全螢幕按鈕（音樂 開／音效 開／全螢幕） */}
+        <div className="host-media-pills" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className={`media-pill ${!musicOn ? 'is-off' : ''}`}
+            onClick={() => toggleMusic()}
+            title="切換聖誕背景音樂盒 (M)"
+          >
+            <PixelUiIcon name="music" className="media-pill-icon" />
+            <span>{musicOn ? '音樂 開' : '音樂 關'}</span>
+          </button>
+          <button
+            type="button"
+            className={`media-pill ${!sfxOn ? 'is-off' : ''}`}
+            onClick={() => toggleSfx()}
+            title="切換開獎與互動音效"
+          >
+            <PixelUiIcon name={sfxOn ? 'soundOn' : 'mute'} className="media-pill-icon" />
+            <span>{sfxOn ? '音效 開' : '音效 關'}</span>
+          </button>
+          <button
+            type="button"
+            className={`media-pill ${isFullscreen ? 'is-active' : ''}`}
+            onClick={() => toggleFullscreen()}
+            title="切換全螢幕投影模式 (F11)"
+          >
+            <PixelUiIcon name={isFullscreen ? 'exitFs' : 'fullscreen'} className="media-pill-icon" />
+            <span>{isFullscreen ? '退出全螢幕' : '全螢幕'}</span>
+          </button>
+        </div>
+
+        {/* 左上角第 3 排：聖誕金鈴鐺・馴鹿・聖誕老人最高連線數動態掛飾 */}
+        <TopLineOrnament
+          drawnNumbers={drawnNumbers}
+          isRolling={isRolling}
+          onInspectCard={(cardNo) => {
+            setInspectCardNo(cardNo);
+            setShowHistory(true);
+          }}
+        />
+
+        {/* 右上角：極簡「已開號碼」6 欄 × 2 排超巨字翻頁視窗（蓋住底圖原右上 3 鈕） */}
+        <div
+          className="top-right-drawn-board"
+          onClick={(e) => {
+            e.stopPropagation();
+            soundEngine.playClick();
+            setShowHistory(true);
+          }}
+          title="點擊展開 1~75 號完整對獎大盤面 (快捷鍵 H)"
+        >
+          <div className="drawn-board-header">
+            <span className="drawn-board-title">已開號碼</span>
+            {drawCount > 12 && (
+              <div className="drawn-board-pager" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="drawn-pager-btn"
+                  disabled={safeBoardPage <= 0}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setBoardPage((p) => Math.max(0, p - 1));
+                  }}
+                  aria-label="上一頁（較新號碼）"
+                >
+                  ◀
+                </button>
+                <span className="drawn-pager-text">
+                  {safeBoardPage + 1}/{totalBoardPages}
+                </span>
+                <button
+                  type="button"
+                  className="drawn-pager-btn"
+                  disabled={safeBoardPage >= totalBoardPages - 1}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setBoardPage((p) => Math.min(totalBoardPages - 1, p + 1));
+                  }}
+                  aria-label="下一頁（較早號碼）"
+                >
+                  ▶
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="drawn-board-body">
+            {drawCount === 0 ? (
+              <div className="drawn-board-empty">
+                <PixelSparkle className="drawn-empty-star" />
+                <div className="drawn-empty-title">等待開獎中</div>
+                <div className="drawn-empty-sub">抽出號碼將即時顯示於此</div>
+              </div>
+            ) : (
+              <div className="drawn-board-grid">
+                {Array.from({ length: 12 }, (_, slotIdx) => {
+                  const num = currentBoardNumbers[slotIdx];
+                  if (num === undefined) {
+                    return <div key={`empty-${slotIdx}`} className="drawn-num-slot-blank" aria-hidden="true" />;
+                  }
+                  const isLatest = safeBoardPage === 0 && slotIdx === 0;
+                  return (
+                    <div
+                      key={num}
+                      className={`drawn-num-cell ${isLatest ? 'is-latest' : ''}`}
+                    >
+                      {String(num).padStart(2, '0')}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 2. 中央黑板顯示區 (座標 x=384..617, y=199..362) */}

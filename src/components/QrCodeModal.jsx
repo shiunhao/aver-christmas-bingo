@@ -7,6 +7,14 @@ const PRODUCTION_PLAYER_URL = 'https://shiunhao.github.io/aver-christmas-bingo/p
 
 export default function QrCodeModal({ isOpen, onClose }) {
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+
+  // 每次重開彈窗一律預設回到正常線上領卡 QR Code，緊急救場時再手動切換離線備援碼
+  useEffect(() => {
+    if (!isOpen) {
+      setIsOfflineMode(false);
+    }
+  }, [isOpen]);
 
   // 在 localhost 開發時自動指向線上正式網址，方便同仁直接使用手機 4G/5G 掃描領卡
   const currentOriginUrl =
@@ -18,8 +26,18 @@ export default function QrCodeModal({ isOpen, onClose }) {
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  // 掃描 QR Code 進場後一律強制顯示門禁畫面，要求輸入現場 4 碼入場 PIN 碼（1216）才可領卡
-  const targetUrl = buildAuthorizedPlayerUrl(isLocalhost ? PRODUCTION_PLAYER_URL : currentOriginUrl);
+  // 一般模式嚴格強制現場 4 碼入場 PIN（1216）；緊急離線備援模式則帶 ?offline=1 免連網 0ms 秒開本機卡
+  const onlineTargetUrl = buildAuthorizedPlayerUrl(isLocalhost ? PRODUCTION_PLAYER_URL : currentOriginUrl);
+  const targetUrl = (() => {
+    if (!isOfflineMode) return onlineTargetUrl;
+    try {
+      const u = new URL(onlineTargetUrl);
+      u.searchParams.set('offline', '1');
+      return u.href;
+    } catch {
+      return `${onlineTargetUrl}${onlineTargetUrl.includes('?') ? '&' : '?'}offline=1`;
+    }
+  })();
 
   // 100% 本機前端離線產生高解析度 QR Code (900px 適合直接下載列印海報)，絕不依賴外部免費 API
   useEffect(() => {
@@ -47,7 +65,9 @@ export default function QrCodeModal({ isOpen, onClose }) {
     if (!qrDataUrl) return;
     const link = document.createElement('a');
     link.href = qrDataUrl;
-    link.download = 'AVer-2026-聖誕賓果專屬領卡QR.png';
+    link.download = isOfflineMode
+      ? 'AVer-2026-聖誕賓果緊急離線備援QR.png'
+      : 'AVer-2026-聖誕賓果專屬領卡QR.png';
     link.click();
   };
 
@@ -61,8 +81,10 @@ export default function QrCodeModal({ isOpen, onClose }) {
       >
         <div className="pixel-modal-header">
           <div className="pixel-modal-title">
-            <PixelUiIcon name="phone" className="modal-title-pixel-icon" />
-            <span>掃描專屬 QR Code 領取賓果卡</span>
+            <PixelUiIcon name={isOfflineMode ? 'warn' : 'phone'} className="modal-title-pixel-icon" />
+            <span>
+              {isOfflineMode ? '緊急離線備援碼（百人即掃即玩）' : '掃描專屬 QR Code 領取賓果卡'}
+            </span>
           </div>
           <button className="pixel-close-btn" onClick={onClose} title="關閉 (ESC)">
             <PixelCloseIcon className="modal-close-pixel-svg" color="#fff6e8" />
@@ -71,26 +93,49 @@ export default function QrCodeModal({ isOpen, onClose }) {
         </div>
 
         <div className="qr-modal-body">
-          <div className="qr-code-frame">
+          <div className={`qr-code-frame ${isOfflineMode ? 'is-offline-mode' : ''}`}>
+            {isOfflineMode && (
+              <div className="qr-offline-banner">
+                <PixelUiIcon name="warn" className="modal-inline-pixel-icon" />
+                <span>離線備援 (?offline=1)・0 雲端・秒開 B-XXXX 備援卡</span>
+              </div>
+            )}
             {qrDataUrl && (
               <img
                 src={qrDataUrl}
-                alt="掃描進入玩家賓果卡"
+                alt={isOfflineMode ? '緊急離線備援賓果卡 QR Code' : '掃描進入玩家賓果卡'}
                 className="qr-code-img"
               />
             )}
-            <div className="qr-scan-caption">請使用手機相機或 LINE 掃描，並輸入現場 4 碼入場 PIN 碼領取賓果卡</div>
+            <div className="qr-scan-caption">
+              {isOfflineMode
+                ? '免輸入 PIN・不連線 Firebase，於手機本機即時產生 B-XXXX 備援卡（重整不掉進度）'
+                : '請使用手機相機或 LINE 掃描，並輸入現場 4 碼入場 PIN 碼領取賓果卡'}
+            </div>
           </div>
-          {qrDataUrl && (
+
+          <div className="qr-modal-actions-row">
+            {qrDataUrl && (
+              <button
+                type="button"
+                className="qr-download-btn"
+                onClick={handleDownloadPosterQr}
+                title="下載高解析度 QR Code 圖片供張貼海報或簡報使用"
+              >
+                {isOfflineMode
+                  ? '⬇ 下載緊急備援 QR Code（PNG）'
+                  : '⬇ 下載海報用高解析 QR Code（PNG）'}
+              </button>
+            )}
             <button
               type="button"
-              className="qr-download-btn"
-              onClick={handleDownloadPosterQr}
-              title="下載高解析度 QR Code 圖片供張貼海報或簡報使用"
+              className={`qr-offline-switch-btn ${isOfflineMode ? 'is-active' : ''}`}
+              onClick={() => setIsOfflineMode((prev) => !prev)}
+              title="遇現場網路壅塞或卡片異常時，可一鍵切換百人緊急離線備援碼救場"
             >
-              ⬇ 下載海報用高解析 QR Code（PNG）
+              {isOfflineMode ? '↩ 返回線上標準領卡碼' : '▸ 切換緊急離線備援碼'}
             </button>
-          )}
+          </div>
         </div>
       </div>
     </div>

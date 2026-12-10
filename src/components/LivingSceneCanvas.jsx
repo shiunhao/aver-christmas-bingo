@@ -57,10 +57,10 @@ const WREATH_LIGHTS = [
 ];
 
 const IDLE_BUBBLES = [
-  { char: 2, text: '❄️ 窗外雪景好美~' },
+  { char: 2, text: '✨ 右上開獎板好清楚!' },
   { char: 0, text: '☕ 熱可可真香~' },
   { char: 1, text: '🎄 祝大家中大獎!' },
-  { char: 2, text: '🏠 遠方小木屋好溫馨' },
+  { char: 2, text: '☕ 看著號碼慢慢對獎' },
   { char: 0, text: '🎵 聖誕快樂!' },
   { char: 1, text: '🔥 壁爐好溫暖~' },
   { char: 2, text: '✨ 下一個就是你!' },
@@ -132,23 +132,13 @@ export default function LivingSceneCanvas({
     sCtx.imageSmoothingEnabled = false;
     fCtx.imageSmoothingEnabled = false;
 
-    // 1. 載入窗邊男生的 4 幀跨步走路圖、喝咖啡圖與全身背面賞雪圖
+    // 1. 載入窗邊綠毛衣角色精靈圖（固定站於窗左側偏中微笑看著右上開獎板／悠閒喝熱可可）
     const boySprites = {
       idle: new Image(),
-      walk0: new Image(),
-      walk1: new Image(),
-      walk2: new Image(),
-      walk3: new Image(),
-      sip: new Image(),
-      lookBack: new Image()
+      sip: new Image()
     };
     boySprites.idle.src = './assets/boy_idle.png';
-    boySprites.walk0.src = './assets/boy_walk_0.png';
-    boySprites.walk1.src = './assets/boy_walk_1.png';
-    boySprites.walk2.src = './assets/boy_walk_2.png';
-    boySprites.walk3.src = './assets/boy_walk_3.png';
     boySprites.sip.src = './assets/boy_sip.png';
-    boySprites.lookBack.src = './assets/boy_look_back.png';
 
     // 2. 載入火爐旁左邊女生的背景火膛底圖與三態前景動作圖 (繪製於 x=60, y=332)
     const girlSprites = {
@@ -184,18 +174,9 @@ export default function LivingSceneCanvas({
       pan: 0
     };
 
-    // 窗邊男生的走動與全身轉身賞雪狀態機
-    const walker = {
-      x: 710,
-      y: 260,
-      minX: 694,
-      maxX: 804,
-      speed: 0.42,
-      state: 'WALK_RIGHT', // 'WALK_RIGHT' | 'GAZE_RIGHT' | 'WALK_LEFT' | 'GAZE_LEFT'
-      facing: 1, // 1: 朝右, -1: 朝左
-      stateStartTime: performance.now(),
-      pauseDuration: 4200
-    };
+    // 窗邊綠毛衣角色固定站立座標（朝右上方微笑看著「已開號碼」開獎板，不再左右來回走動）
+    const BOY_STAND_X = 708;
+    const BOY_STAND_Y = 260;
 
     // 初始化窗外三層景深雪花粒子 (完整涵蓋四片微斜玻璃範圍 x=710..956, y=100..374)
     const snowflakes = [];
@@ -415,81 +396,27 @@ export default function LivingSceneCanvas({
           ? { x: 285, y: 369 }
           : { x: 281, y: 361 };
 
-      // (2B) 更新並繪製窗邊喝咖啡男生的「4 幀自然雙腿邁步左右來回走動」（不轉身看窗外）
-      const walkFrames = [
-        boySprites.walk0,
-        boySprites.walk1,
-        boySprites.walk2,
-        boySprites.walk3
-      ];
-      let currentBoySprite = boySprites.idle;
+      // (2B) 繪製窗邊綠毛衣角色（固定站於 x=708, y=260 朝右上方微笑看著「已開號碼」板子 ↔ 喝熱可可）
+      const boyCycle = now % 7200;
+      const isSipping = !rolling && !revealed && boyCycle >= 4900;
+      const currentBoySprite = isSipping ? boySprites.sip : boySprites.idle;
+      const revealHop = revealed ? Math.round(Math.abs(Math.sin(now * 0.012)) * -3) : 0;
 
-      if (rolling || revealed) {
-        currentBoySprite = rolling ? boySprites.sip : boySprites.idle;
-      } else if (walker.state === 'WALK_RIGHT') {
-        walker.facing = 1;
-        walker.x += walker.speed;
-        const stepIdx = Math.floor(now / 165) % 4;
-        currentBoySprite = walkFrames[stepIdx];
-
-        if (walker.x >= walker.maxX) {
-          walker.x = walker.maxX;
-          walker.state = 'PAUSE_RIGHT';
-          walker.stateStartTime = now;
-          walker.pauseDuration = 1100 + Math.random() * 500;
-        }
-      } else if (walker.state === 'PAUSE_RIGHT') {
-        const elapsed = now - walker.stateStartTime;
-        currentBoySprite = elapsed < walker.pauseDuration * 0.55 ? boySprites.sip : boySprites.idle;
-        if (elapsed >= walker.pauseDuration) {
-          walker.state = 'WALK_LEFT';
-          walker.facing = -1;
-        }
-      } else if (walker.state === 'WALK_LEFT') {
-        walker.facing = -1;
-        walker.x -= walker.speed;
-        const stepIdx = Math.floor(now / 165) % 4;
-        currentBoySprite = walkFrames[stepIdx];
-
-        if (walker.x <= walker.minX) {
-          walker.x = walker.minX;
-          walker.state = 'PAUSE_LEFT';
-          walker.stateStartTime = now;
-          walker.pauseDuration = 1100 + Math.random() * 500;
-        }
-      } else if (walker.state === 'PAUSE_LEFT') {
-        const elapsed = now - walker.stateStartTime;
-        currentBoySprite = elapsed < walker.pauseDuration * 0.55 ? boySprites.sip : boySprites.idle;
-        if (elapsed >= walker.pauseDuration) {
-          walker.state = 'WALK_RIGHT';
-          walker.facing = 1;
-        }
-      }
-
-      const drawBoyX = Math.round(walker.x);
-      const drawBoyY = walker.y;
+      const drawBoyX = BOY_STAND_X;
+      const drawBoyY = BOY_STAND_Y;
 
       // 繪製窗邊男生腳底在木地板上的柔和自然接觸陰影
       fCtx.fillStyle = 'rgba(22, 8, 2, 0.34)';
       fCtx.fillRect(drawBoyX + 18, drawBoyY + 236, 56, 6);
 
-      // 繪製窗邊男生精靈圖
+      // 繪製窗邊男生精靈圖（恆定朝右方，與右上角開獎板形成視覺呼應）
       if (currentBoySprite && currentBoySprite.complete && currentBoySprite.naturalWidth > 0) {
-        fCtx.save();
-        if (walker.facing === -1) {
-          fCtx.translate(drawBoyX + 96, drawBoyY);
-          fCtx.scale(-1, 1);
-          fCtx.drawImage(currentBoySprite, 0, 0);
-        } else {
-          fCtx.drawImage(currentBoySprite, drawBoyX, drawBoyY);
-        }
-        fCtx.restore();
+        fCtx.drawImage(currentBoySprite, drawBoyX, drawBoyY + revealHop);
       }
 
       // 計算窗邊男生當前手中馬克杯口的即時座標
-      const boyMugX =
-        walker.facing === -1 ? drawBoyX + (96 - 80) : drawBoyX + 80;
-      const boyMugY = drawBoyY + 48;
+      const boyMugX = drawBoyX + 80;
+      const boyMugY = drawBoyY + (isSipping ? 43 : 48) + revealHop;
 
       // (2B-2) 繪製放置於「抽下一號」按鈕旁木頭圓凳上的 AVer PTZ 攝影機（含即時雲台左右甩頭動畫）
       drawPtzCameraOnStool(fCtx, camSprites, camState, now, rolling, revealed);
@@ -701,7 +628,7 @@ export default function LivingSceneCanvas({
       ];
 
       if (rolling) {
-        const rollTexts = ['👀 幾號呢?', '🥁 緊張~', '✨ 集氣!'];
+        const rollTexts = ['👀 幾號呢?', '🥁 緊張~', '✨ 看開獎板!'];
         charHeads.forEach((pos, idx) => {
           drawPixelBubble(
             fCtx,
@@ -713,7 +640,7 @@ export default function LivingSceneCanvas({
           );
         });
       } else if (revealed) {
-        const winTexts = ['🎉 開出來了!', '👏 好運到!', '🎄 賓果!'];
+        const winTexts = ['🎉 開出來了!', '👏 好運到!', '✨ 開在右上角!'];
         charHeads.forEach((pos, idx) => {
           drawPixelBubble(
             fCtx,

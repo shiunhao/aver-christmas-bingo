@@ -61,13 +61,27 @@ export function grantLocalPlayerAccess() {
 }
 
 /**
+ * 判斷目前是否為緊急離線備援模式 (?offline=1)
+ */
+export function isOfflineBackupRoute() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('offline') === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 檢查玩家目前是否具備入場資格：
- * 1. 就算掃描舊海報帶有 ?pass= 參數亦不免密放行（自動淨化網址列），一律要求輸入現場 4 碼 PIN 碼！
- * 2. 嚴格僅認「當日親手輸入正確 PIN 碼」所簽發之 v4 本機憑證；即使手機本機殘留先前測試領過的舊卡片也絕不免密直通！
- * 3. 其餘所有全新裝置／預演舊機／跨日入場一律回傳 false，顯示門禁 PIN 碼驗證畫面
+ * 1. 若為百人緊急離線備援碼 (?offline=1)，直接免打 PIN 碼 0ms 秒開本機備援卡救場
+ * 2. 一般線上連結就算掃描舊海報帶有 ?pass= 參數亦不免密放行（自動淨化網址列），一律要求輸入現場 4 碼 PIN 碼！
+ * 3. 嚴格僅認「當日親手輸入正確 PIN 碼」所簽發之 v4 本機憑證；即使手機本機殘留先前測試領過的舊卡片也絕不免密直通！
+ * 4. 其餘所有全新裝置／預演舊機／跨日入場一律回傳 false，顯示門禁 PIN 碼驗證畫面
  */
 export function resolveInitialPlayerAccess() {
   if (typeof window === 'undefined') return true;
+  if (isOfflineBackupRoute()) return true;
 
   // 若網址殘留舊版 ?pass= 參數，先行淨化網址列且絕不自動放行
   try {

@@ -429,6 +429,36 @@ const UI_ICON_SPECS = {
       '...........',
     ]),
   },
+  soundOn: {
+    viewBox: '0 0 11 10',
+    rects: compilePixelGrid([
+      '....KK.....',
+      '...KWWK..Y.',
+      '.KKKWWK.Y.Y',
+      'KwwKWWK.Y.Y',
+      'KwwKWWK.Y.Y',
+      'KwwKWWK.Y.Y',
+      '.KKKWWK..Y.',
+      '...KWWK....',
+      '....KK.....',
+      '...........',
+    ]),
+  },
+  fullscreen: {
+    viewBox: '0 0 10 10',
+    rects: compilePixelGrid([
+      'WWW....WWW',
+      'W........W',
+      'W........W',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      'W........W',
+      'W........W',
+      'WWW....WWW',
+    ]),
+  },
   exitFs: {
     viewBox: '0 0 10 10',
     rects: compilePixelGrid([

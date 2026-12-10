@@ -10,6 +10,8 @@ import { firebaseConfig, isFirebaseConfigured } from '../config/firebaseConfig';
 
 const STORAGE_CARD_KEY = 'aver_xmas_bingo_player_card_v1';
 const STORAGE_MARKS_KEY = 'aver_xmas_bingo_player_marks_v1';
+const STORAGE_OFFLINE_CARD_KEY = 'aver_xmas_bingo_offline_card_v1';
+const STORAGE_OFFLINE_MARKS_KEY = 'aver_xmas_bingo_offline_marks_v1';
 const STORAGE_DEVICE_KEY = 'aver_xmas_bingo_device_id_v1';
 const STORAGE_ROUND_KEY = 'aver_xmas_bingo_round_id_v1';
 const STORAGE_CLEAR_MARKS_KEY = 'aver_xmas_bingo_clear_marks_id_v1';
@@ -17,34 +19,98 @@ const DEFAULT_ROUND_ID = 'round_1';
 
 let cachedPool = null;
 let firestoreInstance = null;
-let latestCloudDrawnNumbers = null;
 
 /**
- * 取得領卡階段順手讀取到的最新雲端已開出號碼（若尚未取得回傳 null，供 PlayerApp 第 0 毫秒立即啟動防亂點）
+ * 透過加密級亂數（拒絕採樣消除模數偏差）取得 [0, max) 均勻分布整數
  */
-export function getInitialCloudDrawnNumbers() {
-  return latestCloudDrawnNumbers;
+function secureRandomInt(max) {
+  if (max <= 1) return 0;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const range = 0x100000000;
+    const limit = range - (range % max);
+    const buf = new Uint32Array(1);
+    let val = 0;
+    do {
+      crypto.getRandomValues(buf);
+      val = buf[0];
+    } while (val >= limit);
+    return val % max;
+  }
+  return Math.floor(Math.random() * max);
 }
 
 /**
- * 手動單次補抓雲端最新已開出號碼清單（供網路抖動或 onSnapshot 尚未回傳時即時補同步）
+ * 依標準 B-I-N-G-O 賓果規則於手機本機即時生成不重複 5×5 盤面（正中央第 12 格為 FREE）
+ * B: 1~15 / I: 16~30 / N: 31~45 / G: 46~60 / O: 61~75，總組合數約 5.52 × 10^26 種
  */
-export async function fetchCloudDrawnNumbersOnce() {
-  if (!isFirebaseConfigured()) return null;
-  try {
-    const db = await getDb();
-    if (!db) return null;
-    const { doc, getDoc } = await import('firebase/firestore');
-    const snap = await getDoc(doc(db, 'games', 'current'));
-    const data = snap.exists() ? snap.data() || {} : {};
-    const clean = Array.isArray(data.drawnNumbers)
-      ? data.drawnNumbers.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
-      : [];
-    latestCloudDrawnNumbers = clean;
-    return clean;
-  } catch {
-    return null;
+export function generateOfflineBingoGrid() {
+  const ranges = [
+    [1, 15],
+    [16, 30],
+    [31, 45],
+    [46, 60],
+    [61, 75],
+  ];
+  const columns = ranges.map(([min, max], colIdx) => {
+    const nums = [];
+    for (let n = min; n <= max; n++) nums.push(n);
+    for (let i = nums.length - 1; i > 0; i--) {
+      const j = secureRandomInt(i + 1);
+      [nums[i], nums[j]] = [nums[j], nums[i]];
+    }
+    const picked = nums.slice(0, colIdx === 2 ? 4 : 5);
+    if (colIdx === 2) {
+      picked.splice(2, 0, 'FREE');
+    }
+    return picked;
+  });
+
+  const grid = Array(25);
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      grid[r * 5 + c] = columns[c][r];
+    }
   }
+  return grid;
+}
+
+/**
+ * 本機緊急離線備援卡（?offline=1 專用）：完全不連線 Firebase、0ms 秒發 B-XXXX 並鎖存獨立 localStorage
+ */
+export function getOrCreateOfflineBackupCard() {
+  try {
+    const raw = localStorage.getItem(STORAGE_OFFLINE_CARD_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.cardNo === 'string' &&
+        parsed.cardNo.startsWith('B-') &&
+        Array.isArray(parsed.grid) &&
+        parsed.grid.length === 25
+      ) {
+        return { ...parsed, claimMode: 'offline_backup', isBackupCard: true };
+      }
+    }
+  } catch {
+    // 忽略本機讀取錯誤，重新產卡
+  }
+
+  const cardNo = `B-${1000 + secureRandomInt(9000)}`;
+  const backupCard = {
+    cardId: cardNo,
+    cardNo,
+    grid: generateOfflineBingoGrid(),
+    claimMode: 'offline_backup',
+    isBackupCard: true,
+    savedAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(STORAGE_OFFLINE_CARD_KEY, JSON.stringify(backupCard));
+  } catch {
+    // 忽略無痕模式儲存限制
+  }
+  return backupCard;
 }
 
 export function getSavedLocalRoundId() {
@@ -186,6 +252,42 @@ async function tryClaimSlotTransaction(db, candidate, deviceId, { doc, runTransa
 }
 
 /**
+ * 領卡階段 2「省額度＋零誤判」混合候選槽位解析器：
+ * 1. 優先查詢 claimed == false, limit(30)（預鋪 800 卡狀態下單次即命中，不浪費讀取額度）
+ * 2. 若查無任何 claimed == false 文件（例如尚未預鋪或僅零星存在已領文件），改查所有 claimed == true 卡號，
+ *    並從本地 800 張卡池反向扣除作為終極保底，徹底根除空庫／半空庫誤判 ALL_CARDS_CLAIMED！
+ */
+export async function resolveFreeCandidatesHybrid({
+  shuffledCards,
+  cardsByNo,
+  triedSlotNos = new Set(),
+  fetchUnclaimedSlots,
+  fetchClaimedSlots,
+}) {
+  const unclaimedIds = await fetchUnclaimedSlots();
+  const directCandidates = [];
+  if (Array.isArray(unclaimedIds)) {
+    for (const slotNo of unclaimedIds) {
+      const matched = cardsByNo.get(slotNo);
+      if (matched) directCandidates.push(matched);
+    }
+  }
+  if (directCandidates.length > 0) {
+    return directCandidates;
+  }
+
+  const claimedIds = await fetchClaimedSlots();
+  const claimedSet = new Set(Array.isArray(claimedIds) ? claimedIds : []);
+  const untriedFallback = shuffledCards.filter(
+    (c) => !claimedSet.has(c.cardNo) && !triedSlotNos.has(c.cardNo)
+  );
+  if (untriedFallback.length > 0) {
+    return untriedFallback;
+  }
+  return shuffledCards.filter((c) => !claimedSet.has(c.cardNo));
+}
+
+/**
  * 載入靜態 800 張預製卡池 (public/data/cards_pool.json?v=800，附版號破除瀏覽器舊卡池快取)
  */
 export async function loadCardsPool() {
@@ -251,14 +353,14 @@ function saveCardToLocal(cardData, mode = 'local_pool') {
 }
 
 /**
- * 讀取玩家目前已保存的 25 格標記狀態（中間第 12 格 FREE 永遠為 true）
+ * 共用讀寫本機 25 格標記狀態工具（線上卡／離線備援卡以獨立鍵隔離保存）
  */
-export function loadSavedMarks(cardNo) {
+function readMarksFromKey(storageKey, cardNo) {
   const defaultMarks = Array(25).fill(false);
   defaultMarks[12] = true; // 正中央 FREE 格預設永遠點亮
 
   try {
-    const raw = localStorage.getItem(STORAGE_MARKS_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return defaultMarks;
     const parsed = JSON.parse(raw);
     if (
@@ -267,8 +369,7 @@ export function loadSavedMarks(cardNo) {
       Array.isArray(parsed.marked) &&
       parsed.marked.length === 25
     ) {
-      const validMarks = parsed.marked.map((v, idx) => (idx === 12 ? true : Boolean(v)));
-      return validMarks;
+      return parsed.marked.map((v, idx) => (idx === 12 ? true : Boolean(v)));
     }
   } catch {
     // 忽略讀取錯誤
@@ -276,14 +377,11 @@ export function loadSavedMarks(cardNo) {
   return defaultMarks;
 }
 
-/**
- * 儲存玩家的 25 格標記狀態至 localStorage
- */
-export function saveMarksToLocal(cardNo, markedArray) {
+function writeMarksToKey(storageKey, cardNo, markedArray) {
   try {
     const normalized = markedArray.map((v, idx) => (idx === 12 ? true : Boolean(v)));
     localStorage.setItem(
-      STORAGE_MARKS_KEY,
+      storageKey,
       JSON.stringify({
         cardNo,
         marked: normalized,
@@ -293,6 +391,34 @@ export function saveMarksToLocal(cardNo, markedArray) {
   } catch {
     // 忽略寫入錯誤
   }
+}
+
+/**
+ * 讀取玩家目前已保存的 25 格標記狀態（中間第 12 格 FREE 永遠為 true）
+ */
+export function loadSavedMarks(cardNo) {
+  return readMarksFromKey(STORAGE_MARKS_KEY, cardNo);
+}
+
+/**
+ * 儲存玩家的 25 格標記狀態至 localStorage
+ */
+export function saveMarksToLocal(cardNo, markedArray) {
+  writeMarksToKey(STORAGE_MARKS_KEY, cardNo, markedArray);
+}
+
+/**
+ * 讀取離線備援卡目前已保存的 25 格標記狀態
+ */
+export function loadOfflineSavedMarks(cardNo) {
+  return readMarksFromKey(STORAGE_OFFLINE_MARKS_KEY, cardNo);
+}
+
+/**
+ * 儲存離線備援卡的 25 格標記狀態至獨立 localStorage 鍵
+ */
+export function saveOfflineMarksToLocal(cardNo, markedArray) {
+  writeMarksToKey(STORAGE_OFFLINE_MARKS_KEY, cardNo, markedArray);
 }
 
 /**
@@ -321,13 +447,6 @@ export async function getOrClaimPlayerCard() {
           const gData = roundSnap.data() || {};
           if (gData.roundId) cloudRoundId = String(gData.roundId);
           if (gData.clearMarksId) cloudClearMarksId = String(gData.clearMarksId);
-          latestCloudDrawnNumbers = Array.isArray(gData.drawnNumbers)
-            ? gData.drawnNumbers
-                .map((n) => Number(n))
-                .filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
-            : [];
-        } else {
-          latestCloudDrawnNumbers = [];
         }
       }
     } catch {
@@ -458,17 +577,17 @@ export async function getOrClaimPlayerCard() {
         }
 
         // ====================================================================
-        // 兩段式 500 人高併發防撞發卡引擎：
-        // 階段 1：先隨機挑選 3 個槽位快速原子搶卡（前 ~80% 玩家 0 查詢、單次命中！）
-        // 階段 2：若遇到已滿或併發衝突，立刻查詢尚未被領走的空位 (claimed == false, limit 30)
-        //         再隨機挑選進行原子交易，徹底杜絕最後幾位玩家盲撞 500 次或誤降級撞卡！
+        // 兩段式 500 人高併發防撞發卡引擎（省讀取＋零誤判混合版）：
+        // 階段 1：先隨機挑選 6 個槽位快速原子搶卡（前段玩家 0 查詢、單次命中！）
+        // 階段 2：先查 claimed == false, limit(30)；若無預鋪空位則查已領卡集合並從 800 卡池反向扣除，
+        //         徹底杜絕空庫或半空庫誤判 ALL_CARDS_CLAIMED，且預鋪狀態下不浪費額外讀取！
         // ====================================================================
         const triedSlotNos = new Set();
         const shuffledCards = shuffleArray(cards);
         let networkFatal = false;
 
-        // 階段 1：快速隨機探測最多 3 次
-        const FAST_PROBE_LIMIT = Math.min(3, shuffledCards.length);
+        // 階段 1：快速隨機探測最多 6 次
+        const FAST_PROBE_LIMIT = Math.min(6, shuffledCards.length);
         for (let i = 0; i < FAST_PROBE_LIMIT; i++) {
           const candidate = shuffledCards[i];
           triedSlotNos.add(candidate.cardNo);
@@ -487,7 +606,7 @@ export async function getOrClaimPlayerCard() {
           }
         }
 
-        // 階段 2：精準查詢剩餘未領取空位（最多重試 8 輪查詢，500 人同秒滿場也能秒速全數分配零撞卡！）
+        // 階段 2：省讀取查詢空位 ＋ 空庫／半空庫反向扣除終極保底
         if (!networkFatal) {
           const cardsCol = collection(db, 'cards');
           const MAX_QUERY_ROUNDS = 8;
@@ -495,30 +614,31 @@ export async function getOrClaimPlayerCard() {
           for (let round = 0; round < MAX_QUERY_ROUNDS; round++) {
             let freeCandidates = [];
             try {
-              const freeQuery = query(cardsCol, where('claimed', '==', false), limit(30));
-              const freeSnap = await getDocs(freeQuery);
-              freeSnap.forEach((d) => {
-                const slotNo = d.data()?.cardNo || d.id;
-                const matched = cardsByNo.get(slotNo);
-                if (matched) {
-                  freeCandidates.push(matched);
-                }
+              freeCandidates = await resolveFreeCandidatesHybrid({
+                shuffledCards,
+                cardsByNo,
+                triedSlotNos,
+                fetchUnclaimedSlots: async () => {
+                  const freeSnap = await getDocs(query(cardsCol, where('claimed', '==', false), limit(30)));
+                  const list = [];
+                  freeSnap.forEach((d) => {
+                    list.push(d.data()?.cardNo || d.id);
+                  });
+                  return list;
+                },
+                fetchClaimedSlots: async () => {
+                  const claimedSnap = await getDocs(query(cardsCol, where('claimed', '==', true)));
+                  const list = [];
+                  claimedSnap.forEach((d) => {
+                    list.push(d.data()?.cardNo || d.id);
+                  });
+                  return list;
+                },
               });
             } catch (qErr) {
               console.warn('查詢空位異常，改以全池掃描重試：', qErr);
               networkFatal = true;
               break;
-            }
-
-            if (freeCandidates.length === 0) {
-              // 確認一下雲端是否尚未初始化（若尚未初始化，任何未試過的本地槽位都可直接建檔領取）
-              const anySnap = await getDocs(query(cardsCol, limit(1)));
-              if (anySnap.empty) {
-                const untried = shuffledCards.find((c) => !triedSlotNos.has(c.cardNo));
-                if (untried) {
-                  freeCandidates = [untried];
-                }
-              }
             }
 
             if (freeCandidates.length === 0) {
@@ -532,6 +652,7 @@ export async function getOrClaimPlayerCard() {
 
             for (let t = 0; t < triesThisRound; t++) {
               const candidate = randomizedFree[t];
+              triedSlotNos.add(candidate.cardNo);
               try {
                 const claimedCard = await tryClaimSlotTransaction(
                   db,
@@ -742,12 +863,10 @@ export async function clearAllPlayersMarksOnly() {
 }
 
 /**
- * 手機玩家端專用：統一監聽 games/current 的三大主持人即時控場訊號（0 額外監聽連線）
- * 1. drawnNumbers 變更 -> 即時同步主網實際已開出號碼清單（用於阻擋玩家提前亂點未開號碼！）
- * 2. roundId 變更 -> 開啟全新一局（清空並重領新卡）
- * 3. clearMarksId 變更 -> 僅清空誤點紅格，完整保留原本專屬卡號！
+ * 手機玩家端專用：統一監聽 games/current 的主持人兩大控場訊號（開新局／開抽前一鍵清紅格）
+ * 已取消每球 drawnNumbers 雲端廣播監聽，徹底免除 400 人同步下行堵塞
  */
-export function subscribeGameControl({ onNewRound, onClearMarks, onDrawnNumbersChange } = {}) {
+export function subscribeGameControl({ onNewRound, onClearMarks } = {}) {
   let unsubscribe = () => {};
   let cancelled = false;
 
@@ -762,15 +881,8 @@ export function subscribeGameControl({ onNewRound, onClearMarks, onDrawnNumbersC
       unsubscribe = onSnapshot(
         roundRef,
         (snap) => {
-          const data = snap.exists() ? snap.data() || {} : {};
-
-          // 同步最新已開出號碼清單（即使文件尚未建立 drawnNumbers，亦視為空陣列 []＝尚未開獎）
-          const cloudDrawn = Array.isArray(data.drawnNumbers)
-            ? data.drawnNumbers.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 75)
-            : [];
-          onDrawnNumbersChange?.(cloudDrawn);
-
           if (!snap.exists()) return;
+          const data = snap.data() || {};
           const newRoundId = data.roundId ? String(data.roundId) : '';
           const newClearMarksId = data.clearMarksId ? String(data.clearMarksId) : '';
 
