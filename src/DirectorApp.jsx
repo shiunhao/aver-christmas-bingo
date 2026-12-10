@@ -2525,7 +2525,7 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          {/* 🍾 推倒吧!水瓶君（鍵 9 / 0）後台計分、12隊名單與大螢幕前三名揭曉總控盤 */}
+          {/* 🍾 推倒吧!水瓶君（鍵 9 / 0）後台計分、10 隊參賽名單與大螢幕前三名揭曉總控盤 */}
           <div
             ref={registerPanelRef('bottle')}
             className={`remote-panel-card ${activePanelKey === 'bottle' ? 'is-active-panel' : ''}`}
@@ -2829,7 +2829,7 @@ function RemoteConsoleView() {
                           onClick={() => {
                             updateRemoteBottle((prev) => ({
                               teams: prev.teams.map((t) => ({ ...t, rolls: [null, null, null], manualTotal: null, finished: false })),
-                              activeTeamId: prev.teams[0]?.id || 'fw-demo',
+                              activeTeamId: prev.teams[0]?.id || 'team-01',
                               activeRollIdx: 0,
                               podiumRevealed: { r3: false, r2: false, r1: false },
                             }));

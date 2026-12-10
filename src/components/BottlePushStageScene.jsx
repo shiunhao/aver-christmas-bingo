@@ -1098,15 +1098,15 @@ export function BottlePushStageScene({
                 </button>
               </div>
 
-              {/* 2 × 6 不排序原始出場順序隊伍分數格線 */}
+              {/* 2 × 5 動態列數不排序原始出場順序隊伍分數格線（不顯示隊員名稱、巨幅放大各棒次得分方塊） */}
               <div
                 style={{
                   flex: 1,
                   minHeight: 0,
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  gridTemplateRows: 'repeat(6, minmax(0, 1fr))',
-                  gap: '12px 20px',
+                  gridTemplateRows: `repeat(${Math.max(1, Math.ceil(teams.length / 2))}, minmax(0, 1fr))`,
+                  gap: '14px 22px',
                   overflowY: teams.length > 12 ? 'auto' : 'visible',
                 }}
               >
@@ -1114,8 +1114,10 @@ export function BottlePushStageScene({
                   const info = getTeamScoreInfo(tm, scoreMode);
                   const isCurrent = activeTeam && tm.id === activeTeam.id;
                   const isDemo = !tm.ranked;
-                  const membersStr = (tm.members || []).filter(Boolean).join('・');
+                  const isCommittee = tm.category === 'committee';
+                  const isProduction = tm.category === 'production';
                   const rolls = Array.isArray(tm.rolls) ? tm.rolls : [null, null, null];
+                  const isLongName = (tm.name || '').length > 11;
 
                   return (
                     <div
@@ -1129,28 +1131,28 @@ export function BottlePushStageScene({
                           : isDemo
                           ? '1.8px solid rgba(147, 197, 253, 0.45)'
                           : '1.8px solid rgba(226, 184, 87, 0.36)',
-                        borderRadius: '14px',
-                        padding: '10px 20px',
+                        borderRadius: '16px',
+                        padding: '12px 22px',
                         display: 'grid',
-                        gridTemplateColumns: '1.25fr 1fr auto',
+                        gridTemplateColumns: '1.05fr 1.32fr auto',
                         alignItems: 'center',
-                        gap: '14px',
+                        gap: '16px',
                         boxShadow: isCurrent ? '0 0 24px rgba(253, 224, 71, 0.25)' : '0 6px 16px rgba(0, 0, 0, 0.24)',
                         minWidth: 0,
                       }}
                     >
-                      {/* 左欄：出場隊號 ＋ 隊名 ＋ 隊員 */}
+                      {/* 左欄：出場隊號 ＋ 隊名 ＋ 屬性標籤（不顯示各隊員名稱，保留寬敞空間給分數大格） */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
                         <span
                           style={{
                             background: isCurrent ? '#E60012' : isDemo ? '#1D4ED8' : 'rgba(226, 184, 87, 0.22)',
                             color: isCurrent || isDemo ? '#FFFFFF' : '#FDE047',
                             border: isCurrent ? '1.5px solid #FFF7CC' : '1px solid rgba(247, 222, 138, 0.4)',
-                            borderRadius: '8px',
-                            padding: '5px 10px',
-                            fontSize: '15px',
+                            borderRadius: '10px',
+                            padding: '8px 10px',
+                            fontSize: '16px',
                             fontWeight: 900,
-                            minWidth: '82px',
+                            minWidth: '86px',
                             textAlign: 'center',
                             whiteSpace: 'nowrap',
                             flexShrink: 0,
@@ -1158,34 +1160,58 @@ export function BottlePushStageScene({
                         >
                           {tm.code}
                         </span>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                            <span style={{ fontSize: '23px', fontWeight: 900, color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {tm.name}
-                            </span>
-                            {isCurrent && (
-                              <span style={{ background: '#FDE047', color: '#451A03', fontSize: '12px', fontWeight: 900, padding: '2px 8px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                🎯 上場中
-                              </span>
-                            )}
-                            {isDemo && (
-                              <span style={{ background: 'rgba(59, 130, 246, 0.3)', color: '#BFDBFE', border: '1px solid rgba(147,197,253,0.45)', fontSize: '12px', fontWeight: 800, padding: '1px 7px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                示範
-                              </span>
-                            )}
+                        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                          <div
+                            style={{
+                              fontSize: isLongName ? '20px' : '26px',
+                              fontWeight: 900,
+                              color: '#FFFFFF',
+                              lineHeight: isLongName ? 1.2 : 1.15,
+                              letterSpacing: isLongName ? '-0.01em' : '0.02em',
+                              whiteSpace: isLongName ? 'normal' : 'nowrap',
+                              wordBreak: 'break-word',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                            title={tm.name}
+                          >
+                            {tm.name}
                           </div>
-                          <div style={{ marginTop: '2px', fontSize: '13.5px', fontWeight: 700, color: 'rgba(220, 240, 232, 0.8)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {membersStr || tm.roleLabel}
-                          </div>
+                          {(isCurrent || isDemo || isCommittee || isProduction) && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              {isCurrent && (
+                                <span style={{ background: '#FDE047', color: '#451A03', fontSize: '12.5px', fontWeight: 900, padding: '2px 9px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                                  🎯 上場中
+                                </span>
+                              )}
+                              {isCommittee && (
+                                <span style={{ background: 'rgba(230, 0, 18, 0.32)', color: '#FECDD3', border: '1px solid rgba(251, 113, 133, 0.55)', fontSize: '12px', fontWeight: 800, padding: '1px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                                  福委成員
+                                </span>
+                              )}
+                              {isProduction && (
+                                <span style={{ background: 'rgba(16, 185, 129, 0.25)', color: '#A7F3D0', border: '1px solid rgba(52, 211, 153, 0.5)', fontSize: '12px', fontWeight: 800, padding: '1px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                                  產線隊伍
+                                </span>
+                              )}
+                              {isDemo && (
+                                <span style={{ background: 'rgba(59, 130, 246, 0.3)', color: '#BFDBFE', border: '1px solid rgba(147,197,253,0.45)', fontSize: '12px', fontWeight: 800, padding: '1px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                                  示範
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* 中欄：各棒次得分方格 */}
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                      {/* 中欄：各棒次得分超大區塊（第 1～3 棒巨幅放大，後排清晰可讀） */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px', alignItems: 'stretch' }}>
                         {scoreMode === 'manual' && tm.manualTotal !== null && tm.manualTotal !== '' ? (
-                          <span style={{ fontSize: '14px', fontWeight: 800, color: '#A7F3D0', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '8px', padding: '5px 14px' }}>
-                            總分直輸登錄
-                          </span>
+                          <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '18px', fontWeight: 800, color: '#A7F3D0', background: 'rgba(16, 185, 129, 0.16)', border: '1.5px solid rgba(16, 185, 129, 0.42)', borderRadius: '10px', padding: '10px 22px' }}>
+                              總分直輸登錄
+                            </span>
+                          </div>
                         ) : (
                           [0, 1, 2].map((rIdx) => {
                             const rv = rolls[rIdx];
@@ -1194,16 +1220,32 @@ export function BottlePushStageScene({
                               <div
                                 key={rIdx}
                                 style={{
-                                  width: '62px',
-                                  background: filled ? 'rgba(226, 184, 87, 0.16)' : 'rgba(255, 255, 255, 0.05)',
-                                  border: `1.5px solid ${filled ? 'rgba(253, 224, 71, 0.55)' : 'rgba(255, 255, 255, 0.14)'}`,
-                                  borderRadius: '8px',
-                                  padding: '3px 6px',
-                                  textAlign: 'center',
+                                  minHeight: '94px',
+                                  background: filled ? 'rgba(226, 184, 87, 0.22)' : 'rgba(255, 255, 255, 0.06)',
+                                  border: `2px solid ${filled ? 'rgba(253, 224, 71, 0.72)' : 'rgba(255, 255, 255, 0.18)'}`,
+                                  borderRadius: '12px',
+                                  padding: '8px 6px',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '4px',
+                                  boxShadow: filled ? 'inset 0 0 14px rgba(253, 224, 71, 0.14)' : 'none',
                                 }}
                               >
-                                <div style={{ fontSize: '10.5px', fontWeight: 700, color: 'rgba(255,255,255,0.62)' }}>棒 {rIdx + 1}</div>
-                                <div style={{ fontFamily: 'Inter, sans-serif', fontSize: '18px', fontWeight: 900, color: filled ? (Number(rv) >= 10 ? '#FF6B78' : '#FFF7CC') : 'rgba(255,255,255,0.35)', lineHeight: 1.15 }}>
+                                <div style={{ fontSize: '14px', fontWeight: 800, color: filled ? '#F7DE8A' : 'rgba(255,255,255,0.68)', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
+                                  第 {rIdx + 1} 棒
+                                </div>
+                                <div
+                                  style={{
+                                    fontFamily: 'Inter, sans-serif',
+                                    fontSize: '40px',
+                                    fontWeight: 900,
+                                    color: filled ? (Number(rv) >= 10 ? '#FF6B78' : '#FFF7CC') : 'rgba(255,255,255,0.34)',
+                                    lineHeight: 1.05,
+                                    textShadow: filled ? '0 3px 10px rgba(0,0,0,0.45)' : 'none',
+                                  }}
+                                >
                                   {filled ? rv : '—'}
                                 </div>
                               </div>
@@ -1215,10 +1257,10 @@ export function BottlePushStageScene({
                       {/* 右欄：總分欄位（絕不標示第幾名！） */}
                       <div
                         style={{
-                          minWidth: '106px',
+                          minWidth: '122px',
                           textAlign: 'right',
                           fontFamily: "Inter, 'Microsoft JhengHei', sans-serif",
-                          fontSize: info.hasScore ? '30px' : '17px',
+                          fontSize: info.hasScore ? '38px' : '20px',
                           fontWeight: 900,
                           color: info.hasScore ? '#FDE047' : 'rgba(255, 255, 255, 0.45)',
                           whiteSpace: 'nowrap',
@@ -1226,7 +1268,7 @@ export function BottlePushStageScene({
                       >
                         {info.hasScore ? (
                           <>
-                            {info.total} <span style={{ fontSize: '16px', color: '#F7DE8A' }}>分</span>
+                            {info.total} <span style={{ fontSize: '18px', color: '#F7DE8A' }}>分</span>
                           </>
                         ) : (
                           '待上場'
@@ -2204,7 +2246,7 @@ export function BottlePushRankingStageScene({
                             color: 'rgba(255,255,255,0.88)',
                           }}
                         >
-                          {(entry.team.members || []).filter(Boolean).join('・') || entry.team.roleLabel}
+                          {entry.team.code}{entry.team.roleLabel ? `・${entry.team.roleLabel}` : ''}
                         </div>
                       </div>
                     ) : (
@@ -2364,7 +2406,7 @@ export function BottlePushRankingStageScene({
           })}
         </div>
       ) : (
-        /* 全體 12 隊完整分數排行榜（2×6 高訂卡片總榜） */
+        /* 全體參賽隊伍完整分數排行榜（動態 2×5 高訂卡片總榜，不顯示隊員名稱、放大各棒分數方塊） */
         <div
           className="bp-fancy-modal"
           style={{
@@ -2376,20 +2418,17 @@ export function BottlePushRankingStageScene({
             zIndex: 6,
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            gridTemplateRows: 'repeat(6, minmax(0, 1fr))',
-            gap: '10px 16px',
+            gridTemplateRows: `repeat(${Math.max(1, Math.ceil(allTeamRows.length / 2))}, minmax(0, 1fr))`,
+            gap: '12px 18px',
             overflowY: allTeamRows.length > 12 ? 'auto' : 'visible',
           }}
         >
           {allTeamRows.map((row) => {
             const tm = row.team;
-            const membersText = (tm.members || []).filter(Boolean).join('・');
-            const rollsText =
-              scoreMode === 'manual' && tm.manualTotal !== null && tm.manualTotal !== ''
-                ? '總分直輸'
-                : `各棒：${(tm.rolls || [null, null, null])
-                    .map((v) => (v === null || v === '' ? '—' : v))
-                    .join(' / ')}`;
+            const rolls = Array.isArray(tm.rolls) ? tm.rolls : [null, null, null];
+            const isManualOnly = scoreMode === 'manual' && tm.manualTotal !== null && tm.manualTotal !== '';
+            const isLightCard = row.kind === 'gold' || row.kind === 'silver' || row.kind === 'bronze';
+            const isLongName = (tm.name || '').length > 11;
 
             let bg = 'rgba(12, 18, 76, 0.86)';
             let bd = 'rgba(226,184,87,0.38)';
@@ -2429,26 +2468,26 @@ export function BottlePushRankingStageScene({
                 style={{
                   background: bg,
                   border: `2px solid ${bd}`,
-                  borderRadius: '10px',
-                  padding: '8px 16px',
+                  borderRadius: '12px',
+                  padding: '8px 14px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '12px',
+                  gap: '10px',
                   color: ink,
                   boxShadow: '0 8px 18px rgba(0,0,0,0.24)',
                   minWidth: 0,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
                   <span
                     style={{
                       background: rkBg,
                       color: rkC,
-                      minWidth: '68px',
+                      minWidth: '64px',
                       textAlign: 'center',
-                      padding: '4px 8px',
-                      borderRadius: '6px',
+                      padding: '5px 7px',
+                      borderRadius: '7px',
                       fontSize: '15px',
                       fontWeight: 900,
                       flexShrink: 0,
@@ -2457,11 +2496,11 @@ export function BottlePushRankingStageScene({
                   >
                     {row.rkLabel}
                   </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0 }}>
+                  <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', minWidth: 0 }}>
                       <span
                         style={{
-                          fontSize: '20px',
+                          fontSize: isLongName ? '17px' : '21px',
                           fontWeight: 900,
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
@@ -2470,28 +2509,49 @@ export function BottlePushRankingStageScene({
                       >
                         {tm.name}
                       </span>
-                      <span style={{ fontSize: '13px', fontWeight: 700, opacity: 0.74, whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '12.5px', fontWeight: 700, opacity: 0.74, whiteSpace: 'nowrap', flexShrink: 0 }}>
                         {tm.code}{row.isTied ? '・並列' : ''}
                       </span>
                     </div>
-                    <div
-                      style={{
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                        opacity: 0.78,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {membersText ? `${membersText} ｜ ${rollsText}` : rollsText}
+                    {/* 放大之各棒次分數方塊列（不顯示隊員名稱） */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {isManualOnly ? (
+                        <span style={{ fontSize: '13px', fontWeight: 800, opacity: 0.85 }}>總分直輸</span>
+                      ) : (
+                        [0, 1, 2].map((rIdx) => {
+                          const rv = rolls[rIdx];
+                          const filled = rv !== null && rv !== '' && Number.isFinite(Number(rv));
+                          return (
+                            <span
+                              key={rIdx}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '2px 8px',
+                                borderRadius: '6px',
+                                background: isLightCard ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.10)',
+                                border: `1px solid ${isLightCard ? 'rgba(0, 0, 0, 0.18)' : 'rgba(247, 222, 138, 0.35)'}`,
+                                fontSize: '12px',
+                                fontWeight: 800,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <span style={{ opacity: 0.78 }}>棒{rIdx + 1}</span>
+                              <b style={{ fontFamily: 'Inter, sans-serif', fontSize: '17px', fontWeight: 900 }}>
+                                {filled ? rv : '—'}
+                              </b>
+                            </span>
+                          );
+                        })
+                      )}
                     </div>
                   </div>
                 </div>
                 <div
                   style={{
                     fontFamily: "Inter, 'Microsoft JhengHei', sans-serif",
-                    fontSize: row.hasScore ? '24px' : '15px',
+                    fontSize: row.hasScore ? '28px' : '16px',
                     fontWeight: 900,
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
