@@ -288,20 +288,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isEmbeddedInDirector, handleDrawNext, showHistory, showResetConfirm, showBingoModal, showQrModal, isResettingCloud, isClearingMarksOnly]);
 
-  // 切換背景音樂
-  const toggleMusic = () => {
+  // 一鍵同步切換背景音樂與互動音效
+  const audioOn = musicOn || sfxOn;
+  const toggleAllAudio = () => {
     soundEngine.ensureContext();
-    const next = !musicOn;
+    const next = !(musicOn || sfxOn);
     setMusicOn(next);
-    soundEngine.setMusicEnabled(next);
-    soundEngine.playClick();
-  };
-
-  // 切換音效
-  const toggleSfx = () => {
-    soundEngine.ensureContext();
-    const next = !sfxOn;
     setSfxOn(next);
+    soundEngine.setMusicEnabled(next);
     soundEngine.setSfxEnabled(next);
     if (next) soundEngine.playClick();
   };
@@ -461,81 +455,12 @@ export default function App() {
         />
 
         {/* ====================================================================
-            頂層：1:1 新版面 UI（左上三排按鈕與戰況 ＋ 右上 6×2 超巨字「已開號碼」板）
+            頂層：左右對調精簡版面（左上 6×2 超巨字「已開號碼」板 ＋ 右上單排三鈕與即時戰況）
         ==================================================================== */}
 
-        {/* 左上角第 1 排：掃碼領卡 (Q) & 喊 BINGO 慶祝 (B) */}
-        <div className="host-quick-pills" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className="quick-pill qr-pill"
-            onClick={() => {
-              soundEngine.playClick();
-              setShowQrModal(true);
-            }}
-            title="展開大螢幕 QR Code 讓全場掃描領取專屬賓果卡 (快捷鍵 Q)"
-          >
-            <PixelUiIcon name="phone" className="quick-pill-icon" />
-            <span>掃碼領卡 (Q)</span>
-          </button>
-          <button
-            type="button"
-            className="quick-pill bingo-pill"
-            onClick={() => {
-              soundEngine.playBingoFanfare();
-              setShowBingoModal(true);
-            }}
-            title="有人喊賓果時點擊放煙火！(快捷鍵 B)"
-          >
-            <PixelUiIcon name="party" className="quick-pill-icon" />
-            <span>喊 BINGO 慶祝 (B)</span>
-          </button>
-        </div>
-
-        {/* 左上角第 2 排：音控與全螢幕按鈕（音樂 開／音效 開／全螢幕） */}
-        <div className="host-media-pills" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={`media-pill ${!musicOn ? 'is-off' : ''}`}
-            onClick={() => toggleMusic()}
-            title="切換聖誕背景音樂盒 (M)"
-          >
-            <PixelUiIcon name="music" className="media-pill-icon" />
-            <span>{musicOn ? '音樂 開' : '音樂 關'}</span>
-          </button>
-          <button
-            type="button"
-            className={`media-pill ${!sfxOn ? 'is-off' : ''}`}
-            onClick={() => toggleSfx()}
-            title="切換開獎與互動音效"
-          >
-            <PixelUiIcon name={sfxOn ? 'soundOn' : 'mute'} className="media-pill-icon" />
-            <span>{sfxOn ? '音效 開' : '音效 關'}</span>
-          </button>
-          <button
-            type="button"
-            className={`media-pill ${isFullscreen ? 'is-active' : ''}`}
-            onClick={() => toggleFullscreen()}
-            title="切換全螢幕投影模式 (F11)"
-          >
-            <PixelUiIcon name={isFullscreen ? 'exitFs' : 'fullscreen'} className="media-pill-icon" />
-            <span>{isFullscreen ? '退出全螢幕' : '全螢幕'}</span>
-          </button>
-        </div>
-
-        {/* 左上角第 3 排：聖誕金鈴鐺・馴鹿・聖誕老人最高連線數動態掛飾 */}
-        <TopLineOrnament
-          drawnNumbers={drawnNumbers}
-          isRolling={isRolling}
-          onInspectCard={(cardNo) => {
-            setInspectCardNo(cardNo);
-            setShowHistory(true);
-          }}
-        />
-
-        {/* 右上角：極簡「已開號碼」6 欄 × 2 排超巨字翻頁視窗（蓋住底圖原右上 3 鈕） */}
+        {/* 左上角：極簡「已開號碼」6 欄 × 2 排超巨字翻頁視窗 */}
         <div
-          className="top-right-drawn-board"
+          className="top-left-drawn-board"
           onClick={(e) => {
             e.stopPropagation();
             soundEngine.playClick();
@@ -606,6 +531,50 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {/* 右上角第 1 排：單列三顆整合功能按鈕（掃碼領卡 (Q) ／ 聲音開關（音樂＋音效合一） ／ 全螢幕） */}
+        <div className="host-top-right-controls" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="quick-pill qr-pill"
+            onClick={() => {
+              soundEngine.playClick();
+              setShowQrModal(true);
+            }}
+            title="展開大螢幕 QR Code 讓全場掃描領取專屬賓果卡 (快捷鍵 Q)"
+          >
+            <PixelUiIcon name="phone" className="quick-pill-icon" />
+            <span>掃碼領卡 (Q)</span>
+          </button>
+          <button
+            type="button"
+            className={`media-pill ${!audioOn ? 'is-off' : ''}`}
+            onClick={() => toggleAllAudio()}
+            title="一鍵開關背景音樂與互動音效"
+          >
+            <PixelUiIcon name={audioOn ? 'soundOn' : 'mute'} className="media-pill-icon" />
+            <span>{audioOn ? '聲音 開' : '聲音 關'}</span>
+          </button>
+          <button
+            type="button"
+            className={`media-pill ${isFullscreen ? 'is-active' : ''}`}
+            onClick={() => toggleFullscreen()}
+            title="切換全螢幕投影模式 (F11)"
+          >
+            <PixelUiIcon name={isFullscreen ? 'exitFs' : 'fullscreen'} className="media-pill-icon" />
+            <span>{isFullscreen ? '退出全螢幕' : '全螢幕'}</span>
+          </button>
+        </div>
+
+        {/* 右上角第 2 排：聖誕金鈴鐺・馴鹿・聖誕老人最高連線數動態掛飾 */}
+        <TopLineOrnament
+          drawnNumbers={drawnNumbers}
+          isRolling={isRolling}
+          onInspectCard={(cardNo) => {
+            setInspectCardNo(cardNo);
+            setShowHistory(true);
+          }}
+        />
 
         {/* 2. 中央黑板顯示區 (座標 x=384..617, y=199..362) */}
         <div
