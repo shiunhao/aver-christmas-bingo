@@ -147,6 +147,7 @@ export default function PlayerApp() {
   });
   const [loading, setLoading] = useState(() => hasEntryAccess && !isOfflineMode);
   const [errorMsg, setErrorMsg] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
   const [sfxOn, setSfxOn] = useState(true);
 
   // 完成連線慶祝特效彈窗狀態
@@ -263,6 +264,7 @@ export default function PlayerApp() {
     async function initCard() {
       try {
         setLoading(true);
+        setErrorMsg('');
         const claimed = await getOrClaimPlayerCard();
         if (!mounted) return;
         // 預覽測試卡 (?card=xxxx) 一律由乾淨空盤開始，絕不讀取或汙染正式 localStorage 紅格進度
@@ -385,8 +387,12 @@ export default function PlayerApp() {
         if (!mounted) return;
         if (err.message === 'ALL_CARDS_CLAIMED') {
           setErrorMsg('目前 800 張活動賓果卡已全數發放完畢，請洽現場福委工作人員協助！');
+        } else if (err.message === 'CLOUD_QUOTA_EXCEEDED') {
+          setErrorMsg('目前同時領卡人數較多或雲端忙碌中，請稍候幾秒後點擊下方按鈕重新領取。');
+        } else if (err.message === 'CLOUD_UNAVAILABLE') {
+          setErrorMsg('目前網路訊號不穩，暫時無法連線領取專屬賓果卡；請確認手機連線後點擊下方按鈕重試。');
         } else {
-          setErrorMsg('載入賓果卡時發生異常，請重新整理頁面再試一次。');
+          setErrorMsg('載入賓果卡時發生異常，請點擊下方按鈕重新連線領取。');
         }
         setLoading(false);
       }
@@ -401,7 +407,7 @@ export default function PlayerApp() {
       if (confettiDelayTimerRef.current) clearTimeout(confettiDelayTimerRef.current);
       if (confettiSideTimerRef.current) clearTimeout(confettiSideTimerRef.current);
     };
-  }, [hasEntryAccess, isOfflineMode, scheduleCloudProgressSync]);
+  }, [hasEntryAccess, isOfflineMode, retryToken, scheduleCloudProgressSync]);
 
   // 現場備援手輸通關密語驗證
   const handlePassSubmit = (e) => {
@@ -724,10 +730,21 @@ export default function PlayerApp() {
                     <div className="state-sub">請稍候片刻，卡片將自動綁定於本裝置</div>
                   </div>
                 ) : errorMsg ? (
-                  /* 異常或滿額提示 */
+                  /* 異常或滿額提示（附一鍵重新連線領取按鈕，絕不靜默改發未登記假卡） */
                   <div className="player-state-panel is-error">
                     <div className="state-title">無法領取賓果卡</div>
                     <div className="state-sub">{errorMsg}</div>
+                    <button
+                      type="button"
+                      className="gate-submit-btn"
+                      style={{ marginTop: '16px' }}
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setRetryToken((n) => n + 1);
+                      }}
+                    >
+                      🔄 重新連線領取賓果卡
+                    </button>
                   </div>
                 ) : (
                   /* 狀態 B：正式賓果對獎介面（1:1 還原定案右圖） */

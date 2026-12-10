@@ -739,7 +739,7 @@ function StageView() {
     [fadeAudio, safePlay, sendOpeningCmd, sendSpeechVideoCmd, sendBingoCmd, sendBlessingCmd]
   );
 
-  // 監聽來自開場／祝福影片 iframe 的播放狀態與 READY 握手（徹底消除鍵 4 iframe onLoad 競態造成停在白畫面！）
+  // 監聽來自開場／祝福影片 iframe 的播放狀態與 READY 握手（徹底消除鍵 5 祝福影片 iframe onLoad 競態造成停在白畫面！）
   useEffect(() => {
     const onOpeningState = (e) => {
       const data = e.data;
@@ -2343,7 +2343,7 @@ function RemoteConsoleView() {
                       );
                     } else {
                       setBingoClearStatus(
-                        '⚠️ 目前未連網，無法遠端清空；請口頭提醒同仁點手機右上角「↺ 重標」即可（大螢幕戰況不受亂點影響）'
+                        '⚠️ 目前未連網或雲端逾時，無法遠端清空；請口頭提醒同仁直接點擊手機上誤點的格子取消即可（大螢幕戰況不受亂點影響）'
                       );
                     }
                   } finally {

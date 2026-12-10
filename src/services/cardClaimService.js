@@ -185,8 +185,27 @@ export function getOrCreateDeviceId() {
   }
 }
 
+const CLOUD_OP_TIMEOUT_MS = 12000;
+
 /**
- * 判斷是否為 Firestore 高併發搶卡競爭錯誤（應換下一個空槽位重試，絕不可誤降級成重複卡！）
+ * 雲端操作逾時防護：避免斷網時 Firestore SDK 無限等待造成畫面鎖死
+ */
+function withTimeout(promise, ms = CLOUD_OP_TIMEOUT_MS, code = 'CLOUD_TIMEOUT') {
+  let timerId;
+  const timeoutPromise = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      const err = new Error(code);
+      err.code = code;
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timerId) clearTimeout(timerId);
+  });
+}
+
+/**
+ * 判斷是否為 Firestore 高併發搶卡競爭錯誤（僅限真正搶卡競爭；排除配額耗盡與一般連線異常，避免誤重試卡住）
  */
 function isTransactionContentionError(err) {
   const code = String(err?.code || '').toLowerCase();
@@ -195,10 +214,8 @@ function isTransactionContentionError(err) {
     err?.message === 'SLOT_ALREADY_CLAIMED' ||
     code.includes('aborted') ||
     code.includes('failed-precondition') ||
-    code.includes('resource-exhausted') ||
     msg.includes('aborted') ||
-    msg.includes('contention') ||
-    msg.includes('transaction')
+    msg.includes('contention')
   );
 }
 
@@ -207,48 +224,52 @@ function isTransactionContentionError(err) {
  */
 async function tryClaimSlotTransaction(db, candidate, deviceId, { doc, runTransaction, serverTimestamp }) {
   const slotRef = doc(db, 'cards', candidate.cardNo);
-  return runTransaction(db, async (transaction) => {
-    const snap = await transaction.get(slotRef);
+  return withTimeout(
+    runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(slotRef);
 
-    // 若雲端尚未初始化該槽位，直接以預製卡結構寫入並領取（同時初始化進度欄位，省下後續多餘寫入）
-    if (!snap.exists()) {
-      const newDoc = {
-        cardId: candidate.cardId,
-        cardNo: candidate.cardNo,
-        grid: candidate.grid,
-        signature: candidate.signature,
+      // 若雲端尚未初始化該槽位，直接以預製卡結構寫入並領取（同時初始化進度欄位，省下後續多餘寫入）
+      if (!snap.exists()) {
+        const newDoc = {
+          cardId: candidate.cardId,
+          cardNo: candidate.cardNo,
+          grid: candidate.grid,
+          signature: candidate.signature,
+          claimed: true,
+          claimedBy: deviceId,
+          claimedAt: serverTimestamp(),
+          reportedLines: 0,
+          reportedMarkedCount: 1,
+          reportedMarked: null,
+          reportedAt: serverTimestamp()
+        };
+        transaction.set(slotRef, newDoc);
+        return candidate;
+      }
+
+      const data = snap.data();
+      if (data.claimed) {
+        throw new Error('SLOT_ALREADY_CLAIMED');
+      }
+
+      transaction.update(slotRef, {
         claimed: true,
         claimedBy: deviceId,
         claimedAt: serverTimestamp(),
         reportedLines: 0,
-        reportedMarkedCount: 1,
-        reportedMarked: null,
-        reportedAt: serverTimestamp()
+        reportedMarkedCount: 1
+      });
+
+      return {
+        cardId: data.cardId || candidate.cardId,
+        cardNo: data.cardNo || candidate.cardNo,
+        grid: data.grid || candidate.grid,
+        signature: data.signature || candidate.signature
       };
-      transaction.set(slotRef, newDoc);
-      return candidate;
-    }
-
-    const data = snap.data();
-    if (data.claimed) {
-      throw new Error('SLOT_ALREADY_CLAIMED');
-    }
-
-    transaction.update(slotRef, {
-      claimed: true,
-      claimedBy: deviceId,
-      claimedAt: serverTimestamp(),
-      reportedLines: 0,
-      reportedMarkedCount: 1
-    });
-
-    return {
-      cardId: data.cardId || candidate.cardId,
-      cardNo: data.cardNo || candidate.cardNo,
-      grid: data.grid || candidate.grid,
-      signature: data.signature || candidate.signature
-    };
-  });
+    }),
+    CLOUD_OP_TIMEOUT_MS,
+    'CLOUD_TIMEOUT'
+  );
 }
 
 /**
@@ -534,43 +555,41 @@ export async function getOrClaimPlayerCard() {
         if (localCandidate) {
           const existingRef = doc(db, 'cards', localCandidate.cardNo);
           try {
-            const snap = await getDoc(existingRef);
-            if (snap.exists()) {
-              const cloudData = snap.data();
-              if (cloudData.claimed && cloudData.claimedBy === deviceId) {
+            const snap = await withTimeout(getDoc(existingRef), 8000, 'CLOUD_TIMEOUT');
+            const cloudData = snap.exists() ? snap.data() : null;
+            if (cloudData && cloudData.claimed && cloudData.claimedBy === deviceId) {
+              return saveCardToLocal(localCandidate, 'firebase_transaction');
+            }
+            if (!cloudData || !cloudData.claimed) {
+              const bound = await runTransaction(db, async (tx) => {
+                const s = await tx.get(existingRef);
+                if (!s.exists() || !s.data().claimed) {
+                  tx.set(
+                    existingRef,
+                    {
+                      cardId: localCandidate.cardId,
+                      cardNo: localCandidate.cardNo,
+                      grid: localCandidate.grid,
+                      signature: localCandidate.signature,
+                      claimed: true,
+                      claimedBy: deviceId,
+                      claimedAt: serverTimestamp(),
+                      reportedLines: 0,
+                      reportedMarkedCount: 1
+                    },
+                    { merge: true }
+                  );
+                  return true;
+                }
+                return s.data().claimedBy === deviceId;
+              });
+              if (bound) {
                 return saveCardToLocal(localCandidate, 'firebase_transaction');
               }
-              if (!cloudData.claimed) {
-                const bound = await runTransaction(db, async (tx) => {
-                  const s = await tx.get(existingRef);
-                  if (!s.exists() || !s.data().claimed) {
-                    tx.set(
-                      existingRef,
-                      {
-                        cardId: localCandidate.cardId,
-                        cardNo: localCandidate.cardNo,
-                        grid: localCandidate.grid,
-                        signature: localCandidate.signature,
-                        claimed: true,
-                        claimedBy: deviceId,
-                        claimedAt: serverTimestamp(),
-                        reportedLines: 0,
-                        reportedMarkedCount: 1
-                      },
-                      { merge: true }
-                    );
-                    return true;
-                  }
-                  return s.data().claimedBy === deviceId;
-                });
-                if (bound) {
-                  return saveCardToLocal(localCandidate, 'firebase_transaction');
-                }
-              }
-              // 若原本的測試卡已被別人搶走，繼續往下分配全新專屬卡
             }
+            // 若原本的卡片已被他人搶走，繼續往下分配全新專屬卡
           } catch (verifyErr) {
-            // 離線或暫時無網路時仍先恢復本機卡，確保活動不中斷
+            // 離線或暫時無網路時仍先恢復本機卡，確保已領卡同仁活動不中斷
             console.warn('雲端驗證本機卡片失敗，先使用本機快取：', verifyErr);
             return localCandidate;
           }
@@ -585,6 +604,7 @@ export async function getOrClaimPlayerCard() {
         const triedSlotNos = new Set();
         const shuffledCards = shuffleArray(cards);
         let networkFatal = false;
+        let lastFatalErr = null;
 
         // 階段 1：快速隨機探測最多 6 次
         const FAST_PROBE_LIMIT = Math.min(6, shuffledCards.length);
@@ -600,8 +620,9 @@ export async function getOrClaimPlayerCard() {
             if (isTransactionContentionError(txErr)) {
               continue;
             }
-            console.warn('Firestore 快速搶卡網路異常，切換至本地卡池備援：', txErr);
+            console.warn('Firestore 快速搶卡連線異常：', txErr);
             networkFatal = true;
+            lastFatalErr = txErr;
             break;
           }
         }
@@ -619,7 +640,11 @@ export async function getOrClaimPlayerCard() {
                 cardsByNo,
                 triedSlotNos,
                 fetchUnclaimedSlots: async () => {
-                  const freeSnap = await getDocs(query(cardsCol, where('claimed', '==', false), limit(30)));
+                  const freeSnap = await withTimeout(
+                    getDocs(query(cardsCol, where('claimed', '==', false), limit(30))),
+                    CLOUD_OP_TIMEOUT_MS,
+                    'CLOUD_TIMEOUT'
+                  );
                   const list = [];
                   freeSnap.forEach((d) => {
                     list.push(d.data()?.cardNo || d.id);
@@ -627,7 +652,11 @@ export async function getOrClaimPlayerCard() {
                   return list;
                 },
                 fetchClaimedSlots: async () => {
-                  const claimedSnap = await getDocs(query(cardsCol, where('claimed', '==', true)));
+                  const claimedSnap = await withTimeout(
+                    getDocs(query(cardsCol, where('claimed', '==', true))),
+                    CLOUD_OP_TIMEOUT_MS,
+                    'CLOUD_TIMEOUT'
+                  );
                   const list = [];
                   claimedSnap.forEach((d) => {
                     list.push(d.data()?.cardNo || d.id);
@@ -636,8 +665,9 @@ export async function getOrClaimPlayerCard() {
                 },
               });
             } catch (qErr) {
-              console.warn('查詢空位異常，改以全池掃描重試：', qErr);
+              console.warn('查詢空位異常：', qErr);
               networkFatal = true;
+              lastFatalErr = qErr;
               break;
             }
 
@@ -667,8 +697,9 @@ export async function getOrClaimPlayerCard() {
                 if (isTransactionContentionError(txErr)) {
                   continue;
                 }
-                console.warn('Firestore 空位搶卡網路異常，切換至本地卡池備援：', txErr);
+                console.warn('Firestore 空位搶卡連線異常：', txErr);
                 networkFatal = true;
+                lastFatalErr = txErr;
                 break;
               }
             }
@@ -683,16 +714,27 @@ export async function getOrClaimPlayerCard() {
             throw new Error('ALL_CARDS_CLAIMED');
           }
         }
+
+        if (networkFatal) {
+          throw lastFatalErr || new Error('CLOUD_UNAVAILABLE');
+        }
+      } else {
+        throw new Error('CLOUD_UNAVAILABLE');
       }
     } catch (err) {
-      if (err.message === 'ALL_CARDS_CLAIMED') {
+      if (err?.message === 'ALL_CARDS_CLAIMED') {
         throw err;
       }
-      console.warn('Firebase 連線備援切換：', err);
+      const errCode = String(err?.code || '').toLowerCase();
+      console.warn('Firebase 領卡連線異常（正式環境拒絕靜默發放未登記隨機卡以防撞卡）：', err);
+      if (errCode.includes('resource-exhausted') || err?.message === 'CLOUD_QUOTA_EXCEEDED') {
+        throw new Error('CLOUD_QUOTA_EXCEEDED');
+      }
+      throw new Error('CLOUD_UNAVAILABLE');
     }
   }
 
-  // 4. 本地預製卡池模式（尚未設定 Firebase 或網路異常時自動使用）
+  // 4. 純單機本地預製卡池模式（僅於尚未設定 Firebase 的離線開發環境使用）
   const randomIdx = Math.floor(Math.random() * cards.length);
   const chosen = cards[randomIdx];
   return saveCardToLocal(chosen, 'local_pool');
@@ -744,7 +786,7 @@ export async function seedCardsPoolToFirestore() {
         reportedAt: null
       });
     }
-    await batch.commit();
+    await withTimeout(batch.commit(), CLOUD_OP_TIMEOUT_MS, 'CLOUD_TIMEOUT');
   }
   return cards.length;
 }
@@ -760,14 +802,18 @@ export async function resetAllGameAndCardsToNewRound() {
   const db = await getDb();
   const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
   const newRoundId = `round_${Date.now()}`;
-  await setDoc(
-    doc(db, 'games', 'current'),
-    {
-      roundId: newRoundId,
-      drawnNumbers: [],
-      resetAt: serverTimestamp()
-    },
-    { merge: true }
+  await withTimeout(
+    setDoc(
+      doc(db, 'games', 'current'),
+      {
+        roundId: newRoundId,
+        drawnNumbers: [],
+        resetAt: serverTimestamp()
+      },
+      { merge: true }
+    ),
+    CLOUD_OP_TIMEOUT_MS,
+    'CLOUD_TIMEOUT'
   );
   return newRoundId;
 }
@@ -826,8 +872,12 @@ export async function clearAllPlayersMarksOnly() {
       serverTimestamp
     } = await import('firebase/firestore');
 
-    // 1. 查詢目前所有已領取卡片並批次清零紅格回報（保留卡號與領取者歸屬！）
-    const claimedSnap = await getDocs(query(collection(db, 'cards'), where('claimed', '==', true)));
+    // 1. 查詢目前所有已領取卡片並批次清零紅格回報（保留卡號與領取者歸屬，全程帶 12 秒逾時防斷網卡死！）
+    const claimedSnap = await withTimeout(
+      getDocs(query(collection(db, 'cards'), where('claimed', '==', true))),
+      CLOUD_OP_TIMEOUT_MS,
+      'CLOUD_TIMEOUT'
+    );
     const docs = claimedSnap.docs || [];
     const BATCH_LIMIT = 400;
     for (let i = 0; i < docs.length; i += BATCH_LIMIT) {
@@ -841,18 +891,22 @@ export async function clearAllPlayersMarksOnly() {
           reportedAt: null
         });
       }
-      await batch.commit();
+      await withTimeout(batch.commit(), CLOUD_OP_TIMEOUT_MS, 'CLOUD_TIMEOUT');
     }
 
     // 2. 廣播 clearMarksId 通知所有玩家手機就地清空紅格（保留原卡號）
     const newClearMarksId = `clear_${Date.now()}`;
-    await setDoc(
-      doc(db, 'games', 'current'),
-      {
-        clearMarksId: newClearMarksId,
-        marksClearedAt: serverTimestamp()
-      },
-      { merge: true }
+    await withTimeout(
+      setDoc(
+        doc(db, 'games', 'current'),
+        {
+          clearMarksId: newClearMarksId,
+          marksClearedAt: serverTimestamp()
+        },
+        { merge: true }
+      ),
+      CLOUD_OP_TIMEOUT_MS,
+      'CLOUD_TIMEOUT'
     );
 
     return { ok: true, clearMarksId: newClearMarksId, clearedCards: docs.length };

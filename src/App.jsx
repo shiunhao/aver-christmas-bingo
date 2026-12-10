@@ -89,16 +89,43 @@ export default function App() {
   const [showPhraseToast, setShowPhraseToast] = useState(true);
 
   const rollTimerRef = useRef(null);
+  const skipNextLocalSaveRef = useRef(false);
 
   // 同步儲存至本機 localStorage，並於每次抽出新號或重置時自動切回「已開號碼」視窗第 1 頁（停止每球雲端廣播）
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(drawnNumbers));
-    } catch {
-      // 忽略寫入錯誤
+    if (skipNextLocalSaveRef.current) {
+      skipNextLocalSaveRef.current = false;
+    } else {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(drawnNumbers));
+      } catch {
+        // 忽略寫入錯誤
+      }
     }
     setBoardPage(0);
   }, [drawnNumbers]);
+
+  // 監聽同瀏覽器其他主網分頁的 storage 變更，雙向即時同步開獎紀錄，防止多開視窗互相覆寫
+  useEffect(() => {
+    const onStorage = (ev) => {
+      if (ev.key !== STORAGE_KEY) return;
+      try {
+        const parsed = ev.newValue ? JSON.parse(ev.newValue) : [];
+        if (
+          Array.isArray(parsed) &&
+          parsed.every((n) => Number.isInteger(n) && n >= 1 && n <= 75)
+        ) {
+          skipNextLocalSaveRef.current = true;
+          setDrawnNumbers(parsed);
+          setDisplayNumber(parsed.length > 0 ? parsed[parsed.length - 1] : null);
+        }
+      } catch {
+        // 忽略解析錯誤
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // 監聽全螢幕狀態變化（嵌入導播時同步外層導播的全螢幕狀態，避免雙重 iframe 劫持）
   const isEmbeddedInDirector = typeof window !== 'undefined' && window.self !== window.top;
@@ -239,6 +266,18 @@ export default function App() {
   // 鍵盤快捷鍵支援 (空白鍵抽號、H 開啟歷史盤面、B 慶祝煙火、ESC 關閉視窗；嵌入導播時同步轉發切景與全螢幕熱鍵)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // ESC 一律優先允許關閉彈窗（即使游標停在驗獎卡號或 PIN 輸入框中也能秒關）
+      if (e.key === 'Escape') {
+        setShowHistory(false);
+        if (!isResettingCloud && !isClearingMarksOnly) {
+          setShowResetConfirm(false);
+          setClearMarksFeedback('');
+        }
+        setShowBingoModal(false);
+        setShowQrModal(false);
+        return;
+      }
+
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
       const hasOpenModal = showHistory || showResetConfirm || showBingoModal || showQrModal;
@@ -273,14 +312,6 @@ export default function App() {
         e.preventDefault();
         soundEngine.playBingoFanfare();
         setShowBingoModal(true);
-      } else if (e.key === 'Escape') {
-        setShowHistory(false);
-        if (!isResettingCloud && !isClearingMarksOnly) {
-          setShowResetConfirm(false);
-          setClearMarksFeedback('');
-        }
-        setShowBingoModal(false);
-        setShowQrModal(false);
       }
     };
 
@@ -353,7 +384,7 @@ export default function App() {
           id: Date.now()
         });
       } else {
-        setClearMarksFeedback('目前未連網，無法遠端同步；請口頭提醒同仁點手機右上角「↺ 重標」即可（大螢幕戰況不受亂點影響）');
+        setClearMarksFeedback('目前未連網或雲端逾時，無法遠端同步；請口頭提醒同仁直接點擊手機上誤點的格子取消即可（大螢幕戰況不受亂點影響）');
       }
     } finally {
       setIsClearingMarksOnly(false);
@@ -373,11 +404,16 @@ export default function App() {
     let cloudResetOk = false;
     if (resetPhonesToo && isFirebaseConfigured()) {
       setIsResettingCloud(true);
+      setClearMarksFeedback('');
       try {
         await resetAllGameAndCardsToNewRound();
         cloudResetOk = true;
       } catch (err) {
-        console.warn('雲端與手機卡片重置失敗：', err);
+        console.warn('雲端與手機卡片重置失敗或逾時：', err);
+        setClearMarksFeedback(
+          '⚠️ 雲端重置逾時或目前無網路，尚未同步重置全場手機！請檢查網路後重試，或取消勾選「同步重置」僅清空本機開獎紀錄。'
+        );
+        return;
       } finally {
         setIsResettingCloud(false);
       }

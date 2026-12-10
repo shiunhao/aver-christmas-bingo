@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { loadCardsPool, subscribeClaimedCards } from '../services/cardClaimService';
+import { isFirebaseConfigured } from '../config/firebaseConfig';
 import {
   evaluateVerifiedPlayerMarks,
   verifyCardAgainstDrawnNumbers
@@ -65,6 +66,14 @@ export default function TopLineOrnament({
     }
 
     const hasClaimed = claimedCardsMap.size > 0;
+    // Firebase 已啟用模式下，若尚未有任何人領卡（或雲端尚未回傳），一律回傳 0 條線，絕不誤拿 800 張空卡池虛報假戰況
+    if (isFirebaseConfigured() && !hasClaimed) {
+      return {
+        maxLines: 0,
+        leaders: [],
+        almostCount: 0
+      };
+    }
     const targetCards = hasClaimed
       ? allCards.filter((c) => claimedCardsMap.has(c.cardNo))
       : allCards;
