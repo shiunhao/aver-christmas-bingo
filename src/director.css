@@ -918,20 +918,50 @@ body {
 
 .remote-body {
   flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 1.45fr 1fr;
+  grid-template-columns: 1.42fr 1fr;
   gap: 20px;
-  padding: 20px 26px;
+  padding: 18px 24px;
+  overflow: hidden;
+}
+
+.remote-left-col {
+  min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.remote-left-col > .remote-panel-card {
+  min-height: 100%;
+}
+
+.remote-right-col {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 6px;
+  scroll-behavior: smooth;
 }
 
 @media (max-width: 1024px) {
   .remote-body {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .remote-left-col,
+  .remote-right-col {
+    overflow: visible;
+    padding-right: 0;
   }
 }
 
 .remote-panel-card {
+  position: relative;
   background: rgba(20, 23, 42, 0.76);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 16px;
@@ -939,6 +969,53 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  scroll-margin-top: 8px;
+  transition: border-color 0.24s ease, background 0.24s ease, box-shadow 0.24s ease, transform 0.22s ease;
+}
+
+.remote-panel-card.is-active-panel {
+  border: 2px solid var(--aver-red) !important;
+  background: linear-gradient(145deg, rgba(230, 0, 18, 0.22) 0%, rgba(30, 22, 50, 0.94) 55%, rgba(20, 23, 42, 0.95) 100%) !important;
+  box-shadow: 0 0 0 1px rgba(230, 0, 18, 0.45), 0 14px 36px rgba(230, 0, 18, 0.28), inset 0 1px 0 rgba(255, 168, 178, 0.24) !important;
+  padding-left: 24px;
+}
+
+.remote-panel-card.is-active-panel::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(180deg, #FF5464 0%, #E60012 52%, #F7CC7E 100%);
+  box-shadow: 0 0 14px rgba(230, 0, 18, 0.85);
+}
+
+.remote-active-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #E60012 0%, #B80010 100%);
+  border: 1px solid rgba(255, 196, 120, 0.65);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 12px rgba(230, 0, 18, 0.55);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.remote-active-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FFE58F;
+  box-shadow: 0 0 6px #FFE58F;
+  animation: pulseDot 1.3s infinite;
 }
 
 .scene-grid {

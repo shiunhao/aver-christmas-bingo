@@ -57,13 +57,13 @@ const WREATH_LIGHTS = [
 ];
 
 const IDLE_BUBBLES = [
-  { char: 2, text: '✨ 右上開獎板好清楚!' },
+  { char: 2, text: '🎄 祝大家聖誕快樂!' },
   { char: 0, text: '☕ 熱可可真香~' },
   { char: 1, text: '🎄 祝大家中大獎!' },
-  { char: 2, text: '☕ 看著號碼慢慢對獎' },
+  { char: 2, text: '❄️ 願平安喜樂常伴~' },
   { char: 0, text: '🎵 聖誕快樂!' },
   { char: 1, text: '🔥 壁爐好溫暖~' },
-  { char: 2, text: '✨ 下一個就是你!' },
+  { char: 2, text: '✨ 祝福大家好運連連!' },
   { char: 0, text: '🎁 誰會先賓果呢?' }
 ];
 
@@ -628,7 +628,7 @@ export default function LivingSceneCanvas({
       ];
 
       if (rolling) {
-        const rollTexts = ['👀 幾號呢?', '🥁 緊張~', '✨ 看開獎板!'];
+        const rollTexts = ['👀 幾號呢?', '🥁 緊張~', '🎁 好運降臨!'];
         charHeads.forEach((pos, idx) => {
           drawPixelBubble(
             fCtx,
@@ -640,7 +640,7 @@ export default function LivingSceneCanvas({
           );
         });
       } else if (revealed) {
-        const winTexts = ['🎉 開出來了!', '👏 好運到!', '✨ 開在右上角!'];
+        const winTexts = ['🎉 開出來了!', '👏 好運到!', '🎄 聖誕快樂!'];
         charHeads.forEach((pos, idx) => {
           drawPixelBubble(
             fCtx,

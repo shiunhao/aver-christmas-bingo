@@ -1605,6 +1605,49 @@ function RemoteConsoleView() {
 
   const liveSceneObj = SCENES.find((s) => s.id === activeScene);
 
+  // 十三景與右側專屬操控區塊對應表（左側點選任一場景時，右側對應控盤同步紅金高亮並自動捲入視野）
+  const SCENE_TO_PANEL_KEY = {
+    opening: 'opening-video',
+    'speech-video': 'opening-video',
+    hosts: 'hosts',
+    agenda: 'agenda',
+    bingo: 'bingo',
+    blessing: 'blessing',
+    'bottle-push': 'bottle',
+    'bottle-ranking': 'bottle',
+    photobooth: 'photobooth',
+    speech: 'speech',
+    award: 'award',
+    break: 'break',
+    closing: 'closing',
+  };
+  const activePanelKey = SCENE_TO_PANEL_KEY[activeScene] || '';
+  const panelRefs = useRef({});
+  const isInitialPanelMountRef = useRef(true);
+  const registerPanelRef = (key) => (el) => {
+    panelRefs.current[key] = el;
+  };
+
+  useEffect(() => {
+    if (!activePanelKey) return;
+    if (isInitialPanelMountRef.current) {
+      isInitialPanelMountRef.current = false;
+      if (activeScene === 'opening') return;
+    }
+    const targetEl = panelRefs.current[activePanelKey];
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [activePanelKey, activeScene]);
+
+  const renderActiveBadge = (panelKey) =>
+    activePanelKey === panelKey ? (
+      <span className="remote-active-pill">
+        <span className="remote-active-pill-dot" />
+        當前舞台控盤
+      </span>
+    ) : null;
+
   return (
     <div className="remote-console-root">
       <header className="remote-header">
@@ -1647,6 +1690,7 @@ function RemoteConsoleView() {
       </header>
 
       <div className="remote-body">
+        <div className="remote-left-col">
         <div className="remote-panel-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
             <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '0.06em' }}>
@@ -1743,8 +1787,9 @@ function RemoteConsoleView() {
             2. 筆電保留在此遙控台，點選上方場景卡片即觸發 3D 視差色塊轉場（賓果與祝福抽獎進度會常駐保留）。
           </div>
         </div>
+        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="remote-right-col">
           {/* 全場場景配樂總控（六大舞台切入自動開聲／切出靜音） */}
           <div className="remote-panel-card" style={{ borderColor: 'rgba(226, 184, 87, 0.45)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -1903,9 +1948,15 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          <div className="remote-panel-card">
+          <div
+            ref={registerPanelRef('opening-video')}
+            className={`remote-panel-card ${activePanelKey === 'opening-video' ? 'is-active-panel' : ''}`}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🎬 長官祝福影片（鍵 5）＆ 首頁待機（鍵 1）遙控</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>🎬 長官祝福影片（鍵 5）＆ 首頁待機（鍵 1）遙控</div>
+                {renderActiveBadge('opening-video')}
+              </div>
               <span style={{ fontSize: '11.5px', color: '#34D399', fontWeight: 700 }}>
                 🔒 首頁已鎖定防誤觸
               </span>
@@ -1944,9 +1995,15 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          <div className="remote-panel-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🌟 主持人 Ken &amp; Candy・依序出場設定</div>
+          <div
+            ref={registerPanelRef('hosts')}
+            className={`remote-panel-card ${activePanelKey === 'hosts' ? 'is-active-panel' : ''}`}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>🌟 主持人 Ken &amp; Candy・依序出場設定</div>
+                {renderActiveBadge('hosts')}
+              </div>
               <button
                 className="remote-action-btn primary"
                 style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -2004,10 +2061,17 @@ function RemoteConsoleView() {
           </div>
 
           {/* 📋 今日活動大綱（鍵 3）・文案與動態圖示控盤 */}
-          <div className="remote-panel-card" style={{ borderColor: 'rgba(99, 102, 241, 0.55)' }}>
+          <div
+            ref={registerPanelRef('agenda')}
+            className={`remote-panel-card ${activePanelKey === 'agenda' ? 'is-active-panel' : ''}`}
+            style={{ borderColor: 'rgba(99, 102, 241, 0.55)' }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#93C5FD' }}>
-                📋 今日活動大綱（鍵 3）・文案與動態圖示控盤
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#93C5FD' }}>
+                  📋 今日活動大綱（鍵 3）・文案與動態圖示控盤
+                </div>
+                {renderActiveBadge('agenda')}
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <button
@@ -2177,7 +2241,8 @@ function RemoteConsoleView() {
 
           {/* 🎄 聖誕幸運賓果（鍵 7）・提早掃碼防亂點控盤（防線一自動防護 ＋ 方案 B 福委 PIN 碼鎖一鍵清紅格不換卡） */}
           <div
-            className="remote-panel-card"
+            ref={registerPanelRef('bingo')}
+            className={`remote-panel-card ${activePanelKey === 'bingo' ? 'is-active-panel' : ''}`}
             style={{
               borderColor: bingoClearArm ? '#FDE047' : 'rgba(52, 211, 153, 0.5)',
               background: bingoClearArm
@@ -2186,8 +2251,11 @@ function RemoteConsoleView() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#6EE7B7' }}>
-                🎄 聖誕幸運賓果（鍵 7）・提早掃碼防亂點控盤
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#6EE7B7' }}>
+                  🎄 聖誕幸運賓果（鍵 7）・提早掃碼防亂點控盤
+                </div>
+                {renderActiveBadge('bingo')}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#A7F3D0' }}>
@@ -2390,7 +2458,8 @@ function RemoteConsoleView() {
 
           {/* 🍷 祝福卡抽獎（鍵 8）・神祕尾牙紅酒獎 × 頤品大飯店（新莊）搶先介紹控盤 */}
           <div
-            className="remote-panel-card"
+            ref={registerPanelRef('blessing')}
+            className={`remote-panel-card ${activePanelKey === 'blessing' ? 'is-active-panel' : ''}`}
             style={{
               borderColor: hotelShowcaseOpen ? '#FDE047' : 'rgba(244, 63, 94, 0.55)',
               background: hotelShowcaseOpen
@@ -2399,8 +2468,11 @@ function RemoteConsoleView() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#FDA4AF' }}>
-                🍷 祝福卡抽獎（鍵 8）・神祕尾牙紅酒獎 × 頤品大飯店介紹
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#FDA4AF' }}>
+                  🍷 祝福卡抽獎（鍵 8）・神祕尾牙紅酒獎 × 頤品大飯店介紹
+                </div>
+                {renderActiveBadge('blessing')}
               </div>
               <span
                 style={{
@@ -2454,10 +2526,17 @@ function RemoteConsoleView() {
           </div>
 
           {/* 🍾 推倒吧!水瓶君（鍵 9 / 0）後台計分、12隊名單與大螢幕前三名揭曉總控盤 */}
-          <div className="remote-panel-card" style={{ borderColor: 'rgba(234, 179, 8, 0.55)' }}>
+          <div
+            ref={registerPanelRef('bottle')}
+            className={`remote-panel-card ${activePanelKey === 'bottle' ? 'is-active-panel' : ''}`}
+            style={{ borderColor: 'rgba(234, 179, 8, 0.55)' }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#FDE047' }}>
-                🍾 推倒吧!水瓶君・後台計分＆前三名揭曉控盤
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#FDE047' }}>
+                  🍾 推倒吧!水瓶君・後台計分＆前三名揭曉控盤
+                </div>
+                {renderActiveBadge('bottle')}
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <button
@@ -2873,9 +2952,15 @@ function RemoteConsoleView() {
             )}
           </div>
 
-          <div className="remote-panel-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>📸 聖誕拍拍印介紹・即時字卡設定</div>
+          <div
+            ref={registerPanelRef('photobooth')}
+            className={`remote-panel-card ${activePanelKey === 'photobooth' ? 'is-active-panel' : ''}`}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>📸 聖誕拍拍印介紹・即時字卡設定</div>
+                {renderActiveBadge('photobooth')}
+              </div>
               <button
                 className="remote-action-btn primary"
                 style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -2923,9 +3008,15 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          <div className="remote-panel-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🎤 長官祝福字卡（鍵 6）・即時字卡設定</div>
+          <div
+            ref={registerPanelRef('speech')}
+            className={`remote-panel-card ${activePanelKey === 'speech' ? 'is-active-panel' : ''}`}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>🎤 長官祝福字卡（鍵 6）・即時字卡設定</div>
+                {renderActiveBadge('speech')}
+              </div>
               <button
                 className="remote-action-btn"
                 style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -2962,9 +3053,15 @@ function RemoteConsoleView() {
           </div>
 
           {/* 通用頒獎時刻字卡（適用賓果連線、幸運卡抽獎與各項得主頒獎！） */}
-          <div className="remote-panel-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800 }}>🏆 頒獎時刻（通用）・即時獎項字卡</div>
+          <div
+            ref={registerPanelRef('award')}
+            className={`remote-panel-card ${activePanelKey === 'award' ? 'is-active-panel' : ''}`}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800 }}>🏆 頒獎時刻（通用）・即時獎項字卡</div>
+                {renderActiveBadge('award')}
+              </div>
               <button
                 className="remote-action-btn"
                 style={{ padding: '4px 10px', fontSize: '12px' }}
@@ -3018,8 +3115,14 @@ function RemoteConsoleView() {
             />
           </div>
 
-          <div className="remote-panel-card">
-            <div style={{ fontSize: '14px', fontWeight: 800 }}>⏱️ 中場休息倒數控制</div>
+          <div
+            ref={registerPanelRef('break')}
+            className={`remote-panel-card ${activePanelKey === 'break' ? 'is-active-panel' : ''}`}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '14px', fontWeight: 800 }}>⏱️ 中場休息倒數控制</div>
+              {renderActiveBadge('break')}
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {[5, 10, 15].map((m) => (
                 <button
@@ -3059,15 +3162,19 @@ function RemoteConsoleView() {
           </div>
 
           <div
-            className="remote-panel-card"
+            ref={registerPanelRef('closing')}
+            className={`remote-panel-card ${activePanelKey === 'closing' ? 'is-active-panel' : ''}`}
             style={{
               background: 'linear-gradient(155deg, rgba(19, 28, 76, 0.92) 0%, rgba(12, 16, 40, 0.96) 100%)',
               borderColor: 'rgba(247, 204, 126, 0.45)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#F7CC7E' }}>
-                🎬 散場祝福結尾（鍵 \）・電影謝幕跑馬燈
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#F7CC7E' }}>
+                  🎬 散場祝福結尾（鍵 \）・電影謝幕跑馬燈
+                </div>
+                {renderActiveBadge('closing')}
               </div>
               <span style={{ fontSize: '11px', color: 'rgba(226, 236, 255, 0.8)' }}>
                 已收錄全體 {CLOSING_STAFF_MEMBERS.length} 位工作人員名單

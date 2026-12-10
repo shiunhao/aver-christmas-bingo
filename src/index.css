@@ -716,25 +716,25 @@ textarea {
   transform: translateY(calc(var(--u) * 0.15));
 }
 
-/* 羊皮紙木牌文字對齊區 (對應原圖 x=868..966, y=502..549) */
+/* 羊皮紙木牌文字對齊區 (對應原圖純淨羊皮紙區，精準避開左側紅禮物盒與右側箭頭) */
 .parchment-text-area {
   position: absolute;
-  left: 33.5%;
+  left: 41.5%;
   top: 31%;
-  width: 51.5%;
-  height: 57%;
+  width: 44.0%;
+  height: 56%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--u) * 0.16);
+  gap: calc(var(--u) * 0.14);
   pointer-events: none;
 }
 
 .parchment-title {
   color: #4a210b;
   font-family: 'Cubic 11', monospace;
-  font-size: calc(var(--u) * 1.38);
+  font-size: calc(var(--u) * 1.24);
   font-weight: 700;
   letter-spacing: 0.05em;
   line-height: 1.15;
@@ -743,10 +743,11 @@ textarea {
 .parchment-count {
   color: #3b1706;
   font-family: 'Press Start 2P', 'Cubic 11', monospace;
-  font-size: calc(var(--u) * 1.25);
+  font-size: calc(var(--u) * 1.02);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* ==========================================================================
