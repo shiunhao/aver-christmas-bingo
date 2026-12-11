@@ -1607,6 +1607,15 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
       }
       master = ctx.createGain();
       master.gain.value = volume;
+      // 暖木抗刺耳濾波鏈：柔化高頻尖銳泛音，讓聖誕音樂盒與音效耐聽不扎耳
+      var warmShelf = ctx.createBiquadFilter();
+      warmShelf.type = 'highshelf';
+      warmShelf.frequency.value = 1300;
+      warmShelf.gain.value = -6.5;
+      var warmLp = ctx.createBiquadFilter();
+      warmLp.type = 'lowpass';
+      warmLp.frequency.value = 2100;
+      warmLp.Q.value = 0.55;
       // 限幅器：多個音同時響時壓住峰值，避免爆音，所以上面的音量可以開大
       limiter = ctx.createDynamicsCompressor();
       try {
@@ -1616,7 +1625,9 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
         limiter.attack.value = 0.003;
         limiter.release.value = 0.12;
       } catch (e) {}
-      master.connect(limiter);
+      master.connect(warmShelf);
+      warmShelf.connect(warmLp);
+      warmLp.connect(limiter);
       limiter.connect(ctx.destination);
     }
     // Chrome 的自動播放政策會讓 ctx 停在 suspended，必須在使用者互動後 resume
@@ -2046,11 +2057,12 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
         fn: (function (f, bass, d) {
           return function (bus, t) {
             if (f > 0) {
-              // 音樂盒：正弦主音 + 高八度三角波泛音，長衰減模擬金屬梳齒的餘韻
+              // 暖木絲絨音樂盒：等響度高音柔化＋純淨正弦波柔和泛音，徹底消除高音刺耳感
+              var highTrim = f > 600 ? Math.max(0.72, 1 - (f - 600) / 900) : 1.0;
               tone(bus, { t: t, dur: Math.max(d * 1.65, 0.5), f0: f, type: 'sine',
-                          gain: 0.17, attack: 0.015, sustain: 0 });
-              tone(bus, { t: t, dur: 0.24, f0: f * 2, type: 'triangle',
-                          gain: 0.042, attack: 0.01, sustain: 0 });
+                          gain: 0.155 * highTrim, attack: 0.024, sustain: 0 });
+              tone(bus, { t: t, dur: 0.22, f0: f * 2, type: 'sine',
+                          gain: 0.016 * highTrim, attack: 0.018, sustain: 0 });
             }
             if (bass > 0) {
               tone(bus, { t: t, dur: 0.6, f0: bass, type: 'sine',

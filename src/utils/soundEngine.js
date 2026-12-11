@@ -121,6 +121,8 @@ class SoundEngine {
 
     if (freq > 0) {
       const mainDur = Math.max(duration * 1.65, 0.5);
+      // 等響度高音柔化補償：高於 600Hz 的音符自動適度收斂，消除會議室喇叭尖銳感
+      const highTrim = freq > 600 ? Math.max(0.72, 1 - (freq - 600) / 900) : 1.0;
       const osc = this.ctx.createOscillator();
       const harmonic = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -129,16 +131,17 @@ class SoundEngine {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
 
-      harmonic.type = 'triangle';
+      // 改以純淨正弦波取代尖銳三角波泛音，音色更像暖木絲絨音樂盒
+      harmonic.type = 'sine';
       harmonic.frequency.setValueAtTime(freq * 2, t);
 
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.145, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.135 * highTrim, t + 0.024);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + mainDur);
 
       hGain.gain.setValueAtTime(0.0001, t);
-      hGain.gain.exponentialRampToValueAtTime(0.032, t + 0.01);
-      hGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      hGain.gain.exponentialRampToValueAtTime(0.014 * highTrim, t + 0.018);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
 
       osc.connect(gain);
       harmonic.connect(hGain);
@@ -148,7 +151,7 @@ class SoundEngine {
       osc.start(t);
       harmonic.start(t);
       osc.stop(t + mainDur + 0.02);
-      harmonic.stop(t + 0.26);
+      harmonic.stop(t + 0.25);
       trackOsc(osc);
       trackOsc(harmonic);
     }
@@ -180,7 +183,21 @@ class SoundEngine {
     const bus = this.ctx.createGain();
     bus.gain.setValueAtTime(0.001, this.ctx.currentTime);
     bus.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.06);
-    bus.connect(this.masterGain);
+
+    // 暖木絲絨濾波鏈：大幅柔化高音刺耳感，讓聖誕音樂盒耐聽溫潤
+    const highShelf = this.ctx.createBiquadFilter();
+    highShelf.type = 'highshelf';
+    highShelf.frequency.value = 1200;
+    highShelf.gain.value = -6.5;
+
+    const lowpass = this.ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 1850;
+    lowpass.Q.value = 0.55;
+
+    bus.connect(highShelf);
+    highShelf.connect(lowpass);
+    lowpass.connect(this.masterGain);
     this.bgmBus = bus;
 
     this.bgmBaseTime = this.ctx.currentTime + 0.06;

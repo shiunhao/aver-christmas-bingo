@@ -76,7 +76,7 @@ const SCENES = [
     icon: '📋',
     name: '今日活動大綱',
     shortName: '活動大綱',
-    desc: '單層品牌深藍 × 6 大精彩環節一覽＋專屬純向量動態小 Icon（自動靜音不搶麥）',
+    desc: '單層品牌深藍 × 6 大精彩環節一覽＋專屬純向量動態小 Icon（自動續播歡慶聖誕配樂）',
     type: 'native',
     accent: '#1D2088',
   },
@@ -86,7 +86,7 @@ const SCENES = [
     icon: '📸',
     name: '聖誕拍拍印',
     shortName: '聖誕拍拍印',
-    desc: '正面特寫高仿真動態 SVG 實景（倒數連拍×補光爆閃×現場吐四格照、自動靜音不搶麥）',
+    desc: '正面特寫高仿真動態 SVG 實景（倒數連拍×補光爆閃×現場吐四格照、自動續播歡慶聖誕配樂）',
     type: 'native',
     accent: '#10B981',
   },
@@ -463,12 +463,16 @@ function StageView() {
   const activeSceneRef = useRef(activeScene);
   activeSceneRef.current = activeScene;
 
-  // 四軌原創高音質 MP3 音訊元件（首頁暖場、頒獎／主持人歡慶、中場爵士咖啡、推水瓶聖誕競賽）
+  // 四軌原創高音質 MP3 音訊元件（首頁暖場、頒獎／主持人／大綱／拍拍印歡慶、中場爵士咖啡、推水瓶聖誕競賽）
   const standbyAudioRef = useRef(null);
   const awardAudioRef = useRef(null);
   const breakAudioRef = useRef(null);
   const raceAudioRef = useRef(null);
   const fadeRafMapRef = useRef(new Map());
+  // 劇院暖聲抗刺耳母帶濾波鏈（柔化高頻鐘琴／鈴鐺尖銳感，保留溫潤聖誕氛圍）
+  const warmEqCtxRef = useRef(null);
+  const warmEqInputRef = useRef(null);
+  const warmEqConnectedRef = useRef(new WeakSet());
   const prevMusicSceneRef = useRef(null);
   const bgmStateRef = useRef({ muted: bgmMuted, volume: bgmVolume });
   bgmStateRef.current = {
@@ -556,8 +560,69 @@ function StageView() {
     fadeRafMapRef.current.set(el, requestAnimationFrame(step));
   }, []);
 
+  // 為同源 MP3 音軌掛載劇院暖聲 EQ（大幅柔化 3k~8kHz 刺耳高音並保留渾厚暖度）
+  const attachWarmBgmEq = useCallback((el) => {
+    if (!el || typeof window === 'undefined') return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!warmEqCtxRef.current || warmEqCtxRef.current.state === 'closed') {
+        const ctx = new AudioCtx();
+        const lowWarm = ctx.createBiquadFilter();
+        lowWarm.type = 'lowshelf';
+        lowWarm.frequency.value = 220;
+        lowWarm.gain.value = 1.8;
+
+        const deHarsh = ctx.createBiquadFilter();
+        deHarsh.type = 'peaking';
+        deHarsh.frequency.value = 3200;
+        deHarsh.Q.value = 1.1;
+        deHarsh.gain.value = -6.5;
+
+        const velvetShelf = ctx.createBiquadFilter();
+        velvetShelf.type = 'highshelf';
+        velvetShelf.frequency.value = 4600;
+        velvetShelf.gain.value = -8.5;
+
+        const smoothLp = ctx.createBiquadFilter();
+        smoothLp.type = 'lowpass';
+        smoothLp.frequency.value = 7000;
+        smoothLp.Q.value = 0.65;
+
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -3;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.005;
+        limiter.release.value = 0.14;
+
+        lowWarm.connect(deHarsh);
+        deHarsh.connect(velvetShelf);
+        velvetShelf.connect(smoothLp);
+        smoothLp.connect(limiter);
+        limiter.connect(ctx.destination);
+
+        warmEqCtxRef.current = ctx;
+        warmEqInputRef.current = lowWarm;
+      }
+
+      const ctx = warmEqCtxRef.current;
+      if (!warmEqConnectedRef.current.has(el) && warmEqInputRef.current) {
+        const source = ctx.createMediaElementSource(el);
+        source.connect(warmEqInputRef.current);
+        warmEqConnectedRef.current.add(el);
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    } catch {
+      // 若瀏覽器不支援或跨源限制，安全回退原音直出不影響播放
+    }
+  }, []);
+
   const safePlay = useCallback((el) => {
     if (!el) return Promise.resolve(false);
+    attachWarmBgmEq(el);
     const p = el.play();
     if (!p || typeof p.then !== 'function') return Promise.resolve(true);
     return p
@@ -571,7 +636,7 @@ function StageView() {
         }
         return false;
       });
-  }, []);
+  }, [attachWarmBgmEq]);
 
   const sendOpeningCmd = useCallback((cmd, extra = {}) => {
     try {
@@ -683,12 +748,16 @@ function StageView() {
         sendBlessingCmd('leave');
       }
 
-      // 2. 外層主控四軌 MP3（首頁暖場、主持人／頒獎／水瓶排行歡慶組曲、中場暖冬爵士咖啡、推水瓶聖誕競賽組曲）
+      // 2. 外層主控四軌 MP3（首頁暖場、主持人／大綱／拍拍印／頒獎／水瓶排行歡慶組曲、中場與散場暖冬爵士、推水瓶競賽組曲）
       const wantStandby = !muted && volume > 0.005 && sceneId === 'opening';
       const wantAward =
         !muted &&
         volume > 0.005 &&
-        (sceneId === 'award' || sceneId === 'hosts' || sceneId === 'bottle-ranking');
+        (sceneId === 'award' ||
+          sceneId === 'hosts' ||
+          sceneId === 'agenda' ||
+          sceneId === 'photobooth' ||
+          sceneId === 'bottle-ranking');
       const wantBreak = !muted && volume > 0.005 && (sceneId === 'break' || sceneId === 'closing');
       const wantRace = !muted && volume > 0.005 && sceneId === 'bottle-push';
 
@@ -713,7 +782,8 @@ function StageView() {
         }
         fadeAudio(standbyEl, volume * 0.90, 680, false);
       } else if (wantAward && awardEl) {
-        const targetV = sceneId === 'hosts' ? volume * 0.68 : volume * 0.90;
+        const isSoftTalkScene = sceneId === 'hosts' || sceneId === 'agenda' || sceneId === 'photobooth';
+        const targetV = isSoftTalkScene ? volume * 0.65 : volume * 0.90;
         if (awardEl.paused) {
           awardEl.volume = 0;
           if (isSceneEntry) awardEl.currentTime = 0;
@@ -1797,7 +1867,7 @@ function RemoteConsoleView() {
                 🎵 全場場景配樂總控（切入自動開聲／切出靜音）
               </div>
               <span style={{ fontSize: '11.5px', color: '#94A3B8' }}>
-                拍拍印介紹／長官祝福自動靜音不搶麥
+                長官祝福致詞時自動靜音不搶麥・已啟用暖聲抗刺耳濾波
               </span>
             </div>
 
@@ -1840,7 +1910,7 @@ function RemoteConsoleView() {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', fontSize: '12px' }}>
+            <div className="remote-bgm-tracks-grid">
               <div style={{ background: 'rgba(255,255,255,0.04)', padding: '8px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ color: '#FDE68A', fontWeight: 700, marginBottom: '4px' }}>🏆 頒獎曲目</div>
                 <div style={{ color: '#CBD5E1', marginBottom: '6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -2016,7 +2086,7 @@ function RemoteConsoleView() {
                 ↻ 重播依序出場動畫
               </button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            <div className="remote-two-col-grid">
               <input
                 className="remote-input"
                 value={hostsCfg.kenName}
@@ -2060,7 +2130,7 @@ function RemoteConsoleView() {
             </div>
           </div>
 
-          {/* 📋 今日活動大綱（鍵 3）・文案與動態圖示控盤 */}
+          {/* 📋 今日活動大綱（鍵 3）・快捷控盤（固定六大環節，無需編輯文案） */}
           <div
             ref={registerPanelRef('agenda')}
             className={`remote-panel-card ${activePanelKey === 'agenda' ? 'is-active-panel' : ''}`}
@@ -2069,173 +2139,32 @@ function RemoteConsoleView() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <div style={{ fontSize: '14px', fontWeight: 800, color: '#93C5FD' }}>
-                  📋 今日活動大綱（鍵 3）・文案與動態圖示控盤
+                  📋 今日活動大綱（鍵 3）
                 </div>
                 {renderActiveBadge('agenda')}
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <button
                   className={`remote-action-btn ${activeScene === 'agenda' ? 'primary' : ''}`}
-                  style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                  style={{ padding: '4px 10px', fontSize: '12px' }}
                   onClick={() => triggerSwitch('agenda')}
                 >
                   📋 切活動大綱 (3)
                 </button>
                 <button
                   className="remote-action-btn"
-                  style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                  style={{ padding: '4px 10px', fontSize: '12px' }}
                   onClick={() => {
-                    post({ type: 'UPDATE_AGENDA', config: agendaCfg });
                     if (activeScene !== 'agenda') triggerSwitch('agenda');
                     else post({ type: 'REPLAY_ANIM' });
                   }}
                 >
                   ↻ 重播進場動畫
                 </button>
-                <button
-                  className="remote-action-btn"
-                  style={{ padding: '4px 9px', fontSize: '11.5px', opacity: agendaCfg.items.length >= 7 ? 0.45 : 1 }}
-                  disabled={agendaCfg.items.length >= 7}
-                  onClick={() => {
-                    if (agendaCfg.items.length >= 7) return;
-                    const nextItems = [
-                      ...agendaCfg.items,
-                      {
-                        id: `item-${Date.now()}`,
-                        title: '新增精彩環節',
-                        sub: '請輸入本環節一句話亮點說明',
-                        iconId: 'sparkles',
-                      },
-                    ];
-                    updateRemoteAgenda({ ...agendaCfg, items: nextItems });
-                  }}
-                >
-                  ＋ 新增項目
-                </button>
-                <button
-                  className="remote-action-btn"
-                  style={{ padding: '4px 9px', fontSize: '11.5px' }}
-                  onClick={() =>
-                    updateRemoteAgenda({
-                      ...DEFAULT_AGENDA_CONFIG,
-                      items: DEFAULT_AGENDA_CONFIG.items.map((x) => ({ ...x })),
-                    })
-                  }
-                >
-                  ↺ 還原預設
-                </button>
               </div>
             </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px' }}>
-              <input
-                className="remote-input"
-                value={agendaCfg.title}
-                onChange={(e) => updateRemoteAgenda({ ...agendaCfg, title: e.target.value })}
-                placeholder="大綱主標題"
-              />
-              <input
-                className="remote-input"
-                value={agendaCfg.subtitleLine1}
-                onChange={(e) => updateRemoteAgenda({ ...agendaCfg, subtitleLine1: e.target.value })}
-                placeholder="引導語第一行"
-              />
-              <input
-                className="remote-input"
-                value={agendaCfg.subtitleLine2}
-                onChange={(e) => updateRemoteAgenda({ ...agendaCfg, subtitleLine2: e.target.value })}
-                placeholder="引導語第二行"
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {agendaCfg.items.map((item, idx) => (
-                <div
-                  key={item.id || idx}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '38px 1.1fr 1.6fr 122px 32px',
-                    gap: '6px',
-                    alignItems: 'center',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    padding: '6px',
-                    borderRadius: '8px',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                  }}
-                >
-                  <div
-                    style={{
-                      textAlign: 'center',
-                      fontFamily: 'Inter, monospace',
-                      fontWeight: 900,
-                      fontSize: '13px',
-                      color: '#F7DE8A',
-                      background: 'rgba(29, 32, 136, 0.72)',
-                      border: '1px solid rgba(226, 184, 87, 0.5)',
-                      borderRadius: '6px',
-                      padding: '5px 0',
-                    }}
-                  >
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
-                  <input
-                    className="remote-input"
-                    value={item.title}
-                    onChange={(e) => {
-                      const nextItems = agendaCfg.items.map((x, i) =>
-                        i === idx ? { ...x, title: e.target.value } : x
-                      );
-                      updateRemoteAgenda({ ...agendaCfg, items: nextItems });
-                    }}
-                    placeholder="環節標題"
-                  />
-                  <input
-                    className="remote-input"
-                    value={item.sub}
-                    onChange={(e) => {
-                      const nextItems = agendaCfg.items.map((x, i) =>
-                        i === idx ? { ...x, sub: e.target.value } : x
-                      );
-                      updateRemoteAgenda({ ...agendaCfg, items: nextItems });
-                    }}
-                    placeholder="一句話亮點副標"
-                  />
-                  <select
-                    className="remote-input"
-                    value={item.iconId || 'sparkles'}
-                    onChange={(e) => {
-                      const nextItems = agendaCfg.items.map((x, i) =>
-                        i === idx ? { ...x, iconId: e.target.value } : x
-                      );
-                      updateRemoteAgenda({ ...agendaCfg, items: nextItems });
-                    }}
-                    style={{ padding: '6px 6px', fontSize: '12px' }}
-                  >
-                    {AGENDA_ICON_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id} style={{ background: '#111542', color: '#FFFFFF' }}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    className="remote-action-btn"
-                    title="移除此項目"
-                    disabled={agendaCfg.items.length <= 1}
-                    style={{
-                      padding: '5px 0',
-                      fontSize: '12px',
-                      opacity: agendaCfg.items.length <= 1 ? 0.35 : 0.85,
-                    }}
-                    onClick={() => {
-                      if (agendaCfg.items.length <= 1) return;
-                      const nextItems = agendaCfg.items.filter((_, i) => i !== idx);
-                      updateRemoteAgenda({ ...agendaCfg, items: nextItems });
-                    }}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
+            <div style={{ fontSize: '12px', color: '#AEB6D8', lineHeight: 1.5 }}>
+              已定稿 6 大精彩環節（長官祝福 → 賓果 500 元 → 祝福抽電影票 → 推水瓶 → 堅持到底抽獎 → 溫馨散場），切入自動無縫續播歡慶聖誕配樂。
             </div>
           </div>
 
@@ -2788,7 +2717,7 @@ function RemoteConsoleView() {
                 {remoteRosterOpen && (
                   <div style={{ background: 'rgba(6, 14, 24, 0.72)', border: '1px solid rgba(147, 197, 253, 0.3)', borderRadius: '8px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
                     {bottleState.teams.map((tm) => (
-                      <div key={tm.id} style={{ display: 'grid', gridTemplateColumns: '64px 1.2fr 1fr 1fr 1fr', gap: '4px', alignItems: 'center' }}>
+                      <div key={tm.id} className="remote-bottle-edit-row">
                         <span style={{ fontSize: '11px', color: '#FDE047', fontWeight: 800 }}>{tm.code}</span>
                         <input
                           className="remote-input"
@@ -2973,7 +2902,7 @@ function RemoteConsoleView() {
                 ↻ 重播連拍吐片動畫
               </button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            <div className="remote-two-col-grid">
               <input
                 className="remote-input"
                 value={photoboothCfg.openTime}
