@@ -1,16 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  IntroChristmasCornerDecor,
+  FinaleChristmasCornerDecor,
+} from './components/OpeningChristmasDecor.jsx';
 
 /**
- * 2026 AVer 耶誕活動｜高階主管祝福開場影片（46.00 秒、1920x1080、30fps 精準時間軸系統）
+ * 2026 AVer 耶誕活動｜高階主管祝福開場影片（52.00 秒、1920x1080、30fps 精準時間軸系統）
  * 全面升級重點：
- * 1. 新增開頭 0.00s ~ 3.00s「聖誕活動即將開始」Opening 大螢幕待機主視覺（零遮罩干擾，可直接全螢幕投上會場大螢幕暖場待機，點擊或按空白鍵即刻開場！）
- * 2. 六位主管手持真實聖誕卡片統一縮小為「人物 01 原比例再小 10%」之精緻明信片尺寸
- * 3. 全向量 SVG geometricPrecision 抗鋸齒線條與斜切遮罩，徹底消除任何鋸齒或模糊線條
- * 4. 立體去背破格人物雙幕呼應（主管 03 左側破格 ＋ 主管 05 右側破格）與原廠 AVer 銳利文字外框順時針跑線
+ * 1. 開頭 0.00s ~ 3.00s「聖誕活動即將開始」Opening 大螢幕待機主視覺
+ * 2. 開頭與結尾左下角全面沿用《長官祝福》同款五層立體聖誕樹、奢華花圈、紅絲絨雙金鈴與高訂禮物盒群
+ * 3. 全向量 SVG geometricPrecision 抗鋸齒線條與斜切遮罩；第 02、03、05 幕加高橫貫紅帶完整統一收納祝福全文
+ * 4. 每位長官畫面停留延長為 6.50 秒（總長 52.00 秒），同步搭配 52.00 秒無縫聖誕配樂與轉場音效
  */
 
 const OPENING_OFFSET = 3.0;
-const TOTAL_DURATION = 43.0 + OPENING_OFFSET; // 46.00 秒
+const EXEC_START_REL = 5.5;
+const EXEC_DURATION = 6.5;
+const FINALE_START_REL = EXEC_START_REL + EXEC_DURATION * 6; // 44.50s（絕對 47.50s）
+const FINALE_DURATION = 4.5;
+const TOTAL_DURATION = FINALE_START_REL + FINALE_DURATION + OPENING_OFFSET; // 52.00 秒
 const BRAND_RED = '#E60012';
 const BRAND_BLUE = '#1D2088';
 const INK_NAVY = '#141840';
@@ -37,9 +45,8 @@ const DEFAULT_EXECUTIVES = [
     sceneNote: '聖誕親筆祝福',
     line1: '願過去的一年努力成為未來的力量、',
     line2: '願所有的付出迎來美好的收穫。\n祝大家聖誕快樂，新的一年更加精采!',
-    fontSize1: 42,
-    fontSize2: 42,
-    line2Top: 454,
+    fontSize1: 46,
+    fontSize2: 46,
     photo: withBase('assets/opening/exec_02.jpg?v=9'),
     photoPos: '48% 36%',
     stripPos: '40% 38%',
@@ -52,8 +59,8 @@ const DEFAULT_EXECUTIVES = [
     sceneNote: '聖誕親筆祝福',
     line1: 'Have a warm and',
     line2: 'happy Holiday.',
-    fontSize1: 64,
-    fontSize2: 64,
+    fontSize1: 74,
+    fontSize2: 74,
     isEnglish: true,
     photo: withBase('assets/opening/exec_03.jpg?v=11'),
     popoutPhoto: withBase('assets/opening/exec_03_popout.png?v=11'),
@@ -83,8 +90,8 @@ const DEFAULT_EXECUTIVES = [
     sceneNote: '聖誕親筆祝福',
     line1: '祝大家 聖誕快樂，',
     line2: '新年平安順心!',
-    fontSize1: 58,
-    fontSize2: 58,
+    fontSize1: 64,
+    fontSize2: 64,
     photo: withBase('assets/opening/exec_05.jpg?v=9'),
     popoutPhoto: withBase('assets/opening/exec_05_popout.png?v=9'),
     photoPos: '50% 18%',
@@ -1423,196 +1430,7 @@ function Scene01StaggeredIntro({ t, executives }) {
           transform: `translateY(${(1 - brandP) * 14}px)`,
         }}
       >
-        <svg
-          width="532"
-          height="290"
-          viewBox="0 0 532 290"
-          shapeRendering="geometricPrecision"
-          style={{ display: 'block', overflow: 'visible' }}
-        >
-          <defs>
-            <linearGradient id="s1TreeGradA" x1="20%" y1="0%" x2="80%" y2="100%">
-              <stop offset="0%" stopColor="#267252" />
-              <stop offset="55%" stopColor="#164E37" />
-              <stop offset="100%" stopColor="#0C3122" />
-            </linearGradient>
-            <linearGradient id="s1TreeGradB" x1="25%" y1="0%" x2="80%" y2="100%">
-              <stop offset="0%" stopColor="#2E8560" />
-              <stop offset="60%" stopColor="#1B5D42" />
-              <stop offset="100%" stopColor="#103B2A" />
-            </linearGradient>
-            <linearGradient id="s1GoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFF5C4" />
-              <stop offset="48%" stopColor="#E5B94E" />
-              <stop offset="100%" stopColor="#A67418" />
-            </linearGradient>
-            <radialGradient id="s1RedOrb" cx="34%" cy="30%" r="68%">
-              <stop offset="0%" stopColor="#FF7A85" />
-              <stop offset="45%" stopColor="#E60012" />
-              <stop offset="100%" stopColor="#8A0510" />
-            </radialGradient>
-            <radialGradient id="s1GoldOrb" cx="34%" cy="30%" r="68%">
-              <stop offset="0%" stopColor="#FFF9D6" />
-              <stop offset="48%" stopColor="#E8BD55" />
-              <stop offset="100%" stopColor="#9C6B14" />
-            </radialGradient>
-            <radialGradient id="s1GroundShadow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#141840" stopOpacity="0.18" />
-              <stop offset="65%" stopColor="#141840" stopOpacity="0.07" />
-              <stop offset="100%" stopColor="#141840" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-
-          {/* 柔和落地陰影 */}
-          <ellipse cx="238" cy="248" rx="196" ry="18" fill="url(#s1GroundShadow)" />
-
-          {/* 頂部垂掛 1（左）：細金線 ＋ 流光金立體聖誕吊球 */}
-          <g transform={`rotate(${(Math.sin(t * 2.4) * 2.2).toFixed(2)}, 56, 0)`}>
-            <line x1="56" y1="0" x2="56" y2="54" stroke="#C99A36" strokeWidth="2" />
-            <rect x="49" y="52" width="14" height="7" rx="2" fill="url(#s1GoldGrad)" />
-            <circle cx="56" cy="76" r="19" fill="url(#s1GoldOrb)" />
-            <path d="M 42 74 Q 56 84 70 74" fill="none" stroke="#FFF6CE" strokeWidth="2" opacity="0.85" />
-            <circle cx="50" cy="69" r="3.5" fill="#FFFFFF" opacity="0.65" />
-          </g>
-
-          {/* 頂部垂掛 2（中右）：聖誕冬青葉 × 紅果實 × 紅絲絨蝴蝶結 × 雙金鈴鐺 */}
-          <g transform={`rotate(${(Math.sin(t * 2.1 + 1.1) * 1.8).toFixed(2)}, 338, 0)`}>
-            <line x1="338" y1="0" x2="338" y2="48" stroke="#C99A36" strokeWidth="2.2" />
-            {/* 冬青葉 */}
-            <path d="M 338 50 C 316 32 292 38 286 56 C 304 60 322 58 338 52 Z" fill="#17543B" />
-            <path d="M 338 50 C 360 32 384 38 390 56 C 372 60 354 58 338 52 Z" fill="#1E6A4B" />
-            <path d="M 336 52 L 300 49 M 340 52 L 376 49" stroke="#5AA382" strokeWidth="1.2" opacity="0.7" />
-            {/* 雙金鈴鐺 */}
-            <g transform="translate(324, 68) rotate(16)">
-              <path d="M -13 20 C -13 4 -8 -8 0 -8 C 8 -8 13 4 13 20 L 18 27 C 9 31 -9 31 -18 27 Z" fill="url(#s1GoldGrad)" stroke="#8B5E12" strokeWidth="1.6" />
-              <circle cx="0" cy="29" r="4.8" fill="#F6D06B" stroke="#8B5E12" strokeWidth="1.4" />
-            </g>
-            <g transform="translate(352, 68) rotate(-16)">
-              <path d="M -13 20 C -13 4 -8 -8 0 -8 C 8 -8 13 4 13 20 L 18 27 C 9 31 -9 31 -18 27 Z" fill="url(#s1GoldGrad)" stroke="#8B5E12" strokeWidth="1.6" />
-              <circle cx="0" cy="29" r="4.8" fill="#F6D06B" stroke="#8B5E12" strokeWidth="1.4" />
-            </g>
-            {/* 品牌重點紅蝴蝶結 */}
-            <path d="M 336 56 L 312 72 L 320 77 L 316 85 L 337 64 Z" fill={BRAND_RED} />
-            <path d="M 340 56 L 364 72 L 356 77 L 360 85 L 339 64 Z" fill={BRAND_RED} />
-            <path d="M 336 52 C 322 36 300 39 304 54 C 307 64 324 63 336 56 Z" fill={BRAND_RED} stroke="#9B0612" strokeWidth="1.4" />
-            <path d="M 340 52 C 354 36 376 39 372 54 C 369 64 352 63 340 56 Z" fill={BRAND_RED} stroke="#9B0612" strokeWidth="1.4" />
-            <circle cx="338" cy="54" r="6" fill="#C40010" stroke="#9B0612" strokeWidth="1.4" />
-            {/* 冬青紅果實 */}
-            <circle cx="328" cy="44" r="3.6" fill="#FF384A" />
-            <circle cx="348" cy="44" r="3.6" fill="#FF384A" />
-            <circle cx="338" cy="40" r="3.8" fill={BRAND_RED} />
-          </g>
-
-          {/* 頂部垂掛 3（右）：品牌重點紅立體雪花聖誕吊球 */}
-          <g transform={`rotate(${(Math.sin(t * 2.5 + 2.3) * 2.4).toFixed(2)}, 454, 0)`}>
-            <line x1="454" y1="0" x2="454" y2="74" stroke="#C99A36" strokeWidth="2" />
-            <rect x="446" y="72" width="16" height="8" rx="2.5" fill="url(#s1GoldGrad)" />
-            <circle cx="454" cy="102" r="24" fill="url(#s1RedOrb)" />
-            {/* 球面精緻金色冰晶雪花 */}
-            <g stroke="#FFF4C6" strokeWidth="1.8" strokeLinecap="round" opacity="0.92">
-              <line x1="454" y1="90" x2="454" y2="114" />
-              <line x1="442" y1="102" x2="466" y2="102" />
-              <line x1="446" y1="94" x2="462" y2="110" />
-              <line x1="462" y1="94" x2="446" y2="110" />
-            </g>
-            <circle cx="454" cy="102" r="3" fill="#FFF4C6" />
-            <circle cx="446" cy="92" r="4" fill="#FFFFFF" opacity="0.52" />
-          </g>
-
-          {/* 主角 1（左）：高訂四層立體松林深綠聖誕樹 */}
-          <g transform="translate(136, 246)">
-            {/* 胡桃木樹幹 */}
-            <path d="M -13 -34 L 13 -34 L 17 0 Q 0 5 -17 0 Z" fill="#683D1F" />
-            {/* 四層松葉 */}
-            <path d="M 0 -132 Q -46 -84 -92 -30 Q -50 -20 0 -24 Q 50 -20 92 -30 Q 46 -84 0 -132 Z" fill="url(#s1TreeGradA)" />
-            <path d="M 0 -158 Q -38 -114 -76 -68 Q -40 -58 0 -62 Q 40 -58 76 -68 Q 38 -114 0 -158 Z" fill="url(#s1TreeGradB)" />
-            <path d="M 0 -180 Q -29 -142 -58 -104 Q -30 -96 0 -99 Q 30 -96 58 -104 Q 29 -142 0 -180 Z" fill="url(#s1TreeGradA)" />
-            <path d="M 0 -198 Q -18 -168 -36 -138 Q -18 -132 0 -134 Q 18 -132 36 -138 Q 18 -168 0 -198 Z" fill="url(#s1TreeGradB)" />
-            {/* 繞樹香檳金燈串 */}
-            <path d="M -26 -142 Q 0 -128 30 -140" fill="none" stroke="#F7DE8A" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
-            <path d="M -48 -108 Q 2 -88 52 -106" fill="none" stroke="#F7DE8A" strokeWidth="2.6" strokeLinecap="round" opacity="0.92" />
-            <path d="M -68 -70 Q 0 -46 70 -68" fill="none" stroke="#F7DE8A" strokeWidth="2.8" strokeLinecap="round" opacity="0.92" />
-            {/* 樹上紅金彩球 */}
-            <circle cx="-14" cy="-152" r="5" fill={BRAND_RED} />
-            <circle cx="16" cy="-144" r="4.5" fill="#F7DE8A" />
-            <circle cx="-28" cy="-114" r="5.5" fill="#F7DE8A" />
-            <circle cx="12" cy="-106" r="6" fill={BRAND_RED} />
-            <circle cx="38" cy="-112" r="5" fill="#FFFFFF" opacity="0.92" />
-            <circle cx="-46" cy="-74" r="6.5" fill={BRAND_RED} />
-            <circle cx="-6" cy="-66" r="6" fill="#F7DE8A" />
-            <circle cx="34" cy="-76" r="6" fill={BRAND_RED} />
-            <circle cx="-58" cy="-38" r="6.5" fill="#F7DE8A" />
-            <circle cx="-18" cy="-40" r="6.5" fill={BRAND_RED} />
-            <circle cx="24" cy="-38" r="6" fill="#F7DE8A" />
-            <circle cx="60" cy="-42" r="6.5" fill={BRAND_RED} />
-            {/* 樹頂燦爛大金星 */}
-            <polygon
-              points="0,-220 5,-206 20,-206 8,-197 13,-183 0,-192 -13,-183 -8,-197 -20,-206 -5,-206"
-              fill="url(#s1GoldGrad)"
-              stroke="#FFF6C9"
-              strokeWidth="1.2"
-            />
-          </g>
-
-          {/* 主角 2（中）：品牌重點紅 × 香檳金緞帶立體禮物盒 */}
-          <g transform="translate(226, 174)">
-            <rect x="0" y="16" width="84" height="58" rx="4" fill={BRAND_RED} />
-            <rect x="-4" y="4" width="92" height="17" rx="3.5" fill="#F51828" />
-            <rect x="0" y="21" width="84" height="4" fill="rgba(100,0,10,0.22)" />
-            {/* 香檳金直橫緞帶 */}
-            <rect x="35" y="4" width="14" height="70" fill="url(#s1GoldGrad)" />
-            <rect x="0" y="38" width="84" height="12" fill="url(#s1GoldGrad)" />
-            {/* 盒頂立體蝴蝶結 */}
-            <path d="M 42 5 C 28 -14 10 -8 18 4 C 24 10 35 8 42 5 Z" fill="url(#s1GoldGrad)" />
-            <path d="M 42 5 C 56 -14 74 -8 66 4 C 60 10 49 8 42 5 Z" fill="url(#s1GoldGrad)" />
-            <circle cx="42" cy="5" r="5" fill="#FFF3B8" />
-          </g>
-
-          {/* 主角 3（中右）：品牌深藍 × 奶油白緞帶精緻小禮盒 */}
-          <g transform="translate(318, 196)">
-            <rect x="0" y="12" width="66" height="40" rx="3.5" fill={BRAND_BLUE} />
-            <rect x="-3" y="3" width="72" height="13" rx="3" fill="#2A2FA6" />
-            <rect x="27" y="3" width="12" height="49" fill="#FFFFFF" />
-            <rect x="0" y="28" width="66" height="9" fill="#FFFFFF" />
-            <path d="M 33 4 C 22 -11 10 -6 16 3 C 20 8 28 6 33 4 Z" fill="#F7DE8A" />
-            <path d="M 33 4 C 44 -11 56 -6 50 3 C 46 8 38 6 33 4 Z" fill="#F7DE8A" />
-            <circle cx="33" cy="4" r="4" fill="#E60012" />
-          </g>
-
-          {/* 主角 4（右前）：經典紅白斜紋聖誕拐杖糖 */}
-          <g transform="translate(414, 214) rotate(18)">
-            <path
-              d="M 0 36 L 0 -18 C 0 -32 22 -32 22 -18"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="12"
-              strokeLinecap="round"
-            />
-            <path
-              d="M 0 36 L 0 -18 C 0 -32 22 -32 22 -18"
-              fill="none"
-              stroke={BRAND_RED}
-              strokeWidth="10"
-              strokeDasharray="9 10"
-              strokeLinecap="butt"
-            />
-            <path
-              d="M 0 36 L 0 -18 C 0 -32 22 -32 22 -18"
-              fill="none"
-              stroke="rgba(29,32,136,0.16)"
-              strokeWidth="12.5"
-              strokeLinecap="round"
-            />
-          </g>
-
-          {/* 散落點綴：四芒香檳金星芒與冬日雪花冰晶 */}
-          <path d="M 244 82 L 247 93 L 258 96 L 247 99 L 244 110 L 241 99 L 230 96 L 241 93 Z" fill="#E2B857" />
-          <path d="M 488 188 L 490 196 L 498 198 L 490 200 L 488 208 L 486 200 L 478 198 L 486 196 Z" fill={BRAND_RED} opacity="0.82" />
-          <path d="M 48 164 L 50 170 L 56 172 L 50 174 L 48 180 L 46 174 L 40 172 L 46 170 Z" fill={BRAND_BLUE} opacity="0.45" />
-          <circle cx="282" cy="126" r="3.5" fill="#E2B857" opacity="0.7" />
-          <circle cx="404" cy="146" r="3" fill={BRAND_BLUE} opacity="0.32" />
-          <circle cx="206" cy="54" r="3" fill={BRAND_RED} opacity="0.45" />
-        </svg>
+        <IntroChristmasCornerDecor t={t} />
       </div>
 
       {exitWipe > 0 && (
@@ -1633,16 +1451,16 @@ function Scene01StaggeredIntro({ t, executives }) {
 }
 
 /**
- * 第二、三幕（8.50s ~ 41.50s，每位 5.50s）：六位主管個人祝福舞台
+ * 第二、三幕（8.50s ~ 47.50s，每位 6.50s）：六位主管個人祝福舞台
  */
 function Scene02And03SingleExecutive({ localT, exec, index }) {
   const enterShrink = easeOutExpo(prog(localT, 0.0, 0.64));
   const line1P = easeOutExpo(prog(localT, 0.34, 0.52));
   const line2P = easeOutExpo(prog(localT, 0.48, 0.52));
   const sigP = easeOutExpo(prog(localT, 0.64, 0.48));
-  const portraitZoom = 1.035 - 0.035 * easeOutCubic(prog(localT, 0.0, 4.8));
+  const portraitZoom = 1.035 - 0.035 * easeOutCubic(prog(localT, 0.0, 5.8));
 
-  const exitWipe = easeInOutQuart(prog(localT, 4.98, 0.52));
+  const exitWipe = easeInOutQuart(prog(localT, 5.98, 0.52));
   const wipeFromRight = index % 2 === 0;
 
   const renderExitWipe = () => {
@@ -1665,7 +1483,7 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
   if (exec.variant === 'popout-head-left' || exec.variant === 'popout-head-right') {
     const isLeft = exec.variant === 'popout-head-left';
     const bandTop = 300 * enterShrink;
-    const bandHeight = 1080 - enterShrink * (1080 - 340);
+    const bandHeight = 1080 - enterShrink * (1080 - 430);
     const popRise = (1 - easeOutExpo(prog(localT, 0.14, 0.6))) * 44;
 
     const figLeft = isLeft ? 72 : 1920 - 72 - 710;
@@ -1790,47 +1608,55 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
             </span>
           </div>
 
+          {/* 加高紅色區塊（300..730px）內統一垂直置中容納完整兩句祝福純白大字 */}
           <div
             style={{
               position: 'absolute',
               left: 0,
-              top: '412px',
-              fontFamily: exec.isEnglish ? 'Inter, sans-serif' : undefined,
-              fontSize: `${exec.fontSize1 || 60}px`,
-              fontWeight: 900,
-              lineHeight: 1.24,
-              color: '#FFFFFF',
-              letterSpacing: exec.isEnglish ? '0.02em' : '0.04em',
-              whiteSpace: 'pre-line',
-              clipPath: `inset(0 ${(1 - line1P) * 100}% 0 0)`,
+              right: 0,
+              top: '300px',
+              height: '430px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: exec.isEnglish ? '14px' : '18px',
             }}
           >
-            {exec.line1}
+            <div
+              style={{
+                fontFamily: exec.isEnglish ? 'Inter, sans-serif' : undefined,
+                fontSize: `${exec.fontSize1 || 64}px`,
+                fontWeight: 900,
+                lineHeight: exec.isEnglish ? 1.22 : 1.28,
+                color: '#FFFFFF',
+                letterSpacing: exec.isEnglish ? '0.02em' : '0.04em',
+                whiteSpace: 'pre-line',
+                clipPath: `inset(0 ${(1 - line1P) * 100}% 0 0)`,
+              }}
+            >
+              {exec.line1}
+            </div>
+            <div
+              style={{
+                fontFamily: exec.isEnglish ? 'Inter, sans-serif' : undefined,
+                fontSize: `${exec.fontSize2 || 64}px`,
+                fontWeight: 900,
+                lineHeight: exec.isEnglish ? 1.22 : 1.28,
+                color: '#FFFFFF',
+                letterSpacing: exec.isEnglish ? '0.02em' : '0.04em',
+                whiteSpace: 'pre-line',
+                clipPath: `inset(0 ${(1 - line2P) * 100}% 0 0)`,
+              }}
+            >
+              {exec.line2}
+            </div>
           </div>
 
           <div
             style={{
               position: 'absolute',
               left: 0,
-              top: '702px',
-              fontFamily: exec.isEnglish ? 'Inter, sans-serif' : undefined,
-              fontSize: `${exec.fontSize2 || 56}px`,
-              fontWeight: 900,
-              lineHeight: 1.24,
-              color: INK_NAVY,
-              letterSpacing: exec.isEnglish ? '0.02em' : '0.03em',
-              whiteSpace: 'pre-line',
-              clipPath: `inset(0 ${(1 - line2P) * 100}% 0 0)`,
-            }}
-          >
-            {exec.line2}
-          </div>
-
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: '844px',
+              top: '804px',
               display: 'flex',
               alignItems: 'center',
               gap: '22px',
@@ -1863,8 +1689,8 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
 
   if (exec.variant === 'pierce-left' || exec.variant === 'pierce-right') {
     const isLeft = exec.variant === 'pierce-left';
-    const bandH = 1080 - enterShrink * (1080 - 330);
-    const bandTop = enterShrink * 360;
+    const bandH = 1080 - enterShrink * (1080 - 430);
+    const bandTop = enterShrink * 295;
     const cardSlide = (1 - easeOutExpo(prog(localT, 0.12, 0.58))) * 68;
 
     return (
@@ -1890,7 +1716,7 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
         >
           <text
             x={isLeft ? 1832 : 88}
-            y="245"
+            y="236"
             textAnchor={isLeft ? 'end' : 'start'}
             fill="#F5F4F0"
             stroke="rgba(20, 24, 64, 0.38)"
@@ -1965,48 +1791,53 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
             </span>
           </div>
 
+          {/* 加高紅色區塊（295..725px）內統一垂直置中容納全三行等距純白祝福 */}
           <div
             style={{
               position: 'absolute',
               left: 0,
-              top: '266px',
-              background: BRAND_BLUE,
-              color: '#FFFFFF',
-              padding: '18px 38px',
-              fontSize: `${exec.fontSize1 || 54}px`,
-              fontWeight: 800,
-              lineHeight: 1.26,
-              letterSpacing: '0.03em',
-              whiteSpace: 'pre-line',
-              clipPath: `inset(0 ${(1 - line1P) * 100}% 0 0)`,
-              boxShadow: '0 18px 40px rgba(29,32,136,0.22)',
+              right: 0,
+              top: '295px',
+              height: '430px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: '0px',
             }}
           >
-            {exec.line1}
+            <div
+              style={{
+                fontSize: `${exec.fontSize1 || 46}px`,
+                fontWeight: 900,
+                lineHeight: 1.52,
+                color: '#FFFFFF',
+                letterSpacing: '0.03em',
+                whiteSpace: 'pre-line',
+                clipPath: `inset(0 ${(1 - line1P) * 100}% 0 0)`,
+              }}
+            >
+              {exec.line1}
+            </div>
+            <div
+              style={{
+                fontSize: `${exec.fontSize2 || 46}px`,
+                fontWeight: 900,
+                lineHeight: 1.52,
+                color: '#FFFFFF',
+                letterSpacing: '0.03em',
+                whiteSpace: 'pre-line',
+                clipPath: `inset(0 ${(1 - line2P) * 100}% 0 0)`,
+              }}
+            >
+              {exec.line2}
+            </div>
           </div>
 
           <div
             style={{
               position: 'absolute',
-              left: '24px',
-              top: `${exec.line2Top || 485}px`,
-              fontSize: `${exec.fontSize2 || 58}px`,
-              fontWeight: 900,
-              lineHeight: 1.44,
-              color: '#FFFFFF',
-              letterSpacing: '0.03em',
-              whiteSpace: 'pre-line',
-              clipPath: `inset(0 ${(1 - line2P) * 100}% 0 0)`,
-            }}
-          >
-            {exec.line2}
-          </div>
-
-          <div
-            style={{
-              position: 'absolute',
               left: 0,
-              top: '765px',
+              top: '798px',
               display: 'flex',
               alignItems: 'center',
               gap: '24px',
@@ -2265,10 +2096,10 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
 }
 
 /**
- * 第四幕（41.50s ~ 46.00s，內部相對時間 t: 38.50s ~ 43.00s）：壓軸感恩同行・共創未來
+ * 第四幕（47.50s ~ 52.00s，內部相對時間 t: 44.50s ~ 49.00s）：壓軸感恩同行・共創未來
  */
 function Scene04Finale({ t, executives }) {
-  const lt = t - 38.5;
+  const lt = t - FINALE_START_REL;
   const stageShrink = easeOutExpo(prog(lt, 0.0, 0.68));
   const redW = 1920 - stageShrink * (1920 - 856);
   const redH = 1080 - stageShrink * (1080 - 740);
@@ -2355,232 +2186,7 @@ function Scene04Finale({ t, executives }) {
             transform: `translateY(${(1 - logoP) * 18}px)`,
           }}
         >
-          <svg
-            width="856"
-            height="340"
-            viewBox="0 0 856 340"
-            shapeRendering="geometricPrecision"
-            style={{ display: 'block', overflow: 'visible' }}
-          >
-            <defs>
-              <linearGradient id="s4TreeGradA" x1="20%" y1="0%" x2="80%" y2="100%">
-                <stop offset="0%" stopColor="#267252" />
-                <stop offset="55%" stopColor="#164E37" />
-                <stop offset="100%" stopColor="#0C3122" />
-              </linearGradient>
-              <linearGradient id="s4TreeGradB" x1="25%" y1="0%" x2="80%" y2="100%">
-                <stop offset="0%" stopColor="#2E8560" />
-                <stop offset="60%" stopColor="#1B5D42" />
-                <stop offset="100%" stopColor="#103B2A" />
-              </linearGradient>
-              <linearGradient id="s4GoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFF5C4" />
-                <stop offset="48%" stopColor="#E5B94E" />
-                <stop offset="100%" stopColor="#A67418" />
-              </linearGradient>
-              <radialGradient id="s4RedOrb" cx="34%" cy="30%" r="68%">
-                <stop offset="0%" stopColor="#FF7A85" />
-                <stop offset="45%" stopColor="#E60012" />
-                <stop offset="100%" stopColor="#8A0510" />
-              </radialGradient>
-              <radialGradient id="s4GoldOrb" cx="34%" cy="30%" r="68%">
-                <stop offset="0%" stopColor="#FFF9D6" />
-                <stop offset="48%" stopColor="#E8BD55" />
-                <stop offset="100%" stopColor="#9C6B14" />
-              </radialGradient>
-              <radialGradient id="s4BlueOrb" cx="34%" cy="30%" r="68%">
-                <stop offset="0%" stopColor="#6D75E8" />
-                <stop offset="48%" stopColor="#1D2088" />
-                <stop offset="100%" stopColor="#0E1152" />
-              </radialGradient>
-              <radialGradient id="s4GroundShadow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#141840" stopOpacity="0.18" />
-                <stop offset="65%" stopColor="#141840" stopOpacity="0.07" />
-                <stop offset="100%" stopColor="#141840" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            {/* 柔和寬幅落地陰影 */}
-            <ellipse cx="428" cy="296" rx="350" ry="20" fill="url(#s4GroundShadow)" />
-
-            {/* 頂部垂掛 1（左）：細金線 ＋ 流光金立體聖誕吊球 */}
-            <g transform={`rotate(${(Math.sin(t * 2.3) * 2.1).toFixed(2)}, 68, 0)`}>
-              <line x1="68" y1="0" x2="68" y2="62" stroke="#C99A36" strokeWidth="2.2" />
-              <rect x="60" y="60" width="16" height="8" rx="2.5" fill="url(#s4GoldGrad)" />
-              <circle cx="68" cy="88" r="22" fill="url(#s4GoldOrb)" />
-              <path d="M 52 86 Q 68 98 84 86" fill="none" stroke="#FFF6CE" strokeWidth="2.2" opacity="0.88" />
-              <circle cx="61" cy="79" r="4" fill="#FFFFFF" opacity="0.65" />
-            </g>
-
-            {/* 頂部垂掛 2（中左）：聖誕冬青葉 × 紅果實 × 紅絲絨蝴蝶結 × 雙金鈴鐺 */}
-            <g transform={`rotate(${(Math.sin(t * 2.0 + 0.9) * 1.7).toFixed(2)}, 338, 0)`}>
-              <line x1="338" y1="0" x2="338" y2="52" stroke="#C99A36" strokeWidth="2.4" />
-              <path d="M 338 54 C 312 34 285 40 278 60 C 298 65 319 63 338 56 Z" fill="#17543B" />
-              <path d="M 338 54 C 364 34 391 40 398 60 C 378 65 357 63 338 56 Z" fill="#1E6A4B" />
-              <path d="M 336 56 L 296 52 M 340 56 L 380 52" stroke="#5AA382" strokeWidth="1.3" opacity="0.72" />
-              <g transform="translate(322, 74) rotate(16)">
-                <path d="M -15 23 C -15 4 -9 -9 0 -9 C 9 -9 15 4 15 23 L 21 31 C 10 35 -10 35 -21 31 Z" fill="url(#s4GoldGrad)" stroke="#8B5E12" strokeWidth="1.7" />
-                <circle cx="0" cy="33" r="5.4" fill="#F6D06B" stroke="#8B5E12" strokeWidth="1.5" />
-              </g>
-              <g transform="translate(354, 74) rotate(-16)">
-                <path d="M -15 23 C -15 4 -9 -9 0 -9 C 9 -9 15 4 15 23 L 21 31 C 10 35 -10 35 -21 31 Z" fill="url(#s4GoldGrad)" stroke="#8B5E12" strokeWidth="1.7" />
-                <circle cx="0" cy="33" r="5.4" fill="#F6D06B" stroke="#8B5E12" strokeWidth="1.5" />
-              </g>
-              <path d="M 336 60 L 308 79 L 318 85 L 313 94 L 337 69 Z" fill={BRAND_RED} />
-              <path d="M 340 60 L 368 79 L 358 85 L 363 94 L 339 69 Z" fill={BRAND_RED} />
-              <path d="M 336 56 C 320 38 295 42 300 58 C 304 69 322 68 336 60 Z" fill={BRAND_RED} stroke="#9B0612" strokeWidth="1.5" />
-              <path d="M 340 56 C 356 38 381 42 376 58 C 372 69 354 68 340 60 Z" fill={BRAND_RED} stroke="#9B0612" strokeWidth="1.5" />
-              <circle cx="338" cy="58" r="6.8" fill="#C40010" stroke="#9B0612" strokeWidth="1.5" />
-              <circle cx="327" cy="47" r="4" fill="#FF384A" />
-              <circle cx="349" cy="47" r="4" fill="#FF384A" />
-              <circle cx="338" cy="42" r="4.2" fill={BRAND_RED} />
-            </g>
-
-            {/* 頂部垂掛 3（中右）：精緻立體聖誕松葉花圈（附紅蝴蝶結與暖金果實） */}
-            <g transform={`rotate(${(Math.sin(t * 1.9 + 2.0) * 1.6).toFixed(2)}, 558, 0)`}>
-              <line x1="558" y1="0" x2="558" y2="54" stroke="#C99A36" strokeWidth="2.2" />
-              <g transform="translate(558, 102)">
-                <circle cx="0" cy="0" r="40" fill="none" stroke="#154D36" strokeWidth="18" />
-                <circle cx="0" cy="0" r="40" fill="none" stroke="#247251" strokeWidth="10" strokeDasharray="12 8" />
-                <circle cx="0" cy="0" r="40" fill="none" stroke="#E5B94E" strokeWidth="2.4" strokeDasharray="4 14" opacity="0.9" />
-                {/* 花圈彩果 */}
-                <circle cx="-36" cy="-14" r="4.5" fill={BRAND_RED} />
-                <circle cx="36" cy="-12" r="4.5" fill={BRAND_RED} />
-                <circle cx="-32" cy="24" r="4.5" fill="#F7DE8A" />
-                <circle cx="32" cy="24" r="4.5" fill="#F7DE8A" />
-                <circle cx="0" cy="40" r="5" fill={BRAND_RED} />
-                {/* 頂部紅絲絨小蝴蝶結 */}
-                <path d="M -2 -38 L -20 -24 L -13 -20 L -16 -14 L -1 -32 Z" fill={BRAND_RED} />
-                <path d="M 2 -38 L 20 -24 L 13 -20 L 16 -14 L 1 -32 Z" fill={BRAND_RED} />
-                <path d="M -2 -40 C -14 -54 -30 -50 -26 -38 C -23 -30 -11 -31 -2 -37 Z" fill={BRAND_RED} />
-                <path d="M 2 -40 C 14 -54 30 -50 26 -38 C 23 -30 11 -31 2 -37 Z" fill={BRAND_RED} />
-                <circle cx="0" cy="-39" r="5" fill="#B5000E" />
-              </g>
-            </g>
-
-            {/* 頂部垂掛 4（右）：品牌重點紅雪花吊球 ＋ 深藍金星小吊球 */}
-            <g transform={`rotate(${(Math.sin(t * 2.4 + 3.1) * 2.2).toFixed(2)}, 774, 0)`}>
-              <line x1="774" y1="0" x2="774" y2="66" stroke="#C99A36" strokeWidth="2.2" />
-              <rect x="765" y="64" width="18" height="8" rx="2.5" fill="url(#s4GoldGrad)" />
-              <circle cx="774" cy="96" r="26" fill="url(#s4RedOrb)" />
-              <g stroke="#FFF4C6" strokeWidth="2" strokeLinecap="round" opacity="0.92">
-                <line x1="774" y1="83" x2="774" y2="109" />
-                <line x1="761" y1="96" x2="787" y2="96" />
-                <line x1="765" y1="87" x2="783" y2="105" />
-                <line x1="783" y1="87" x2="765" y2="105" />
-              </g>
-              <circle cx="774" cy="96" r="3.4" fill="#FFF4C6" />
-              <circle cx="765" cy="85" r="4.5" fill="#FFFFFF" opacity="0.52" />
-            </g>
-            <g transform={`rotate(${(Math.sin(t * 2.6 + 1.7) * 2.5).toFixed(2)}, 698, 0)`}>
-              <line x1="698" y1="0" x2="698" y2="40" stroke="#C99A36" strokeWidth="1.8" />
-              <rect x="692" y="38" width="12" height="6" rx="2" fill="url(#s4GoldGrad)" />
-              <circle cx="698" cy="58" r="15" fill="url(#s4BlueOrb)" />
-              <circle cx="693" cy="52" r="3" fill="#FFFFFF" opacity="0.55" />
-              <path d="M 698 51 L 700 56 L 705 58 L 700 60 L 698 65 L 696 60 L 691 58 L 696 56 Z" fill="#F7DE8A" />
-            </g>
-
-            {/* 主角 1（左）：高訂四層立體松林深綠主聖誕樹 */}
-            <g transform="translate(174, 294)">
-              <path d="M -15 -40 L 15 -40 L 20 0 Q 0 6 -20 0 Z" fill="#683D1F" />
-              <path d="M 0 -152 Q -54 -96 -108 -34 Q -58 -22 0 -28 Q 58 -22 108 -34 Q 54 -96 0 -152 Z" fill="url(#s4TreeGradA)" />
-              <path d="M 0 -184 Q -44 -132 -88 -78 Q -46 -66 0 -72 Q 46 -66 88 -78 Q 44 -132 0 -184 Z" fill="url(#s4TreeGradB)" />
-              <path d="M 0 -210 Q -34 -164 -68 -120 Q -35 -110 0 -114 Q 35 -110 68 -120 Q 34 -164 0 -210 Z" fill="url(#s4TreeGradA)" />
-              <path d="M 0 -232 Q -21 -196 -42 -160 Q -21 -153 0 -156 Q 21 -153 42 -160 Q 21 -196 0 -232 Z" fill="url(#s4TreeGradB)" />
-              <path d="M -30 -164 Q 0 -148 34 -162" fill="none" stroke="#F7DE8A" strokeWidth="2.8" strokeLinecap="round" opacity="0.92" />
-              <path d="M -56 -124 Q 2 -102 60 -122" fill="none" stroke="#F7DE8A" strokeWidth="3" strokeLinecap="round" opacity="0.92" />
-              <path d="M -80 -80 Q 0 -52 82 -78" fill="none" stroke="#F7DE8A" strokeWidth="3.2" strokeLinecap="round" opacity="0.94" />
-              <circle cx="-16" cy="-176" r="5.5" fill={BRAND_RED} />
-              <circle cx="18" cy="-168" r="5" fill="#F7DE8A" />
-              <circle cx="-34" cy="-132" r="6" fill="#F7DE8A" />
-              <circle cx="14" cy="-122" r="6.8" fill={BRAND_RED} />
-              <circle cx="44" cy="-130" r="5.5" fill="#FFFFFF" opacity="0.92" />
-              <circle cx="-54" cy="-86" r="7.5" fill={BRAND_RED} />
-              <circle cx="-6" cy="-76" r="6.8" fill="#F7DE8A" />
-              <circle cx="40" cy="-88" r="7" fill={BRAND_RED} />
-              <circle cx="-68" cy="-44" r="7.5" fill="#F7DE8A" />
-              <circle cx="-20" cy="-46" r="7.5" fill={BRAND_RED} />
-              <circle cx="28" cy="-44" r="7" fill="#F7DE8A" />
-              <circle cx="70" cy="-48" r="7.5" fill={BRAND_RED} />
-              <polygon
-                points="0,-256 6,-240 23,-240 9,-230 15,-214 0,-224 -15,-214 -9,-230 -23,-240 -6,-240"
-                fill="url(#s4GoldGrad)"
-                stroke="#FFF6C9"
-                strokeWidth="1.4"
-              />
-            </g>
-
-            {/* 主角 2（中左）：品牌重點紅 × 香檳金緞帶大禮物盒 */}
-            <g transform="translate(284, 208)">
-              <rect x="0" y="18" width="102" height="68" rx="4.5" fill={BRAND_RED} />
-              <rect x="-5" y="4" width="112" height="20" rx="4" fill="#F51828" />
-              <rect x="0" y="24" width="102" height="4.5" fill="rgba(100,0,10,0.22)" />
-              <rect x="43" y="4" width="16" height="82" fill="url(#s4GoldGrad)" />
-              <rect x="0" y="45" width="102" height="14" fill="url(#s4GoldGrad)" />
-              <path d="M 51 5 C 34 -17 12 -10 22 4 C 29 11 43 9 51 5 Z" fill="url(#s4GoldGrad)" />
-              <path d="M 51 5 C 68 -17 90 -10 80 4 C 73 11 59 9 51 5 Z" fill="url(#s4GoldGrad)" />
-              <circle cx="51" cy="5" r="6" fill="#FFF3B8" />
-            </g>
-
-            {/* 主角 3（正中）：品牌深藍 × 奶油白緞帶方禮盒 */}
-            <g transform="translate(396, 232)">
-              <rect x="0" y="14" width="78" height="48" rx="4" fill={BRAND_BLUE} />
-              <rect x="-4" y="3" width="86" height="15" rx="3.5" fill="#2A2FA6" />
-              <rect x="32" y="3" width="14" height="59" fill="#FFFFFF" />
-              <rect x="0" y="32" width="78" height="11" fill="#FFFFFF" />
-              <path d="M 39 4 C 26 -13 11 -7 19 3 C 24 9 33 7 39 4 Z" fill="#F7DE8A" />
-              <path d="M 39 4 C 52 -13 67 -7 59 3 C 54 9 45 7 39 4 Z" fill="#F7DE8A" />
-              <circle cx="39" cy="4" r="4.8" fill={BRAND_RED} />
-            </g>
-
-            {/* 主角 4（中右）：松林綠 × 暖金緞帶精緻禮盒 ＋ 紅白拐杖糖 */}
-            <g transform="translate(486, 222)">
-              <rect x="0" y="16" width="86" height="56" rx="4" fill="#17543B" />
-              <rect x="-4" y="4" width="94" height="16" rx="3.5" fill="#1E6B4B" />
-              <rect x="36" y="4" width="14" height="68" fill="url(#s4GoldGrad)" />
-              <rect x="0" y="38" width="86" height="11" fill="url(#s4GoldGrad)" />
-              <path d="M 43 4 C 30 -14 14 -8 22 4 C 28 10 37 8 43 4 Z" fill={BRAND_RED} />
-              <path d="M 43 4 C 56 -14 72 -8 64 4 C 58 10 49 8 43 4 Z" fill={BRAND_RED} />
-              <circle cx="43" cy="4" r="5" fill="#F7DE8A" />
-            </g>
-            <g transform="translate(604, 250) rotate(18)">
-              <path d="M 0 42 L 0 -22 C 0 -38 26 -38 26 -22" fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" />
-              <path d="M 0 42 L 0 -22 C 0 -38 26 -38 26 -22" fill="none" stroke={BRAND_RED} strokeWidth="11.5" strokeDasharray="10 11" strokeLinecap="butt" />
-              <path d="M 0 42 L 0 -22 C 0 -38 26 -38 26 -22" fill="none" stroke="rgba(29,32,136,0.16)" strokeWidth="14.5" strokeLinecap="round" />
-            </g>
-
-            {/* 主角 5（右側呼應）：精緻小巧三層立體聖誕樹（與左側主樹大小雙樹呼應） */}
-            <g transform="translate(716, 294)">
-              <path d="M -10 -28 L 10 -28 L 13 0 Q 0 4 -13 0 Z" fill="#683D1F" />
-              <path d="M 0 -106 Q -36 -66 -72 -24 Q -38 -16 0 -20 Q 38 -16 72 -24 Q 36 -66 0 -106 Z" fill="url(#s4TreeGradA)" />
-              <path d="M 0 -132 Q -28 -96 -56 -56 Q -28 -48 0 -52 Q 28 -48 56 -56 Q 28 -96 0 -132 Z" fill="url(#s4TreeGradB)" />
-              <path d="M 0 -154 Q -18 -126 -36 -94 Q -18 -88 0 -90 Q 18 -88 36 -94 Q 18 -126 0 -154 Z" fill="url(#s4TreeGradA)" />
-              <path d="M -24 -98 Q 0 -86 26 -96" fill="none" stroke="#F7DE8A" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M -44 -58 Q 0 -42 46 -56" fill="none" stroke="#F7DE8A" strokeWidth="2.4" strokeLinecap="round" />
-              <circle cx="-12" cy="-104" r="4.5" fill={BRAND_RED} />
-              <circle cx="16" cy="-98" r="4.2" fill="#F7DE8A" />
-              <circle cx="-26" cy="-64" r="5" fill="#F7DE8A" />
-              <circle cx="18" cy="-62" r="5" fill={BRAND_RED} />
-              <circle cx="-38" cy="-32" r="5.2" fill={BRAND_RED} />
-              <circle cx="4" cy="-30" r="5" fill="#F7DE8A" />
-              <circle cx="38" cy="-34" r="5.2" fill={BRAND_RED} />
-              <polygon
-                points="0,-172 4.5,-160 17,-160 7,-152 11,-140 0,-148 -11,-140 -7,-152 -17,-160 -4.5,-160"
-                fill="url(#s4GoldGrad)"
-                stroke="#FFF6C9"
-                strokeWidth="1.1"
-              />
-            </g>
-
-            {/* 散落點綴：四芒香檳金星芒與細雪晶 */}
-            <path d="M 264 114 L 267 126 L 279 129 L 267 132 L 264 144 L 261 132 L 249 129 L 261 126 Z" fill="#E2B857" />
-            <path d="M 454 96 L 456 105 L 465 107 L 456 109 L 454 118 L 452 109 L 443 107 L 452 105 Z" fill={BRAND_RED} opacity="0.82" />
-            <path d="M 812 224 L 814 233 L 823 235 L 814 237 L 812 246 L 810 237 L 801 235 L 810 233 Z" fill="#E2B857" />
-            <path d="M 52 198 L 54 205 L 61 207 L 54 209 L 52 216 L 50 209 L 43 207 L 50 205 Z" fill={BRAND_BLUE} opacity="0.45" />
-            <circle cx="426" cy="166" r="3.5" fill="#E2B857" opacity="0.75" />
-            <circle cx="644" cy="156" r="3.2" fill={BRAND_BLUE} opacity="0.35" />
-            <circle cx="238" cy="68" r="3.2" fill={BRAND_RED} opacity="0.45" />
-          </svg>
+          <FinaleChristmasCornerDecor t={t} />
         </div>
       </div>
 
@@ -3110,12 +2716,12 @@ export default function OpeningVideoApp() {
     if (relT < 2.22) {
       return <Scene00LogoIntro t={relT} isStandbyFrame={!isRenderMode && !isPlaying && relT < 0.02} />;
     }
-    if (relT < 5.5) {
+    if (relT < EXEC_START_REL) {
       return <Scene01StaggeredIntro t={relT} executives={executives} />;
     }
-    if (relT < 38.5) {
-      const idx = Math.min(5, Math.floor((relT - 5.5) / 5.5));
-      const localT = relT - (5.5 + idx * 5.5);
+    if (relT < FINALE_START_REL) {
+      const idx = Math.min(5, Math.floor((relT - EXEC_START_REL) / EXEC_DURATION));
+      const localT = relT - (EXEC_START_REL + idx * EXEC_DURATION);
       return <Scene02And03SingleExecutive localT={localT} exec={executives[idx]} index={idx} />;
     }
     return <Scene04Finale t={relT} executives={executives} />;
@@ -3165,7 +2771,7 @@ export default function OpeningVideoApp() {
     >
       <audio
         ref={audioRef}
-        src={withBase('assets/opening/christmas_runway_bgm.mp3?v=8')}
+        src={withBase('assets/opening/christmas_runway_bgm.mp3?v=9')}
         muted={isMuted}
         preload="auto"
       />

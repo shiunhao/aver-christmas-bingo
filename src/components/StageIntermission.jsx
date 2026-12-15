@@ -48,10 +48,11 @@ export function AverBrandSvg({ whiteMode = false, width = 220 }) {
  * 含雙層柔和落地陰影、溫潤胡桃木樹幹、五層上窄下寬立體松葉、五道繞樹暖金燈串、
  * 立體彩球、冬青紅果、樹頂大金星，以及五組微晃經典垂釣（紅金雪花球、暖金八角星與三組紅絲絨雙金鈴鐺）
  */
-function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 'tree' }) {
+export function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 'tree', animate = true }) {
   const shadowId = `${idPrefix}-treeShadow`;
   const trunkId = `${idPrefix}-trunkGrad`;
   const bellId = `${idPrefix}-goldBell`;
+  const swayCls = animate ? 'anim-sway-gentle' : undefined;
 
   const renderVelvetBellCluster = (bellScale = 0.58) => (
     <g transform={`translate(0, 42) scale(${bellScale})`}>
@@ -267,7 +268,7 @@ function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 
 
       {/* 11. 經典垂釣一（頂冠左側）：原版紅金雪花聖誕球 */}
       <g transform="translate(-26, -674)">
-        <g className="anim-sway-gentle">
+        <g className={swayCls}>
           <line x1="0" y1="0" x2="0" y2="24" stroke={CHAMPAGNE_GOLD} strokeWidth="2.2" />
           <rect x="-6.5" y="20" width="13" height="8" rx="2" fill={CHAMPAGNE_GOLD} />
           <circle cx="0" cy="44" r="18" fill={BRAND_RED} stroke={CHAMPAGNE_GOLD} strokeWidth="2.4" />
@@ -283,7 +284,7 @@ function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 
 
       {/* 12. 經典垂釣二（頂冠右側）：暖金八角星 */}
       <g transform="translate(56, -666)">
-        <g className="anim-sway-gentle" style={{ animationDelay: '0.4s' }}>
+        <g className={swayCls} style={animate ? { animationDelay: '0.4s' } : undefined}>
           <line x1="0" y1="0" x2="0" y2="26" stroke={CHAMPAGNE_GOLD} strokeWidth="2.0" />
           <path
             d="M 0 14 L 5.0 27 L 18 32 L 5.0 37 L 0 50 L -5.0 37 L -18 32 L -5.0 27 Z"
@@ -296,7 +297,7 @@ function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 
 
       {/* 13. 經典垂釣三（中左樹身）：經典紅絲絨蝴蝶結雙金鈴鐺 */}
       <g transform="translate(-118, -488)">
-        <g className="anim-sway-gentle" style={{ animationDelay: '0.75s' }}>
+        <g className={swayCls} style={animate ? { animationDelay: '0.75s' } : undefined}>
           <line x1="0" y1="0" x2="0" y2="34" stroke={CHAMPAGNE_GOLD} strokeWidth="2.2" />
           {renderVelvetBellCluster(0.58)}
         </g>
@@ -304,7 +305,7 @@ function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 
 
       {/* 14. 經典垂釣四（中下樹身，精準落於卡片底邊以下）：經典紅絲絨蝴蝶結雙金鈴鐺 */}
       <g transform="translate(20, -250)">
-        <g className="anim-sway-gentle" style={{ animationDelay: '1.1s' }}>
+        <g className={swayCls} style={animate ? { animationDelay: '1.1s' } : undefined}>
           <line x1="0" y1="0" x2="0" y2="34" stroke={CHAMPAGNE_GOLD} strokeWidth="2.2" />
           {renderVelvetBellCluster(0.58)}
         </g>
@@ -312,7 +313,7 @@ function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 
 
       {/* 15. 經典垂釣五（底擺最右梢，與右畫框保持呼吸距零裁切）：經典紅絲絨蝴蝶結雙金鈴鐺 */}
       <g transform="translate(242, -120)">
-        <g className="anim-sway-gentle" style={{ animationDelay: '0.85s' }}>
+        <g className={swayCls} style={animate ? { animationDelay: '0.85s' } : undefined}>
           <line x1="0" y1="0" x2="0" y2="42" stroke={CHAMPAGNE_GOLD} strokeWidth="2.2" />
           <g transform="translate(0, 8)">{renderVelvetBellCluster(0.58)}</g>
         </g>
@@ -338,16 +339,18 @@ function StandingChristmasTreeSvg({ x = 1686, y = 854, scale = 0.78, idPrefix = 
  * 企劃簡報同款純向量精繪（二）：
  * 立體紅絲絨大蝴蝶結 × 鋸齒冬青葉 × 晶瑩紅莓果 × 金色雙鈴鐺（參考圖 3 精細重繪！）
  */
-function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true }) {
+export function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true, idPrefix = '' }) {
+  const goldId = `${idPrefix}velvetBellGold`;
+  const redId = `${idPrefix}velvetRibbonRed`;
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
       <defs>
-        <linearGradient id="velvetBellGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={goldId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFF0B3" />
           <stop offset="45%" stopColor="#E5B74B" />
           <stop offset="100%" stopColor="#A87418" />
         </linearGradient>
-        <linearGradient id="velvetRibbonRed" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id={redId} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#F02430" />
           <stop offset="55%" stopColor="#C40D1B" />
           <stop offset="100%" stopColor="#7F0711" />
@@ -373,7 +376,7 @@ function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true }) {
         <g transform="translate(-14, 18) rotate(18)">
           <path
             d="M -16 24 C -16 4 -10 -10 0 -10 C 10 -10 16 4 16 24 L 22 32 C 12 37 -12 37 -22 32 Z"
-            fill="url(#velvetBellGold)"
+            fill={`url(#${goldId})`}
             stroke="#7A520D"
             strokeWidth="2"
           />
@@ -386,7 +389,7 @@ function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true }) {
         <g transform="translate(14, 18) rotate(-18)">
           <path
             d="M -16 24 C -16 4 -10 -10 0 -10 C 10 -10 16 4 16 24 L 22 32 C 12 37 -12 37 -22 32 Z"
-            fill="url(#velvetBellGold)"
+            fill={`url(#${goldId})`}
             stroke="#7A520D"
             strokeWidth="2"
           />
@@ -403,14 +406,14 @@ function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true }) {
       {/* 雙側紅絲絨燕尾飄帶 */}
       <path
         d="M -6 2 L -46 22 L -36 28 L -42 38 L -4 14 Z"
-        fill="url(#velvetRibbonRed)"
+        fill={`url(#${redId})`}
         stroke="#66050D"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <path
         d="M 6 2 L 46 22 L 36 28 L 42 38 L 4 14 Z"
-        fill="url(#velvetRibbonRed)"
+        fill={`url(#${redId})`}
         stroke="#66050D"
         strokeWidth="1.8"
         strokeLinejoin="round"
@@ -419,13 +422,13 @@ function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true }) {
       {/* 雙層立體飽滿紅絲絨蝴蝶結耳 */}
       <path
         d="M -2 -2 C -20 -20 -46 -18 -42 2 C -38 16 -16 14 -2 4 Z"
-        fill="url(#velvetRibbonRed)"
+        fill={`url(#${redId})`}
         stroke="#66050D"
         strokeWidth="2"
       />
       <path
         d="M 2 -2 C 20 -20 46 -18 42 2 C 38 16 16 14 2 4 Z"
-        fill="url(#velvetRibbonRed)"
+        fill={`url(#${redId})`}
         stroke="#66050D"
         strokeWidth="2"
       />
@@ -448,7 +451,7 @@ function VelvetRibbonBells({ x = 0, y = 0, scale = 1, animate = true }) {
  * 企劃簡報純向量精繪（三）：
  * 奢華立體聖誕花圈 × 暖金絲帶 × 紅果金飾球 × 頂部/底部紅絲絨大蝴蝶結金鈴
  */
-function ChristmasWreathSvg({ x = 0, y = 0, scale = 1 }) {
+export function ChristmasWreathSvg({ x = 0, y = 0, scale = 1, animate = true, idPrefix = '' }) {
   const leafAngles = Array.from({ length: 16 }, (_, i) => i * 22.5);
   const berryAngles = [20, 75, 130, 195, 250, 315];
 
@@ -520,7 +523,7 @@ function ChristmasWreathSvg({ x = 0, y = 0, scale = 1 }) {
       })}
 
       {/* 花圈底部主角：立體紅絲絨大蝴蝶結 × 金色雙鈴鐺 */}
-      <VelvetRibbonBells x={0} y={76} scale={0.95} animate />
+      <VelvetRibbonBells x={0} y={76} scale={0.95} animate={animate} idPrefix={`${idPrefix}wr-`} />
     </g>
   );
 }
@@ -751,21 +754,23 @@ export function MiniBellsBadge({ size = 38 }) {
 /**
  * 企劃簡報同款純向量聖誕裝飾：經典聖誕松綠盒身 × 暖金緞帶蝴蝶結禮物盒
  */
-function FestiveGiftBoxArt({ x = 1485, y = 465, scale = 1 }) {
+export function FestiveGiftBoxArt({ x = 1485, y = 465, scale = 1, animate = true, idPrefix = '' }) {
+  const bodyId = `${idPrefix}giftGreenBody`;
+  const lidId = `${idPrefix}giftGreenLid`;
   return (
     <g transform={`translate(${x}, ${y}) scale(${scale})`}>
       <defs>
-        <linearGradient id="giftGreenBody" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={bodyId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#1F7557" />
           <stop offset="55%" stopColor="#14563F" />
           <stop offset="100%" stopColor="#0D3B2B" />
         </linearGradient>
-        <linearGradient id="giftGreenLid" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id={lidId} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#2A8E6B" />
           <stop offset="100%" stopColor="#165C43" />
         </linearGradient>
       </defs>
-      <g className="anim-float-slow">
+      <g className={animate ? 'anim-float-slow' : undefined}>
         <ellipse cx="120" cy="242" rx="116" ry="16" fill="rgba(17, 21, 66, 0.30)" />
         {/* 聖誕松綠盒身 */}
         <rect
@@ -774,7 +779,7 @@ function FestiveGiftBoxArt({ x = 1485, y = 465, scale = 1 }) {
           width="192"
           height="156"
           rx="8"
-          fill="url(#giftGreenBody)"
+          fill={`url(#${bodyId})`}
           stroke="#08241A"
           strokeWidth="3.5"
         />
@@ -785,7 +790,7 @@ function FestiveGiftBoxArt({ x = 1485, y = 465, scale = 1 }) {
           width="216"
           height="38"
           rx="6"
-          fill="url(#giftGreenLid)"
+          fill={`url(#${lidId})`}
           stroke="#08241A"
           strokeWidth="3.5"
         />

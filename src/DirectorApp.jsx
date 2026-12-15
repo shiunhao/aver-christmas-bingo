@@ -96,7 +96,7 @@ const SCENES = [
     icon: '🎬',
     name: '長官祝福影片',
     shortName: '長官祝福影片',
-    desc: '獨立 46 秒主管祝福正片舞台（切入自動開播與配樂、離開立刻歸零靜音，與首頁完全隔離）',
+    desc: '獨立 52 秒主管祝福正片舞台（切入自動開播與配樂、離開立刻歸零靜音，與首頁完全隔離）',
     type: 'iframe',
     src: withBase('opening.html?embed=1&view=video'),
     accent: '#E11D48',
@@ -1308,7 +1308,7 @@ function StageView() {
           <iframe
             ref={speechVideoFrameRef}
             src={withBase('opening.html?embed=1&view=video')}
-            title="長官祝福影片（46 秒獨立正片）"
+            title="長官祝福影片（52 秒獨立正片）"
             className="scene-iframe"
             allow="autoplay; fullscreen"
             onLoad={() => {

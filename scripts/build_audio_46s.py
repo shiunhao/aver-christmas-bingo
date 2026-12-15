@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-合成 46.00 秒「2026 AVer 耶誕活動開場影片」完整立體聲配樂：
+合成 52.00 秒「2026 AVer 耶誕活動開場影片」完整立體聲配樂：
 - 00.00s ~ 03.00s：「聖誕活動即將開始」Opening 開場幕（晶瑩聖誕雪鈴暖場 + 璀璨風鈴泛音 + 02.70s 轉場過門音效）
-- 03.00s ~ 46.00s：無縫銜接時尚秀場版《聖誕鈴聲 Jingle Bells》主體配樂與全部色塊轉場音效
+- 03.00s ~ 52.00s：無縫銜接時尚秀場版《聖誕鈴聲 Jingle Bells》主體配樂、3 小節節慶高潮延伸過門（配合每位長官 6.50 秒停留）與全部 8 道精準切幕音效
 """
 
 import os
@@ -11,13 +11,13 @@ import wave
 import subprocess
 import numpy as np
 
-WORKSPACE_DIR = r"c:\Users\v002651\Desktop\福委\聖誕活動\賓果遊戲"
+WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_ASSET_DIR = os.path.join(WORKSPACE_DIR, "public", "assets", "opening")
 os.makedirs(OUT_ASSET_DIR, exist_ok=True)
 
 SR = 44100
 OPENING_OFFSET = 3.0
-DURATION = 43.0 + OPENING_OFFSET  # 46.00 秒
+DURATION = 49.0 + OPENING_OFFSET  # 52.00 秒（每位長官 6.50s × 6 + 前後片頭尾）
 N_SAMPLES = int(SR * DURATION)
 
 left = np.zeros(N_SAMPLES, dtype=np.float64)
@@ -36,10 +36,10 @@ def add_bell_note(start_s, dur_s, midi_note, vel=0.22, pan=0.0):
     env = np.exp(-lt * 3.8) * (1.0 - np.exp(-lt * 140.0))
     env_shine = np.exp(-lt * 11.0) * (1.0 - np.exp(-lt * 220.0))
     sig = (
-        0.68 * np.sin(2 * np.pi * f * lt) * env +
-        0.22 * np.sin(2 * np.pi * f * 2.0 * lt) * env +
-        0.12 * np.sin(2 * np.pi * f * 3.0 * lt) * env_shine +
-        0.06 * np.sin(2 * np.pi * f * 4.02 * lt) * env_shine
+        0.72 * np.sin(2 * np.pi * f * lt) * env +
+        0.21 * np.sin(2 * np.pi * f * 2.0 * lt) * env +
+        0.09 * np.sin(2 * np.pi * f * 3.0 * lt) * env_shine +
+        0.03 * np.sin(2 * np.pi * f * 4.02 * lt) * env_shine
     ) * vel
     l_gain = math.sqrt(0.5 * (1.0 - pan))
     r_gain = math.sqrt(0.5 * (1.0 + pan))
@@ -71,14 +71,16 @@ def add_sleigh_bell(start_s, vel=0.065, pan=0.15):
         return
     lt = np.arange(i1 - i0) / SR
     env = (np.exp(-lt * 26.0) + 0.45 * np.exp(-np.maximum(0, lt - 0.028) * 32.0)) * (1.0 - np.exp(-lt * 300.0))
-    noise = rng.standard_normal(i1 - i0)
+    raw_noise = rng.standard_normal(i1 - i0)
+    # 柔化超高頻避免大廳喇叭尖銳刺耳
+    noise = np.convolve(raw_noise, np.ones(4) / 4.0, mode="same")
     shimmer = (
-        np.sin(2 * np.pi * 4850 * lt) +
-        0.8 * np.sin(2 * np.pi * 6240 * lt) +
-        0.7 * np.sin(2 * np.pi * 7820 * lt) +
-        0.5 * np.sin(2 * np.pi * 9350 * lt)
-    ) * 0.35
-    sig = (noise * 0.28 + shimmer) * env * vel
+        np.sin(2 * np.pi * 3680 * lt) +
+        0.72 * np.sin(2 * np.pi * 4850 * lt) +
+        0.48 * np.sin(2 * np.pi * 5920 * lt) +
+        0.22 * np.sin(2 * np.pi * 6980 * lt)
+    ) * 0.30
+    sig = (noise * 0.24 + shimmer) * env * vel
     left[i0:i1] += sig * math.sqrt(0.5 * (1.0 - pan))
     right[i0:i1] += sig * math.sqrt(0.5 * (1.0 + pan))
 
@@ -144,7 +146,7 @@ for sb_t in [0.15, 0.65, 1.15, 1.65, 2.15, 2.55]:
 add_colorblock_whoosh(2.72, intensity=0.09)
 
 # ---------------------------------------------------------
-# 3.00s ~ 46.00s：原有 43 秒正片配樂完整平移 +3.00s
+# 3.00s ~ 52.00s：52 秒正片配樂完整平移 +3.00s（新增 3 小節歡樂高潮變奏過門，完美銜接 47.50s 壓軸終曲）
 # ---------------------------------------------------------
 OFF = OPENING_OFFSET
 
@@ -179,73 +181,93 @@ for base_t, phrase, octave_shift in [(OFF + 2.5, chorus_phrase_A, 0), (OFF + 18.
     for rel_s, dur, mn in phrase:
         st = base_t + rel_s
         add_bell_note(st, dur, mn + octave_shift, vel=0.21, pan=-0.12)
-        add_bell_note(st, dur * 0.6, mn + 12, vel=0.07, pan=0.18)
+        add_bell_note(st, dur * 0.6, mn + 12, vel=0.055, pan=0.18)
 
+# 新增 3 小節歡慶高潮變奏過門（rel 34.5s ~ 40.5s，對應延長 +6.00s 停留時間）
+extension_notes = [
+    # Bar 16 (34.5..36.5, Gmaj7)
+    (34.5, 0.45, 71), (35.0, 0.45, 74), (35.5, 0.45, 79), (36.0, 0.45, 78),
+    # Bar 17 (36.5..38.5, Cmaj7)
+    (36.5, 0.45, 76), (37.0, 0.45, 79), (37.5, 0.45, 76), (38.0, 0.45, 72),
+    # Bar 18 (38.5..40.5, Em7)
+    (38.5, 0.45, 74), (39.0, 0.45, 71), (39.5, 0.45, 76), (40.0, 0.45, 74),
+]
+for st, dur, mn in extension_notes:
+    add_bell_note(OFF + st, dur, mn, vel=0.20, pan=-0.08)
+    add_bell_note(OFF + st, dur * 0.55, mn + 12, vel=0.045, pan=0.16)
+
+# 原 2 小節收尾過門 Bridge 順移至 rel 40.5s ~ 44.5s（Gmaj7 -> D7 圓滿匯入壓軸終曲）
 bridge_notes = [
-    (34.5, 0.45, 71), (35.0, 0.45, 74), (35.5, 0.45, 79), (36.0, 0.9, 78),
-    (37.0, 0.45, 76), (37.5, 0.45, 74), (38.0, 0.5, 78)
+    (40.5, 0.45, 71), (41.0, 0.45, 74), (41.5, 0.45, 79), (42.0, 0.9, 78),
+    (43.0, 0.45, 76), (43.5, 0.45, 74), (44.0, 0.5, 78),
 ]
 for st, dur, mn in bridge_notes:
     add_bell_note(OFF + st, dur, mn, vel=0.21, pan=0.05)
 
+# 壓軸終曲 Finale Melody 準時於 rel 44.5s（絕對 47.50s）切入
 finale_melody = [
-    (38.5, 0.45, 79), (39.0, 0.45, 79), (39.5, 0.75, 79),
-    (40.25, 0.25, 81), (40.5, 0.5, 79), (41.0, 1.6, 83)
+    (44.5, 0.45, 79), (45.0, 0.45, 79), (45.5, 0.75, 79),
+    (46.25, 0.25, 81), (46.5, 0.5, 79), (47.0, 1.6, 83),
 ]
 for st, dur, mn in finale_melody:
     add_bell_note(OFF + st, dur, mn, vel=0.23, pan=0.0)
-add_warm_chord(OFF + 38.5, 2.0, [55, 62, 67, 71, 74], vel=0.085)
-add_warm_chord(OFF + 40.5, 2.3, [43, 55, 62, 66, 71, 74], vel=0.095)
+add_warm_chord(OFF + 44.5, 2.0, [55, 62, 67, 71, 74], vel=0.085)
+add_warm_chord(OFF + 46.5, 2.3, [43, 55, 62, 66, 71, 74], vel=0.095)
 
-# 逐小節精準配置和弦（解決第二段 Bar 15 結尾 G 撞 D7、Bar 5/13 C 撞 B、以及 Bridge Bar 17 F# 撞 G！）
-chord_table_18 = [
+# 逐小節精準配置 21 小節和弦（bar 0..20，覆蓋 rel 2.5s ~ 44.5s）
+chord_table_21 = [
     # Phrase A (bar 0..7)
     [55, 62, 66, 71],  # 0: Gmaj7
     [55, 62, 67, 71],  # 1: G
     [55, 62, 67, 71],  # 2: G
     [52, 59, 64, 67],  # 3: Em7
-    [48, 55, 60, 64],  # 4: C (C C C. C)
-    [55, 62, 67, 71],  # 5: G (B B B B)
-    [45, 57, 61, 64],  # 6: A7 (B A A B)
-    [50, 57, 60, 66],  # 7: D7 (A- D-)
+    [48, 55, 60, 64],  # 4: C
+    [55, 62, 67, 71],  # 5: G
+    [45, 57, 61, 64],  # 6: A7
+    [50, 57, 60, 66],  # 7: D7
     # Phrase B (bar 8..15)
     [55, 62, 66, 71],  # 8: Gmaj7
     [55, 62, 67, 71],  # 9: G
     [55, 62, 67, 71],  # 10: G
     [52, 59, 64, 67],  # 11: Em7
-    [48, 55, 60, 64],  # 12: C (C C C. C)
-    [55, 62, 67, 71],  # 13: G (B B B B)
-    [50, 57, 60, 66],  # 14: D7 (D D C A)
-    [55, 62, 67, 71],  # 15: G (圓滿解決 G---，零撞 F#！)
-    # Bridge (bar 16..17)
-    [55, 62, 66, 71],  # 16: Gmaj7 (B D G F#)
-    [50, 57, 60, 66],  # 17: D7 (E D F# -> 完美解決至 38.5s 終曲 G！)
+    [48, 55, 60, 64],  # 12: C
+    [55, 62, 67, 71],  # 13: G
+    [50, 57, 60, 66],  # 14: D7
+    [55, 62, 67, 71],  # 15: G
+    # Extension 3 bars (bar 16..18)
+    [55, 62, 66, 71],  # 16: Gmaj7
+    [48, 55, 60, 64],  # 17: Cmaj7
+    [52, 59, 64, 67],  # 18: Em7
+    # Bridge 2 bars (bar 19..20)
+    [55, 62, 66, 71],  # 19: Gmaj7
+    [50, 57, 60, 66],  # 20: D7 -> 完美解決至 44.5s 終曲 G
 ]
-for bar_idx in range(18):
+for bar_idx in range(21):
     bar_start = OFF + 2.5 + bar_idx * 2.0
-    if bar_start >= OFF + 38.5:
+    if bar_start >= OFF + 44.5:
         break
-    ch = chord_table_18[bar_idx]
+    ch = chord_table_21[bar_idx]
     add_warm_chord(bar_start, 1.9, ch, vel=0.07)
     for b in range(4):
         bt = bar_start + b * 0.5
-        add_sleigh_bell(bt, vel=0.068, pan=0.22 if b % 2 == 0 else -0.22)
-        add_sleigh_bell(bt + 0.25, vel=0.036, pan=-0.15 if b % 2 == 0 else 0.15)
+        add_sleigh_bell(bt, vel=0.062, pan=0.22 if b % 2 == 0 else -0.22)
+        add_sleigh_bell(bt + 0.25, vel=0.032, pan=-0.15 if b % 2 == 0 else 0.15)
         if b in (0, 2):
             add_kick(bt, vel=0.25)
         else:
             add_crisp_snap(bt, vel=0.095)
 
-for bt in [38.5, 39.0, 39.5, 40.0, 40.5, 41.0]:
-    add_sleigh_bell(OFF + bt, vel=0.065, pan=0.1)
-add_kick(OFF + 38.5, vel=0.26)
-add_kick(OFF + 40.5, vel=0.22)
+for bt in [44.5, 45.0, 45.5, 46.0, 46.5, 47.0]:
+    add_sleigh_bell(OFF + bt, vel=0.058, pan=0.1)
+add_kick(OFF + 44.5, vel=0.26)
+add_kick(OFF + 46.5, vel=0.22)
 
-wipe_times = [2.15, 5.25, 10.75, 16.25, 21.75, 27.25, 32.75, 38.45]
+# 全部 8 道切幕轉場音效對位新 6.50s 單幕時間軸
+wipe_times = [2.15, 5.25, 11.75, 18.25, 24.75, 31.25, 37.75, 44.45]
 for wt in wipe_times:
     add_colorblock_whoosh(OFF + wt, intensity=0.085)
 
-fade_out_len = int(0.75 * SR)
+fade_out_len = int(0.85 * SR)
 fade_curve = np.linspace(1.0, 0.0, fade_out_len) ** 1.5
 left[-fade_out_len:] *= fade_curve
 right[-fade_out_len:] *= fade_curve
@@ -269,4 +291,4 @@ mp3_path = os.path.join(OUT_ASSET_DIR, "christmas_runway_bgm.mp3")
 subprocess.run([
     "ffmpeg", "-y", "-loglevel", "error", "-i", wav_path, "-codec:a", "libmp3lame", "-qscale:a", "2", mp3_path
 ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-print("成功合成 46.00 秒完整開場與聖誕鈴聲配樂:", mp3_path)
+print("成功合成 52.00 秒完整開場與聖誕鈴聲配樂:", mp3_path)
