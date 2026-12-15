@@ -119,11 +119,7 @@ export default function HistoryModal({
         {/* 頂部木牌標題列 */}
         <div className="pixel-modal-header">
           <div className="pixel-modal-title">
-            <PixelUiIcon name="tree" className="modal-title-pixel-icon" />
-            <span>AVer 聖誕幸運賓果 — 已開號碼總覽與官方驗獎盤面</span>
-            <span className="pixel-badge">
-              已開出 {drawnNumbers.length} / 75 號（剩餘 {75 - drawnNumbers.length} 號）
-            </span>
+            <span>聖誕賓果</span>
           </div>
           <button className="pixel-close-btn" onClick={onClose} title="關閉 (ESC)">
             <PixelCloseIcon className="modal-close-pixel-svg" color="#fff6e8" />

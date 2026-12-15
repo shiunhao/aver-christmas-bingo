@@ -1089,6 +1089,12 @@ export function subscribeClaimedCards(onUpdate) {
             if (data && data.claimed) {
               const cardNo = data.cardNo || docSnap.id;
               claimedSet.add(cardNo);
+              const reportedAtMs =
+                typeof data.reportedAt?.toMillis === 'function'
+                  ? data.reportedAt.toMillis()
+                  : typeof data.reportedAt?.seconds === 'number'
+                    ? data.reportedAt.seconds * 1000
+                    : Number.MAX_SAFE_INTEGER;
               claimedCardsMap.set(cardNo, {
                 cardNo,
                 claimed: true,
@@ -1096,7 +1102,8 @@ export function subscribeClaimedCards(onUpdate) {
                 reportedLines: typeof data.reportedLines === 'number' ? data.reportedLines : 0,
                 reportedMarkedCount:
                   typeof data.reportedMarkedCount === 'number' ? data.reportedMarkedCount : 1,
-                reportedMarked: Array.isArray(data.reportedMarked) ? data.reportedMarked : null
+                reportedMarked: Array.isArray(data.reportedMarked) ? data.reportedMarked : null,
+                reportedAtMs
               });
             }
           });

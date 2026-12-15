@@ -10,11 +10,13 @@ import {
   PixelPlaqueBg,
   PixelTopGarland,
   PixelTwinBells,
-  PixelFlame,
   PixelTierBadge,
   PixelSparkle,
   PixelCloseIcon,
 } from './PixelOrnamentArt';
+
+// 會場控時規則：只抓前 10 位達成連線（≥ 1 條線）的幸運得主
+const TARGET_WINNER_COUNT = 10;
 
 export default function TopLineOrnament({
   drawnNumbers,
@@ -25,14 +27,15 @@ export default function TopLineOrnament({
   const [claimedCardsMap, setClaimedCardsMap] = useState(new Map());
   const [showDropdown, setShowDropdown] = useState(false);
 
-  // 當最高連線數突破新高時的慶祝搖鈴動畫狀態
+  // 首次有人達成連線，或滿 10 位名額達標時的慶祝搖鈴與紅金橫幅
   const [isRinging, setIsRinging] = useState(false);
-  const [breakthroughToast, setBreakthroughToast] = useState(null);
+  const [milestoneToast, setMilestoneToast] = useState(null);
 
-  const prevMaxLineRef = useRef(0);
+  const prevCountRef = useRef(0);
+  const firstConnectedAtRef = useRef(new Map());
   const ringTimerRef = useRef(null);
 
-  // 載入 100 張預製卡池與即時監聽 Firebase 已領取卡片與手機即時回報進度
+  // 載入預製卡池並即時監聽 Firebase 已領取卡片與手機即時回報進度
   useEffect(() => {
     loadCardsPool()
       .then((data) => {
@@ -54,96 +57,113 @@ export default function TopLineOrnament({
     };
   }, []);
 
-  // 計算當前戰況統計（防線一：100% 僅採計「主機實際已開出號碼」，完全免疫提早掃碼亂點假連線！）
+  // 統計全場已達成連線（≥ 1 條有效連線）之人數與卡片名單
+  // 防作弊鐵律：100% 僅採計「玩家標記 ∩ 主機實際已開出號碼」交集結果
   const stats = useMemo(() => {
-    // 尚未開出任何號碼前，一律維持 0 條線／0 張聽牌，就算有人提早亂點 25 格也絕不破梗
     if (allCards.length === 0 || !Array.isArray(drawnNumbers) || drawnNumbers.length === 0) {
+      firstConnectedAtRef.current.clear();
       return {
-        maxLines: 0,
-        leaders: [],
-        almostCount: 0
+        connectedCount: 0,
+        connectedCards: []
       };
     }
 
     const hasClaimed = claimedCardsMap.size > 0;
-    // Firebase 已啟用模式下，若尚未有任何人領卡（或雲端尚未回傳），一律回傳 0 條線，絕不誤拿 800 張空卡池虛報假戰況
+    // Firebase 已啟用模式下，若尚無任何人領卡，一律維持 0 人連線，不拿空卡池虛報
     if (isFirebaseConfigured() && !hasClaimed) {
       return {
-        maxLines: 0,
-        leaders: [],
-        almostCount: 0
+        connectedCount: 0,
+        connectedCards: []
       };
     }
+
     const targetCards = hasClaimed
       ? allCards.filter((c) => claimedCardsMap.has(c.cardNo))
       : allCards;
 
-    let maxLines = 0;
-    let leaders = [];
-    let almostCount = 0;
+    const nowTs = Date.now();
+    const activeSet = new Set();
+    const connectedCards = [];
 
     for (const card of targetCards) {
       const cloudInfo = claimedCardsMap.get(card.cardNo);
-      let cardScore = 0;
-      let isAlmost = false;
+      let lineCount = 0;
 
       if (hasClaimed && cloudInfo) {
         if (Array.isArray(cloudInfo.reportedMarked) && cloudInfo.reportedMarked.length === 25) {
-          // 交集驗證：只採計「玩家有標記 ∩ 主機真實已開出」之格子
           const verifiedEval = evaluateVerifiedPlayerMarks(
             card,
             cloudInfo.reportedMarked,
             drawnNumbers
           );
-          cardScore = verifiedEval.lineCount;
-          isAlmost = verifiedEval.almostLines.length > 0;
+          lineCount = verifiedEval.lineCount;
         } else {
-          // 舊版無逐格陣列時，亦以官方真實開出連線數為硬上限封頂，絕不採信未開號假連線
           const officialRes = verifyCardAgainstDrawnNumbers(card, drawnNumbers);
-          cardScore = Math.min(cloudInfo.reportedLines || 0, officialRes.lineCount);
-          isAlmost = officialRes.almostLines.length > 0 && cardScore === 0 && (cloudInfo.reportedMarkedCount || 1) >= 4;
+          lineCount = Math.min(cloudInfo.reportedLines || 0, officialRes.lineCount);
         }
       } else {
         const officialRes = verifyCardAgainstDrawnNumbers(card, drawnNumbers);
-        cardScore = officialRes.lineCount;
-        isAlmost = officialRes.almostLines.length > 0;
+        lineCount = officialRes.lineCount;
       }
 
-      if (isAlmost && cardScore === 0) {
-        almostCount++;
-      }
-
-      if (cardScore > maxLines) {
-        maxLines = cardScore;
-        leaders = [{ cardNo: card.cardNo, lineCount: cardScore }];
-      } else if (cardScore === maxLines && maxLines > 0) {
-        leaders.push({ cardNo: card.cardNo, lineCount: cardScore });
+      if (lineCount >= 1) {
+        activeSet.add(card.cardNo);
+        if (!firstConnectedAtRef.current.has(card.cardNo)) {
+          const reportedTs =
+            typeof cloudInfo?.reportedAtMs === 'number' && Number.isFinite(cloudInfo.reportedAtMs)
+              ? cloudInfo.reportedAtMs
+              : nowTs;
+          firstConnectedAtRef.current.set(card.cardNo, reportedTs);
+        }
+        connectedCards.push({
+          cardNo: card.cardNo,
+          orderTs: firstConnectedAtRef.current.get(card.cardNo)
+        });
       }
     }
 
+    // 移除因重新開局或取消標記而不再連線的舊紀錄
+    for (const key of Array.from(firstConnectedAtRef.current.keys())) {
+      if (!activeSet.has(key)) {
+        firstConnectedAtRef.current.delete(key);
+      }
+    }
+
+    // 依先達成連線時間由先到後排序（同時間依卡號排），方便抓前 10 位得主
+    connectedCards.sort((a, b) => {
+      if (a.orderTs !== b.orderTs) return a.orderTs - b.orderTs;
+      return a.cardNo.localeCompare(b.cardNo);
+    });
+
     return {
-      maxLines,
-      leaders,
-      almostCount
+      connectedCount: connectedCards.length,
+      connectedCards
     };
   }, [allCards, claimedCardsMap, drawnNumbers]);
 
-  // 偵測「最高連線數突破新高」瞬間，觸發聖誕雙鈴搖響與慶祝彩帶動畫
+  // 僅於「首次有人達成連線 (0 → ≥1)」與「達成 10 位名額 (<10 → ≥10)」兩大里程碑搖鈴跳橫幅
   useEffect(() => {
     if (isRolling) return;
 
-    if (stats.maxLines === 0) {
-      prevMaxLineRef.current = 0;
+    const curr = stats.connectedCount;
+    const prev = prevCountRef.current;
+
+    if (curr === 0) {
+      prevCountRef.current = 0;
       setIsRinging(false);
-      setBreakthroughToast(null);
+      setMilestoneToast(null);
       return;
     }
 
-    if (stats.maxLines > prevMaxLineRef.current) {
-      prevMaxLineRef.current = stats.maxLines;
+    const hitFirstWinner = prev === 0 && curr >= 1;
+    const hitTargetCap = prev < TARGET_WINNER_COUNT && curr >= TARGET_WINNER_COUNT;
+
+    if (hitTargetCap || hitFirstWinner) {
+      prevCountRef.current = curr;
       setIsRinging(true);
-      setBreakthroughToast({
-        lines: stats.maxLines,
+      setMilestoneToast({
+        type: hitTargetCap ? 'cap' : 'first',
+        count: curr,
         id: Date.now()
       });
 
@@ -154,58 +174,36 @@ export default function TopLineOrnament({
       if (ringTimerRef.current) clearTimeout(ringTimerRef.current);
       ringTimerRef.current = setTimeout(() => {
         setIsRinging(false);
-        setBreakthroughToast(null);
+        setMilestoneToast(null);
       }, 4500);
-    } else if (stats.maxLines < prevMaxLineRef.current) {
-      prevMaxLineRef.current = stats.maxLines;
+    } else {
+      prevCountRef.current = curr;
     }
-  }, [stats.maxLines, isRolling]);
+  }, [stats.connectedCount, isRolling]);
 
-  // 根據最高連線數決定聖誕主題裝飾等級（依需求僅顯示是否達成連線，不顯示聽牌／快連線提示）
+  // 單純依「尚無人連線 / 已有人連線 / 10 位名額已滿」切換樣式，不再顯示最高幾條線
   const tierInfo = useMemo(() => {
-    const m = stats.maxLines;
-    if (m === 0) {
+    const count = stats.connectedCount;
+    if (count === 0) {
       return {
         tierClass: 'tier-0',
-        characterEmoji: '🔔',
         badgeTitle: '聖誕連線戰況',
-        mainText: '等待首條連線誕生'
+        mainText: '等待連線誕生'
       };
     }
-    if (m === 1) {
-      return {
-        tierClass: 'tier-1',
-        characterEmoji: '🔔',
-        badgeTitle: '首開紀錄・金鈴響起'
-      };
-    }
-    if (m === 2) {
-      return {
-        tierClass: 'tier-2',
-        characterEmoji: '🦌',
-        badgeTitle: '麋鹿奔馳・雙線達成'
-      };
-    }
-    if (m === 3) {
-      return {
-        tierClass: 'tier-3',
-        characterEmoji: '🦌',
-        badgeTitle: '馴鹿雪橇・三線狂飆'
-      };
-    }
-    if (m === 4) {
+    if (count >= TARGET_WINNER_COUNT) {
       return {
         tierClass: 'tier-4',
-        characterEmoji: '🎅',
-        badgeTitle: '聖誕老公公降臨！'
+        badgeTitle: `${TARGET_WINNER_COUNT} 位名額已達標！`,
+        mainText: ''
       };
     }
     return {
-      tierClass: 'tier-5',
-      characterEmoji: '🎅',
-      badgeTitle: '奇蹟大滿貫・聖誕狂歡'
+      tierClass: 'tier-1',
+      badgeTitle: '有人達成連線！',
+      mainText: ''
     };
-  }, [stats.maxLines]);
+  }, [stats.connectedCount]);
 
   return (
     <div
@@ -214,7 +212,7 @@ export default function TopLineOrnament({
       }`}
       onClick={(e) => e.stopPropagation()}
     >
-      {/* 聖誕花環金鈴鐺主掛牌（點擊可查看最高連線的卡片編號） */}
+      {/* 聖誕花環金鈴鐺主掛牌（點擊可查看已達成連線的卡片編號） */}
       <button
         type="button"
         className="ornament-main-plaque"
@@ -222,7 +220,7 @@ export default function TopLineOrnament({
           soundEngine.playClick();
           setShowDropdown((prev) => !prev);
         }}
-        title="點擊查看最高連線數的卡片編號"
+        title="點擊查看已達成連線的卡片編號"
       >
         {/* 16-bit 點陣切角木框底板 */}
         <PixelPlaqueBg tierClass={tierInfo.tierClass} />
@@ -232,12 +230,12 @@ export default function TopLineOrnament({
           <PixelTopGarland />
         </div>
 
-        {/* 左側搖擺的點陣聖誕雙金鈴鐺 + 節慶像素徽章 */}
+        {/* 左側搖擺的點陣聖誕雙金鈴鐺 + 滿 10 位達標徽章 */}
         <div className="ornament-bell-cluster">
           <PixelTwinBells />
-          {stats.maxLines >= 2 && (
+          {stats.connectedCount >= TARGET_WINNER_COUNT && (
             <span className="ornament-char-badge">
-              <PixelTierBadge tierClass={tierInfo.tierClass} />
+              <PixelTierBadge tierClass="tier-4" />
             </span>
           )}
         </div>
@@ -248,9 +246,9 @@ export default function TopLineOrnament({
             <span>{tierInfo.badgeTitle}</span>
           </div>
           <div className="ornament-main-status">
-            {stats.maxLines > 0 ? (
+            {stats.connectedCount > 0 ? (
               <>
-                最高 <strong className="ornament-line-num">{stats.maxLines}</strong> 條線
+                已有 <strong className="ornament-line-num">{stats.connectedCount}</strong> 人連線
               </>
             ) : (
               <span className="ornament-zero-text">{tierInfo.mainText}</span>
@@ -258,8 +256,8 @@ export default function TopLineOrnament({
           </div>
         </div>
 
-        {/* 環繞閃耀點陣星芒粒子（當有連線或搖鈴時浮現） */}
-        {stats.maxLines > 0 && (
+        {/* 環繞閃耀點陣星芒粒子（當有人達成連線時浮現） */}
+        {stats.connectedCount > 0 && (
           <div className="ornament-sparkles" aria-hidden="true">
             <PixelSparkle className="sp-star s1" />
             <PixelSparkle className="sp-star s2" />
@@ -269,25 +267,33 @@ export default function TopLineOrnament({
         )}
       </button>
 
-      {/* 當突破最高連線數時自動彈出的紅金慶祝彩帶 */}
-      {breakthroughToast && (
-        <div className="ornament-breakthrough-ribbon" key={breakthroughToast.id}>
+      {/* 首次有人連線或達標 10 位名額時彈出的紅金慶祝彩帶 */}
+      {milestoneToast && (
+        <div className="ornament-breakthrough-ribbon" key={milestoneToast.id}>
           <span className="ribbon-icon">
-            <PixelTierBadge tierClass={tierInfo.tierClass} />
+            <PixelTierBadge tierClass={milestoneToast.type === 'cap' ? 'tier-4' : 'tier-1'} />
           </span>
           <span>
-            戰況升級！現場已達成 <strong className="ribbon-num">{breakthroughToast.lines}</strong> 條連線！
+            {milestoneToast.type === 'cap' ? (
+              <>
+                已有 <strong className="ribbon-num">{milestoneToast.count}</strong> 人連線！已滿 {TARGET_WINNER_COUNT} 位名額！
+              </>
+            ) : (
+              <>
+                有人達成連線囉！目前已有 <strong className="ribbon-num">{milestoneToast.count}</strong> 位！
+              </>
+            )}
           </span>
         </div>
       )}
 
-      {/* 點擊展開：僅單純顯示最高連線數的卡片以及編號 */}
+      {/* 點擊展開：列出所有已達成連線的卡片編號（依先達標排序） */}
       {showDropdown && (
         <div className="ornament-leaders-popover">
           <div className="popover-header-row">
             <span>
-              {stats.maxLines > 0
-                ? `最高 ${stats.maxLines} 條線卡片`
+              {stats.connectedCount > 0
+                ? `已達成連線卡片（共 ${stats.connectedCount} 位）`
                 : '尚無連線卡片'}
             </span>
             <button
@@ -300,11 +306,11 @@ export default function TopLineOrnament({
             </button>
           </div>
 
-          {stats.maxLines === 0 ? (
+          {stats.connectedCount === 0 ? (
             <div className="popover-empty">目前尚未有卡片達成連線</div>
           ) : (
             <div className="popover-chips-wrap">
-              {stats.leaders.map((item) => (
+              {stats.connectedCards.map((item, idx) => (
                 <button
                   key={item.cardNo}
                   type="button"
@@ -314,9 +320,9 @@ export default function TopLineOrnament({
                     setShowDropdown(false);
                     onInspectCard?.(item.cardNo);
                   }}
-                  title="點擊查看此卡號盤面"
+                  title={`第 ${idx + 1} 位達成連線 — 點擊開啟驗獎盤面`}
                 >
-                  編號 {item.cardNo}
+                  #{idx + 1} 編號 {item.cardNo}
                 </button>
               ))}
             </div>
