@@ -87,13 +87,13 @@ textarea {
 }
 
 /* ==========================================================================
-   1. 右上角單列整合三鈕控制列 & 左上角極簡「已開號碼」6×2 超巨字視窗
+   1. 右側第 2 排三鈕控制列（戰況板正下方遠離 Hover Menu）& 左側動態生長「已開號碼」板（50 顆換頁）
    ========================================================================== */
 
-/* 右上角第 1 排：掃碼領卡 (Q) ／ 聲音開關 ／ 全螢幕 — 同列等高 16-bit 深棕木紋金邊實心像素按鈕 */
+/* 右側第 2 排（戰況板正下方，top: 19.8% 徹底避開導播頂部 Hover Dock 熱區） */
 .host-top-right-controls {
   position: absolute;
-  top: 1.85%;
+  top: 19.8%;
   right: 1.65%;
   display: flex;
   align-items: center;
@@ -168,15 +168,16 @@ textarea {
 }
 
 /* ==========================================================================
-   1B. 左上角極簡「已開號碼」6 欄 × 2 排超巨字翻頁視窗
+   1B. 左側動態向下生長「已開號碼」板（5 欄 × 1～10 排，單頁最多 50 顆再換頁）
    ========================================================================== */
 .top-left-drawn-board {
   --px: calc(var(--u) * 0.18);
   position: absolute;
   left: 1.4%;
   top: 1.6%;
-  width: 31.4%;
-  height: 29.5%;
+  width: 32.4%;
+  height: auto;
+  max-height: 85.8%;
   z-index: 26;
   display: flex;
   flex-direction: column;
@@ -196,7 +197,8 @@ textarea {
 
 .drawn-board-header {
   position: relative;
-  flex: 0 0 18.2%;
+  flex: 0 0 auto;
+  height: calc(var(--u) * 2.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -270,6 +272,7 @@ textarea {
 /* 空狀態（尚未抽號）：深冬夜藍虛線框與星芒「等待開獎中」 */
 .drawn-board-empty {
   flex: 1 1 auto;
+  min-height: calc(var(--u) * 11.2);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -300,13 +303,13 @@ textarea {
   letter-spacing: 0.06em;
 }
 
-/* 有號碼狀態：6 欄 × 2 排超巨字格（1080p 下約 54px） */
+/* 有號碼狀態：5 欄 × 動態 1～10 排（單頁最多 50 顆，1080p 下字級約 43px 清晰巨字） */
 .drawn-board-grid {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--u) * 0.42);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: calc(var(--u) * 3.88);
+  gap: calc(var(--u) * 0.4);
   min-height: 0;
 }
 
@@ -323,7 +326,7 @@ textarea {
   border: calc(var(--u) * 0.12) solid #5c75cb;
   color: #ffffff;
   font-family: 'Inter', 'Cubic 11', 'Noto Sans TC', sans-serif;
-  font-size: calc(var(--u) * 2.75);
+  font-size: calc(var(--u) * 2.22);
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -1526,14 +1529,14 @@ textarea {
 }
 
 /* ==========================================================================
-   右上角第 2 排（頂部三鈕正下方）：16-bit 點陣化聖誕戰況木匾掛飾
+   右上角第 1 排（置頂展示，將下方功能三鈕讓出至安全高度避開 Hover Menu）：16-bit 聖誕戰況木匾掛飾
    ========================================================================== */
 .top-left-xmas-ornament {
   position: absolute;
   left: auto;
   right: 1.65%;
-  top: 9.2%;
-  z-index: 25;
+  top: 2.6%;
+  z-index: 28;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

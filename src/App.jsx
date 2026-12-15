@@ -10,7 +10,8 @@ import { soundEngine } from './utils/soundEngine';
 import { getBingoLetter, getNumberPhrase } from './utils/christmasPhrases';
 import {
   resetAllGameAndCardsToNewRound,
-  clearAllPlayersMarksOnly
+  clearAllPlayersMarksOnly,
+  syncDrawnNumbersToCloud
 } from './services/cardClaimService';
 import { isFirebaseConfigured } from './config/firebaseConfig';
 import {
@@ -21,6 +22,7 @@ import {
 
 const STORAGE_KEY = 'aver_xmas_bingo_drawn_v1';
 const TOTAL_NUMBERS = 75;
+const BOARD_PAGE_SIZE = 50;
 
 const CHAR_GREETINGS = {
   0: [
@@ -90,8 +92,9 @@ export default function App() {
 
   const rollTimerRef = useRef(null);
   const skipNextLocalSaveRef = useRef(false);
+  const initialSyncedRef = useRef(false);
 
-  // 同步儲存至本機 localStorage，並於每次抽出新號或重置時自動切回「已開號碼」視窗第 1 頁（停止每球雲端廣播）
+  // 同步儲存至本機 localStorage，自動翻至最新生長頁，並同步已開出號碼至 Firestore 供手機嚴格把關未開號碼
   useEffect(() => {
     if (skipNextLocalSaveRef.current) {
       skipNextLocalSaveRef.current = false;
@@ -101,8 +104,14 @@ export default function App() {
       } catch {
         // 忽略寫入錯誤
       }
+      if (initialSyncedRef.current || drawnNumbers.length > 0) {
+        syncDrawnNumbersToCloud(drawnNumbers);
+      }
     }
-    setBoardPage(0);
+    initialSyncedRef.current = true;
+    const latestPage =
+      drawnNumbers.length > 0 ? Math.floor((drawnNumbers.length - 1) / BOARD_PAGE_SIZE) : 0;
+    setBoardPage(latestPage);
   }, [drawnNumbers]);
 
   // 監聽同瀏覽器其他主網分頁的 storage 變更，雙向即時同步開獎紀錄，防止多開視窗互相覆寫
@@ -177,11 +186,29 @@ export default function App() {
         if (typeof data.volume === 'number') {
           soundEngine.setVolume(data.volume);
         }
+      } else if (data.cmd === 'toggle-qr') {
+        soundEngine.playClick();
+        setShowQrModal((prev) => !prev);
+      } else if (data.cmd === 'open-qr') {
+        soundEngine.playClick();
+        setShowQrModal(true);
+      } else if (data.cmd === 'close-qr') {
+        setShowQrModal(false);
       }
     };
     window.addEventListener('message', onDirectorMsg);
     return () => window.removeEventListener('message', onDirectorMsg);
   }, []);
+
+  // 將 QR Code 彈窗開關狀態雙向即時回報外層導播系統，讓筆電後台遙控鈕即時顯示「呼叫／關閉」狀態
+  useEffect(() => {
+    if (!isEmbeddedInDirector) return;
+    try {
+      window.parent?.postMessage({ type: 'BINGO_QR_STATE', open: showQrModal }, '*');
+    } catch {
+      // 忽略跨窗傳訊錯誤
+    }
+  }, [isEmbeddedInDirector, showQrModal]);
 
   // 首次使用者互動時自動喚醒 Web Audio 背景音樂（嵌入導播且非本頁時鎖定不發聲）
   const unlockAudio = useCallback(() => {
@@ -234,7 +261,7 @@ export default function App() {
         const nextDelay = Math.round(42 + Math.pow(progress, 2.1) * 110);
         rollTimerRef.current = setTimeout(runStep, nextDelay);
       } else {
-        // 定格開出最終號碼（停止每球推播至 400 支手機，由現場大螢幕直接公布）
+        // 定格開出最終號碼，同步寫入雲端 games/current.drawnNumbers 供全場手機把關未開號碼
         setDisplayNumber(targetNumber);
         const nextDrawnList = [...drawnNumbers, targetNumber];
         setDrawnNumbers(nextDrawnList);
@@ -463,11 +490,13 @@ export default function App() {
   const drawCount = drawnNumbers.length;
   const isAllDrawn = drawCount >= TOTAL_NUMBERS && !isRolling;
 
-  // 右上角極簡 6×2「已開號碼」視窗資料（由新到舊每頁 12 顆）
-  const reversedDrawnNumbers = [...drawnNumbers].reverse();
-  const totalBoardPages = Math.max(1, Math.ceil(reversedDrawnNumbers.length / 12));
+  // 左側「已開號碼」動態生長板（5 欄 × 最多 10 排 = 單頁 50 顆，按開出順序一格格往下長，滿 50 顆再換頁）
+  const totalBoardPages = Math.max(1, Math.ceil(drawnNumbers.length / BOARD_PAGE_SIZE));
   const safeBoardPage = Math.min(boardPage, totalBoardPages - 1);
-  const currentBoardNumbers = reversedDrawnNumbers.slice(safeBoardPage * 12, safeBoardPage * 12 + 12);
+  const currentBoardNumbers = drawnNumbers.slice(
+    safeBoardPage * BOARD_PAGE_SIZE,
+    safeBoardPage * BOARD_PAGE_SIZE + BOARD_PAGE_SIZE
+  );
 
   return (
     <div className="app-viewport" onClick={unlockAudio}>
@@ -491,10 +520,10 @@ export default function App() {
         />
 
         {/* ====================================================================
-            頂層：左右對調精簡版面（左上 6×2 超巨字「已開號碼」板 ＋ 右上單排三鈕與即時戰況）
+            頂層：左側 5 欄動態向下生長「已開號碼」板（50 顆再換頁）＋ 右側戰況板在上、三鈕在下遠離頂部 Hover Menu
         ==================================================================== */}
 
-        {/* 左上角：極簡「已開號碼」6 欄 × 2 排超巨字翻頁視窗 */}
+        {/* 左上角：動態逐排向下生長「已開號碼」板（每滿 5 顆長 1 排，單頁最多 50 顆再換頁） */}
         <div
           className="top-left-drawn-board"
           onClick={(e) => {
@@ -506,7 +535,7 @@ export default function App() {
         >
           <div className="drawn-board-header">
             <span className="drawn-board-title">已開號碼</span>
-            {drawCount > 12 && (
+            {drawCount > BOARD_PAGE_SIZE && (
               <div className="drawn-board-pager" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
@@ -516,7 +545,7 @@ export default function App() {
                     soundEngine.playClick();
                     setBoardPage((p) => Math.max(0, p - 1));
                   }}
-                  aria-label="上一頁（較新號碼）"
+                  aria-label="上一頁（第 1～50 顆）"
                 >
                   ◀
                 </button>
@@ -531,7 +560,7 @@ export default function App() {
                     soundEngine.playClick();
                     setBoardPage((p) => Math.min(totalBoardPages - 1, p + 1));
                   }}
-                  aria-label="下一頁（較早號碼）"
+                  aria-label="下一頁（第 51 顆之後）"
                 >
                   ▶
                 </button>
@@ -548,12 +577,8 @@ export default function App() {
               </div>
             ) : (
               <div className="drawn-board-grid">
-                {Array.from({ length: 12 }, (_, slotIdx) => {
-                  const num = currentBoardNumbers[slotIdx];
-                  if (num === undefined) {
-                    return <div key={`empty-${slotIdx}`} className="drawn-num-slot-blank" aria-hidden="true" />;
-                  }
-                  const isLatest = safeBoardPage === 0 && slotIdx === 0;
+                {currentBoardNumbers.map((num) => {
+                  const isLatest = num === latestNumber;
                   return (
                     <div
                       key={num}
@@ -568,7 +593,17 @@ export default function App() {
           </div>
         </div>
 
-        {/* 右上角第 1 排：單列三顆整合功能按鈕（掃碼領卡 (Q) ／ 聲音開關（音樂＋音效合一） ／ 全螢幕） */}
+        {/* 右上角第 1 排：聖誕金鈴鐺・馴鹿・聖誕老人最高連線數動態掛飾 */}
+        <TopLineOrnament
+          drawnNumbers={drawnNumbers}
+          isRolling={isRolling}
+          onInspectCard={(cardNo) => {
+            setInspectCardNo(cardNo);
+            setShowHistory(true);
+          }}
+        />
+
+        {/* 右上角第 2 排（戰況板正下方，徹底遠離頂部 Hover Dock 熱區）：掃碼領卡 (Q) ／ 聲音開關 ／ 全螢幕 */}
         <div className="host-top-right-controls" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
@@ -601,16 +636,6 @@ export default function App() {
             <span>{isFullscreen ? '退出全螢幕' : '全螢幕'}</span>
           </button>
         </div>
-
-        {/* 右上角第 2 排：聖誕金鈴鐺・馴鹿・聖誕老人最高連線數動態掛飾 */}
-        <TopLineOrnament
-          drawnNumbers={drawnNumbers}
-          isRolling={isRolling}
-          onInspectCard={(cardNo) => {
-            setInspectCardNo(cardNo);
-            setShowHistory(true);
-          }}
-        />
 
         {/* 2. 中央黑板顯示區 (座標 x=384..617, y=199..362) */}
         <div

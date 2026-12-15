@@ -638,6 +638,43 @@ input {
   box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.22);
 }
 
+/* 正在主動向雲端補查該號碼（網路同步慢半拍時之俏皮防焦慮狀態，維持固定 2px 邊框零重排） */
+.player-tile-btn.is-checking {
+  background: linear-gradient(180deg, #8a4b14 0%, #5e300b 100%);
+  border: 2px solid #f7cc7e;
+  box-shadow: 0 0 12px rgba(247, 204, 126, 0.55);
+}
+
+.tile-checking-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 244, 198, 0.22);
+  border-top-color: #fde047;
+  pointer-events: none;
+  animation: playerMiniSpin 0.65s linear infinite;
+}
+
+@keyframes playerMiniSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 確認未開出：格子俏皮左右搖頭拒絕 */
+.player-tile-btn.is-shaking {
+  border: 2px solid #fb7185;
+  animation: playerTileShake 0.38s ease-in-out;
+}
+
+@keyframes playerTileShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotate(-3deg); }
+  45% { transform: translateX(5px) rotate(3deg); }
+  70% { transform: translateX(-3px) rotate(-1.5deg); }
+  88% { transform: translateX(2px); }
+}
+
 /* 正中央 FREE 格：深聖誕松綠圓角方塊 */
 .player-tile-btn.is-free {
   background: #23523e;
@@ -1037,6 +1074,90 @@ input {
   0% {
     opacity: 0;
     transform: translate(-50%, -10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* 點格俏皮 Loading 補查 ／ 禁止點擊未開出號碼回饋膠囊（底部浮出不遮擋棋盤） */
+.player-tile-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 49;
+  width: calc(100% - 28px);
+  max-width: 400px;
+  padding: 11px 15px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-shadow: 0 14px 32px rgba(5, 9, 28, 0.68);
+  animation: tileToastPopUp 0.2s ease-out;
+  cursor: pointer;
+}
+
+.player-tile-toast.is-loading {
+  background: linear-gradient(135deg, #1c3480 0%, #121e4e 100%);
+  border: 1.5px solid #fde047;
+  color: #fef9c3;
+  cursor: default;
+}
+
+.player-tile-toast.is-blocked {
+  background: linear-gradient(135deg, #9a1b28 0%, #6c101a 100%);
+  border: 1.5px solid #fda4af;
+  color: #fff1f2;
+}
+
+.player-tile-toast.is-synced {
+  background: linear-gradient(135deg, #106c4e 0%, #0c4a36 100%);
+  border: 1.5px solid #6ee7b7;
+  color: #ecfdf5;
+}
+
+.player-tile-toast.is-offline {
+  background: linear-gradient(135deg, #783e0c 0%, #522808 100%);
+  border: 1.5px solid #fcd34d;
+  color: #fef3c7;
+}
+
+.tile-toast-spinner {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(253, 224, 71, 0.28);
+  border-top-color: #fde047;
+  animation: playerMiniSpin 0.68s linear infinite;
+}
+
+.tile-toast-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.tile-toast-title {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+.tile-toast-sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  opacity: 0.88;
+  line-height: 1.35;
+}
+
+@keyframes tileToastPopUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
   }
   100% {
     opacity: 1;

@@ -436,6 +436,7 @@ function StageView() {
   });
   const hotelShowcaseRef = useRef(hotelShowcaseOpen);
   hotelShowcaseRef.current = hotelShowcaseOpen;
+  const bingoQrOpenRef = useRef(false);
   const [countdownSec, setCountdownSec] = useState(600);
   const [countdownRunning, setCountdownRunning] = useState(false);
 
@@ -521,6 +522,7 @@ function StageView() {
         raceTrackName: overrides.raceTrackName ?? customRaceAudio.name,
         bottleState: overrides.bottleState ?? bottleStateRef.current,
         hotelShowcaseOpen: overrides.hotelShowcaseOpen ?? hotelShowcaseRef.current,
+        bingoQrOpen: overrides.bingoQrOpen ?? bingoQrOpenRef.current,
         agendaCfg: overrides.agendaCfg ?? agendaCfgRef.current,
       });
     },
@@ -993,8 +995,19 @@ function StageView() {
           raceTrackName: customRaceAudio.name,
           bottleState: bottleStateRef.current,
           hotelShowcaseOpen: hotelShowcaseRef.current,
+          bingoQrOpen: bingoQrOpenRef.current,
           agendaCfg: agendaCfgRef.current,
         });
+      } else if (msg.type === 'BINGO_CMD') {
+        if (msg.cmd === 'toggle-qr' || msg.cmd === 'open-qr' || msg.cmd === 'close-qr') {
+          const isCurrentlyBingo = activeSceneRef.current === 'bingo';
+          if (!isCurrentlyBingo && msg.cmd !== 'close-qr') {
+            switchScene('bingo');
+            sendBingoCmd('open-qr');
+          } else {
+            sendBingoCmd(msg.cmd);
+          }
+        }
       } else if (msg.type === 'HOTEL_SHOWCASE_CMD') {
         if (msg.action === 'toggle') {
           setHotelShowcaseAndSync((prev) => !prev);
@@ -1131,6 +1144,7 @@ function StageView() {
       raceTrackName: customRaceAudio.name,
       bottleState: bottleStateRef.current,
       hotelShowcaseOpen: hotelShowcaseRef.current,
+      bingoQrOpen: bingoQrOpenRef.current,
       agendaCfg: agendaCfgRef.current,
     });
     return () => {
@@ -1140,7 +1154,7 @@ function StageView() {
       document.removeEventListener('visibilitychange', onFocusResync);
       ch.close();
     };
-  }, [switchScene, sendOpeningCmd, sendSpeechVideoCmd, broadcastStageState, setHotelShowcaseAndSync, customAwardAudio.name, customBreakAudio.name, customRaceAudio.name]);
+  }, [switchScene, sendOpeningCmd, sendSpeechVideoCmd, sendBingoCmd, broadcastStageState, setHotelShowcaseAndSync, customAwardAudio.name, customBreakAudio.name, customRaceAudio.name]);
 
   useEffect(() => {
     const handleHotkey = (key) => {
@@ -1175,12 +1189,16 @@ function StageView() {
       }
     };
 
-    // 接收來自子 iframe 轉發的導播熱鍵與全螢幕切換請求（確保 11 頁任何頁面焦點下切景與全螢幕 100% 一致！）
+    // 接收來自子 iframe 轉發的導播熱鍵、全螢幕切換請求與賓果 QR Code 彈窗狀態回報
     const onIframeHotkey = (e) => {
       if (e.data?.type === 'DIRECTOR_HOTKEY' && typeof e.data.key === 'string') {
         handleHotkey(e.data.key);
       } else if (e.data?.type === 'DIRECTOR_TOGGLE_FULLSCREEN') {
         toggleStageFullscreen();
+      } else if (e.data?.type === 'BINGO_QR_STATE') {
+        const nextOpen = Boolean(e.data.open);
+        bingoQrOpenRef.current = nextOpen;
+        broadcastStageState({ bingoQrOpen: nextOpen });
       }
     };
 
@@ -1190,7 +1208,7 @@ function StageView() {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('message', onIframeHotkey);
     };
-  }, [switchScene, toggleStageFullscreen, updateBottleStateAndSync]);
+  }, [switchScene, toggleStageFullscreen, updateBottleStateAndSync, broadcastStageState]);
 
   const deckClass =
     transitionMode === '3d-cube'
@@ -1534,6 +1552,7 @@ function RemoteConsoleView() {
   const [bingoClearArm, setBingoClearArm] = useState(false);
   const [bingoClearing, setBingoClearing] = useState(false);
   const [bingoClearStatus, setBingoClearStatus] = useState('');
+  const [bingoQrOpen, setBingoQrOpen] = useState(false);
   const bingoClearArmTimerRef = useRef(null);
 
   const channelRef = useRef(null);
@@ -1558,6 +1577,7 @@ function RemoteConsoleView() {
         if (msg.raceTrackName) setRaceTrackName(msg.raceTrackName);
         if (msg.bottleState) setBottleState(msg.bottleState);
         if (typeof msg.hotelShowcaseOpen === 'boolean') setHotelShowcaseOpen(msg.hotelShowcaseOpen);
+        if (typeof msg.bingoQrOpen === 'boolean') setBingoQrOpen(msg.bingoQrOpen);
         if (msg.agendaCfg) {
           setAgendaCfg(msg.agendaCfg);
           saveAgendaConfig(msg.agendaCfg);
@@ -2182,7 +2202,7 @@ function RemoteConsoleView() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <div style={{ fontSize: '14px', fontWeight: 800, color: '#6EE7B7' }}>
-                  🎄 聖誕幸運賓果（鍵 7）・提早掃碼防亂點控盤
+                  🎄 聖誕幸運賓果（鍵 7）・現場遙控控盤
                 </div>
                 {renderActiveBadge('bingo')}
               </div>
@@ -2232,11 +2252,30 @@ function RemoteConsoleView() {
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <button
+                type="button"
+                className="remote-action-btn"
+                style={{
+                  flex: '1 1 210px',
+                  background: bingoQrOpen
+                    ? 'linear-gradient(135deg, #D97706 0%, #B45309 100%)'
+                    : 'linear-gradient(135deg, #1D4ED8 0%, #1E3A8A 100%)',
+                  borderColor: bingoQrOpen ? '#FDE047' : '#93C5FD',
+                  color: '#FFFFFF',
+                  fontWeight: 900,
+                }}
+                onClick={() => {
+                  const cmd = bingoQrOpen ? 'close-qr' : 'open-qr';
+                  post({ type: 'BINGO_CMD', cmd });
+                }}
+                title="遠端開啟或關閉大螢幕賓果 QR Code 領卡視窗（大螢幕不在賓果頁時會自動切換並彈出）"
+              >
+                {bingoQrOpen ? '✕ 關閉大螢幕 QR Code（顯示中）' : '📱 呼叫大螢幕 QR Code (Q)'}
+              </button>
+              <button
                 className="remote-action-btn"
                 disabled={bingoClearing || !isFirebaseConfigured()}
                 style={{
-                  flex: 1,
-                  minWidth: '250px',
+                  flex: '1.2 1 240px',
                   background: bingoClearArm
                     ? 'linear-gradient(135deg, #D97706 0%, #B45309 100%)'
                     : 'linear-gradient(135deg, #0F766E 0%, #115E59 100%)',

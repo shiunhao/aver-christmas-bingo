@@ -19,6 +19,28 @@ const DEFAULT_ROUND_ID = 'round_1';
 
 let cachedPool = null;
 let firestoreInstance = null;
+let cachedInitialDrawnNumbers = null;
+
+function sanitizeDrawnNumbers(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((n) => Number(n))
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 75);
+}
+
+/**
+ * 取得進頁領卡時已順帶讀取到的雲端開獎清單（若尚未讀取回傳 null）
+ */
+export function getCachedInitialDrawnNumbers() {
+  return Array.isArray(cachedInitialDrawnNumbers) ? [...cachedInitialDrawnNumbers] : null;
+}
+
+/**
+ * 重置本機快取的開獎清單（新開局時呼叫）
+ */
+export function resetCachedInitialDrawnNumbers() {
+  cachedInitialDrawnNumbers = [];
+}
 
 /**
  * 透過加密級亂數（拒絕採樣消除模數偏差）取得 [0, max) 均勻分布整數
@@ -468,6 +490,9 @@ export async function getOrClaimPlayerCard() {
           const gData = roundSnap.data() || {};
           if (gData.roundId) cloudRoundId = String(gData.roundId);
           if (gData.clearMarksId) cloudClearMarksId = String(gData.clearMarksId);
+          cachedInitialDrawnNumbers = sanitizeDrawnNumbers(gData.drawnNumbers);
+        } else {
+          cachedInitialDrawnNumbers = [];
         }
       }
     } catch {
@@ -917,10 +942,34 @@ export async function clearAllPlayersMarksOnly() {
 }
 
 /**
- * 手機玩家端專用：統一監聽 games/current 的主持人兩大控場訊號（開新局／開抽前一鍵清紅格）
- * 已取消每球 drawnNumbers 雲端廣播監聽，徹底免除 400 人同步下行堵塞
+ * 手機玩家端專用：點擊本地尚未出現之號碼時，主動向雲端快查一次最新已開出清單（附逾時防護絕不卡死）
  */
-export function subscribeGameControl({ onNewRound, onClearMarks } = {}) {
+export async function fetchLatestDrawnNumbersFromCloud(timeoutMs = 2500) {
+  if (!isFirebaseConfigured()) {
+    return { ok: false, reason: 'not_configured', drawnNumbers: null };
+  }
+  try {
+    const db = await getDb();
+    if (!db) return { ok: false, reason: 'no_db', drawnNumbers: null };
+    const { doc, getDoc, getDocFromServer } = await import('firebase/firestore');
+    const gameRef = doc(db, 'games', 'current');
+    // 優先使用 getDocFromServer 強制穿透本地快取，確保即時抓回大螢幕最新開出的號碼
+    const readPromise =
+      typeof getDocFromServer === 'function' ? getDocFromServer(gameRef) : getDoc(gameRef);
+    const snap = await withTimeout(readPromise, timeoutMs, 'CLOUD_TIMEOUT');
+    const clean = snap.exists() ? sanitizeDrawnNumbers(snap.data()?.drawnNumbers) : [];
+    cachedInitialDrawnNumbers = clean;
+    return { ok: true, drawnNumbers: clean };
+  } catch (err) {
+    console.warn('主動補查雲端開獎號碼逾時或失敗：', err);
+    return { ok: false, reason: 'timeout_or_error', drawnNumbers: null };
+  }
+}
+
+/**
+ * 手機玩家端專用：統一監聽 games/current 的主持人控場訊號（開新局／清紅格）與即時已開出號碼清單
+ */
+export function subscribeGameControl({ onNewRound, onClearMarks, onDrawnNumbers } = {}) {
   let unsubscribe = () => {};
   let cancelled = false;
 
@@ -935,10 +984,17 @@ export function subscribeGameControl({ onNewRound, onClearMarks } = {}) {
       unsubscribe = onSnapshot(
         roundRef,
         (snap) => {
-          if (!snap.exists()) return;
+          if (!snap.exists()) {
+            cachedInitialDrawnNumbers = [];
+            onDrawnNumbers?.([]);
+            return;
+          }
           const data = snap.data() || {};
           const newRoundId = data.roundId ? String(data.roundId) : '';
           const newClearMarksId = data.clearMarksId ? String(data.clearMarksId) : '';
+          const cleanDrawn = sanitizeDrawnNumbers(data.drawnNumbers);
+          cachedInitialDrawnNumbers = cleanDrawn;
+          onDrawnNumbers?.(cleanDrawn);
 
           const currentLocalRound = getSavedLocalRoundId();
           if (newRoundId && newRoundId !== DEFAULT_ROUND_ID && newRoundId !== currentLocalRound) {
