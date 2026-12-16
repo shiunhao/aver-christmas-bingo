@@ -1,15 +1,16 @@
 /* ===========================================================================
-   完整備份 — 附加模組
+   完整備份與官方正式名單自動載入 — 附加模組
    ---------------------------------------------------------------------------
-   名單存在 localStorage、手繪圖存在 IndexedDB，兩邊都只留在這台電腦的這個瀏覽器。
-   原本的「匯出名單備份」只有姓名／部門／祝福三欄，圖帶不走。
-   這裡多一組按鈕：把名單、抽獎紀錄、預計抽出人數、每個人的手繪圖包成一個檔案，
-   拿到另一台電腦匯入就是一模一樣的狀態。
+   1. 內建預載 2026 官方正式 438 位同仁祝福卡與 4 張無損手繪圖（./data/blessing_official_2026.json），
+      任意新電腦或示範資料狀態開啟即自動升級為正式名單，並妥善保護已開抽之正式紀錄不被覆蓋。
+   2. 支援「📦 完整備份（含手繪圖）」、「📥 匯入完整備份」與「🎄 還原官方正式名單 (438)」。
    =========================================================================== */
 (function () {
   'use strict';
   var TYPE = 'aver-xmas-wish-backup';
   var DBN = 'xmasArt', ST = 'art';
+  var SEED_KEY = 'aver_xmas_official_seed_v1';
+  var OFFICIAL_SEED_URL = './data/blessing_official_2026.json?v=20261215';
   var IMG_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
   function $(id) { return document.getElementById(id); }
@@ -65,6 +66,18 @@
       });
     });
   }
+  /* 僅補寫缺少的手繪圖（不覆蓋使用者既有手繪圖） */
+  function mergeArts(map) {
+    return openArt().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction(ST, 'readwrite'), s = t.objectStore(ST);
+        for (var k in map) { if (Object.prototype.hasOwnProperty.call(map, k)) s.put(map[k], k); }
+        t.oncomplete = function () { d.close(); res(); };
+        t.onerror = function () { rej(t.error); };
+        t.onabort = function () { rej(t.error || new Error('補寫手繪圖失敗')); };
+      });
+    });
+  }
   function keyOf(c) { return (c.name || '') + '|' + (c.dept || ''); }
   /* 和手繪模組同一套找法：先比「姓名|部門」，找不到再只比姓名 */
   function artOf(c, map) {
@@ -73,6 +86,155 @@
     var pre = (c.name || '') + '|';
     for (var key in map) { if (key.indexOf(pre) === 0) return map[key]; }
     return '';
+  }
+
+  /* 將靜態圖檔 URL 轉成 DataURL，供 IndexedDB 與完整備份 100% 相容 */
+  function fetchImageAsDataUrl(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onload = function () { res(String(fr.result || '')); };
+        fr.onerror = function () { rej(fr.error || new Error('圖片讀取失敗')); };
+        fr.readAsDataURL(blob);
+      });
+    });
+  }
+
+  function loadOfficialArtFiles(artFiles, existingMap, onlyMissing) {
+    var list = Array.isArray(artFiles) ? artFiles : [];
+    var out = {};
+    var tasks = list.map(function (item) {
+      if (!item || !item.key || !item.url) return Promise.resolve();
+      if (onlyMissing && existingMap && existingMap[item.key]) return Promise.resolve();
+      return fetchImageAsDataUrl(item.url).then(function (dataUrl) {
+        if (IMG_RE.test(dataUrl)) out[item.key] = dataUrl;
+      })['catch'](function () {});
+    });
+    return Promise.all(tasks).then(function () { return out; });
+  }
+
+  function fetchOfficialSeed() {
+    return fetch(OFFICIAL_SEED_URL, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('讀取官方名單失敗 (HTTP ' + r.status + ')');
+      return r.json();
+    });
+  }
+
+  /* 套用 2026 官方正式名單（force=true 時用於手動一鍵還原；預設自動判斷避免覆蓋已抽獎進度） */
+  function applyOfficialSeed(seed, force) {
+    var db = state();
+    if (!db || !seed || !Array.isArray(seed.cards) || !seed.cards.length) return Promise.resolve(false);
+
+    var artFiles = Array.isArray(seed.artFiles) ? seed.artFiles : [];
+    var artUrlByKey = {};
+    artFiles.forEach(function (a) {
+      if (a && a.key && a.url) artUrlByKey[a.key] = a.url;
+    });
+
+    var seedVer = String(seed.seedVersion || '2026-12-15');
+    var appliedVer = '';
+    try { appliedVer = localStorage.getItem(SEED_KEY) || ''; } catch (e) {}
+
+    var drawnCount = Array.isArray(db.cards)
+      ? db.cards.filter(function (c) { return c && c.drawn; }).length
+      : 0;
+
+    var shouldReplaceCards = force
+      || db.isDemo === true
+      || !Array.isArray(db.cards)
+      || db.cards.length === 0
+      || (appliedVer !== seedVer && drawnCount === 0);
+
+    if (!shouldReplaceCards) {
+      // 已有正式名單或已開抽紀錄：絕對不覆蓋名單，僅靜默檢查並補齊缺少的 4 張官方手繪圖
+      return readArts()['catch'](function () { return {}; }).then(function (existing) {
+        var missingCount = artFiles.filter(function (a) { return a && a.key && !existing[a.key]; }).length;
+        if (!missingCount) return false;
+        return loadOfficialArtFiles(artFiles, existing, true).then(function (toAdd) {
+          if (!Object.keys(toAdd).length) return false;
+          return mergeArts(toAdd).then(function () {
+            if (window.__XMAS_ART && typeof window.__XMAS_ART.attach === 'function') {
+              return window.__XMAS_ART.attach().then(function () {
+                if (window.__XMAS && window.__XMAS.refresh) window.__XMAS.refresh();
+                return true;
+              });
+            }
+            return true;
+          });
+        });
+      });
+    }
+
+    // 組裝 438 筆正式同仁卡片，先掛靜態圖片 URL 確保第 0 秒抽中即顯圖
+    var nowPrefix = 'c' + Date.now().toString(36);
+    var cards = [];
+    seed.cards.forEach(function (c, i) {
+      if (!c || typeof c !== 'object') return;
+      var name = String(c.name == null ? '' : c.name).trim();
+      if (!name) return;
+      var dept = String(c.dept == null ? '' : c.dept);
+      var item = {
+        id: nowPrefix + '_' + i,
+        name: name,
+        dept: dept,
+        wish: String(c.wish == null ? '' : c.wish),
+        drawn: false,
+        order: null,
+        drawnAt: null
+      };
+      var k = keyOf(item);
+      if (artUrlByKey[k]) item.art = artUrlByKey[k];
+      cards.push(item);
+    });
+    if (!cards.length) return Promise.resolve(false);
+
+    var q = parseInt(seed.quota, 10);
+    db.cards = cards;
+    db.isDemo = false;
+    if (isFinite(q) && q >= 1) db.quota = Math.min(q, 9999);
+
+    window.__XMAS.save();
+    try { localStorage.setItem(SEED_KEY, seedVer); } catch (e) {}
+    if (window.__XMAS.toIdle) window.__XMAS.toIdle();
+    if (window.__XMAS.refresh) window.__XMAS.refresh();
+
+    // 背景將 4 張原圖無損寫入 IndexedDB 並與手繪模組同步
+    return loadOfficialArtFiles(artFiles, null, false).then(function (artMap) {
+      return replaceArts(artMap).then(function () {
+        if (window.__XMAS_ART && typeof window.__XMAS_ART.attach === 'function') {
+          return window.__XMAS_ART.attach().then(function () {
+            if (window.__XMAS && window.__XMAS.refresh) window.__XMAS.refresh();
+            return true;
+          });
+        }
+        return true;
+      });
+    })['catch'](function () { return true; });
+  }
+
+  function ensureOfficialSeed() {
+    if (!state()) return;
+    fetchOfficialSeed().then(function (seed) {
+      return applyOfficialSeed(seed, false);
+    })['catch'](function () {
+      // 離線或找不到預載檔時保持現狀，不影響既有功能
+    });
+  }
+
+  function doRestoreOfficial() {
+    fetchOfficialSeed().then(function (seed) {
+      var body = '即將還原 2026 官方正式名單：共 ' + seed.count + ' 位同仁、' + seed.artCount + ' 張手繪圖，並重置所有抽獎紀錄為未抽出狀態。\n\n確定要還原嗎？';
+      ask('還原 2026 官方正式名單？', body, '確定還原', '取消', function () {
+        applyOfficialSeed(seed, true).then(function () {
+          say('已還原官方正式名單：' + seed.count + ' 位同仁、' + seed.artCount + ' 張手繪圖');
+        });
+      });
+    })['catch'](function (e) {
+      say('讀取官方名單失敗：' + (e && e.message ? e.message : e), true);
+    });
   }
 
   /* ---- 匯出 ---- */
@@ -128,7 +290,7 @@
   /* ---- 匯入 ---- */
   function parseBackup(text) {
     var p;
-    try { p = JSON.parse(String(text).replace(/^﻿/, '')); }
+    try { p = JSON.parse(String(text).replace(/^\uFEFF/, '')); }
     catch (e) { throw new Error('檔案內容不是有效的備份格式'); }
     if (!p || p.type !== TYPE || !Array.isArray(p.cards)) {
       throw new Error('這不是「完整備份」檔。\n一般的名單（xlsx／csv）請用上面的匯入區');
@@ -194,6 +356,7 @@
       say('匯入失敗：名單存不進瀏覽器，原本的資料沒有被更動', true);
       return;
     }
+    try { localStorage.setItem(SEED_KEY, 'manual_import_' + Date.now()); } catch (e) {}
     replaceArts(b.arts).then(function () {
       location.reload();           // 重新載入最乾淨：舞台、名單、手繪圖都從剛存好的資料重建
     })['catch'](function (e) {
@@ -227,29 +390,33 @@
     fr.readAsText(file, 'utf-8');
   }
 
-  /* ---- 把按鈕放到「匯出名單備份」旁邊 ---- */
+  /* ---- 把按鈕放到「匯出名單備份」旁邊，並啟動官方正式名單預載 ---- */
   function mount() {
     var anchor = $('btnExportList');
-    if (!anchor || $('btnBackupOut')) return;
-    var picker = document.createElement('input');
-    picker.type = 'file'; picker.accept = '.json,application/json'; picker.id = 'backupPicker'; picker.style.display = 'none';
-    picker.addEventListener('change', function () { var f = picker.files && picker.files[0]; picker.value = ''; doImport(f); });
-    document.body.appendChild(picker);
+    if (anchor && !$('btnBackupOut')) {
+      var picker = document.createElement('input');
+      picker.type = 'file'; picker.accept = '.json,application/json'; picker.id = 'backupPicker'; picker.style.display = 'none';
+      picker.addEventListener('change', function () { var f = picker.files && picker.files[0]; picker.value = ''; doImport(f); });
+      document.body.appendChild(picker);
 
-    function mk(id, label, title, fn) {
-      var b = document.createElement('button');
-      b.className = anchor.className; b.id = id; b.type = 'button';
-      b.textContent = label; b.title = title;
-      b.addEventListener('click', fn);
-      return b;
+      function mk(id, label, title, fn) {
+        var b = document.createElement('button');
+        b.className = anchor.className; b.id = id; b.type = 'button';
+        b.textContent = label; b.title = title;
+        b.addEventListener('click', fn);
+        return b;
+      }
+      var out = mk('btnBackupOut', '📦 完整備份（含手繪圖）', '名單、中獎紀錄、手繪圖包成一個檔案，可拿到別台電腦匯入', doExport);
+      var inn = mk('btnBackupIn', '📥 匯入完整備份', '選擇先前匯出的完整備份檔（.json）', function () { picker.click(); });
+      var rst = mk('btnRestoreOfficial', '🎄 還原官方正式名單 (438)', '一鍵還原 2026 官方 438 位同仁正式名單與 4 張手繪圖', doRestoreOfficial);
+      anchor.parentNode.insertBefore(out, anchor.nextSibling);
+      anchor.parentNode.insertBefore(inn, out.nextSibling);
+      anchor.parentNode.insertBefore(rst, inn.nextSibling);
     }
-    var out = mk('btnBackupOut', '📦 完整備份（含手繪圖）', '名單、中獎紀錄、手繪圖包成一個檔案，可拿到別台電腦匯入', doExport);
-    var inn = mk('btnBackupIn', '📥 匯入完整備份', '選擇先前匯出的完整備份檔（.json）', function () { picker.click(); });
-    anchor.parentNode.insertBefore(out, anchor.nextSibling);
-    anchor.parentNode.insertBefore(inn, out.nextSibling);
+    ensureOfficialSeed();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  window.__XMAS_BACKUP = { build: buildBackup, parse: parseBackup };
+  window.__XMAS_BACKUP = { build: buildBackup, parse: parseBackup, restoreOfficial: doRestoreOfficial };
 })();

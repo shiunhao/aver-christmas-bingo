@@ -4683,7 +4683,10 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
         + '回到剛開啟的全新狀態（自動載入 10 筆示範名單）。\n\n'
         + '此動作無法復原，建議先用「匯出名單備份」存檔。',
         function () {
-          try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+          try {
+            localStorage.removeItem(STORE_KEY);
+            localStorage.removeItem('aver_xmas_official_seed_v1');
+          } catch (e) {}
           location.reload();
         }, '確定清空');
     });
@@ -4969,12 +4972,20 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
     }
   });
 
-  // 對外保留，方便現場臨時除錯
+  // 對外保留，方便現場臨時除錯與官方正式名單自動套用
   window.__XMAS = {
     db: function () { return DB; },
     save: save,
-    refresh: function () { refreshChips(); renderCardList(); renderRecords(); },
-    reset: function () { localStorage.removeItem(STORE_KEY); location.reload(); }
+    syncMainBtn: syncMainBtn,
+    toIdle: toIdle,
+    refresh: function () { refreshChips(); renderCardList(); renderRecords(); syncMainBtn(); },
+    reset: function () {
+      try {
+        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem('aver_xmas_official_seed_v1');
+      } catch (e) {}
+      location.reload();
+    }
   };
 })();
 
@@ -5229,7 +5240,7 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
 })();
 </script>
 
-<!-- 完整備份（名單＋中獎紀錄＋手繪圖）的匯出與匯入 -->
-<script src="./assets/blessing_v2/backup.js?v=2"></script>
+<!-- 完整備份（名單＋中獎紀錄＋手繪圖）的匯出、匯入與官方正式名單自動預載 -->
+<script src="./assets/blessing_v2/backup.js?v=3"></script>
 </body>
 </html>
