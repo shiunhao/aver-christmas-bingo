@@ -21,6 +21,8 @@ import {
 } from './config/accessGuard';
 
 const STORAGE_KEY = 'aver_xmas_bingo_drawn_v1';
+const BINGO_FRESH_RESET_KEY = 'aver_xmas_bingo_reset_tag';
+const BINGO_FRESH_RESET_VAL = '20261216_1140';
 const TOTAL_NUMBERS = 75;
 const BOARD_PAGE_SIZE = 50;
 
@@ -43,9 +45,14 @@ const CHAR_GREETINGS = {
 };
 
 export default function App() {
-  // 已開出的號碼陣列 (依開出先後順序儲存)
+  // 已開出的號碼陣列 (依開出先後順序儲存；開演前一次性歸零清除預演殘留，後續重整 100% 保留正式進度)
   const [drawnNumbers, setDrawnNumbers] = useState(() => {
     try {
+      if (localStorage.getItem(BINGO_FRESH_RESET_KEY) !== BINGO_FRESH_RESET_VAL) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.setItem(BINGO_FRESH_RESET_KEY, BINGO_FRESH_RESET_VAL);
+        return [];
+      }
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);

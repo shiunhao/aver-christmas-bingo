@@ -3,6 +3,8 @@
  */
 
 export const BOTTLE_STORAGE_KEY = 'aver_2026_bottle_push_state_v2';
+const BOTTLE_FRESH_RESET_KEY = 'aver_xmas_bottle_reset_tag';
+const BOTTLE_FRESH_RESET_VAL = '20261216_1140';
 
 /**
  * 正式 10 支參賽隊伍：
@@ -245,6 +247,13 @@ export function loadBottleState() {
   const fallback = createInitialBottleState();
   if (typeof window === 'undefined') return fallback;
   try {
+    if (window.localStorage.getItem(BOTTLE_FRESH_RESET_KEY) !== BOTTLE_FRESH_RESET_VAL) {
+      window.localStorage.removeItem(BOTTLE_STORAGE_KEY);
+      window.localStorage.removeItem('aver_2026_hotel_showcase_open_v1');
+      window.localStorage.setItem(BOTTLE_STORAGE_KEY, JSON.stringify(fallback));
+      window.localStorage.setItem(BOTTLE_FRESH_RESET_KEY, BOTTLE_FRESH_RESET_VAL);
+      return fallback;
+    }
     const raw = window.localStorage.getItem(BOTTLE_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
