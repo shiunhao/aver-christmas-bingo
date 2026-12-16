@@ -16,15 +16,15 @@ import {
 const OPENING_OFFSET = 3.0;
 const EXEC_START_REL = 5.5;
 const EXEC_DURATION = 6.5;
-// 各長官單幕停留秒數：第 2 位（郭昱廷）專屬延長至 8.00 秒，其餘 5 位維持 6.50 秒
-const EXEC_DURATIONS = [6.5, 8.0, 6.5, 6.5, 6.5, 6.5];
+// 各長官單幕停留秒數：第 2 位（郭昱廷）專屬延長至 10.00 秒，其餘 5 位維持 6.50 秒
+const EXEC_DURATIONS = [6.5, 10.0, 6.5, 6.5, 6.5, 6.5];
 const EXEC_START_OFFSETS = EXEC_DURATIONS.reduce((acc, dur, i) => {
   acc.push(i === 0 ? EXEC_START_REL : acc[i - 1] + EXEC_DURATIONS[i - 1]);
   return acc;
 }, []);
-const FINALE_START_REL = EXEC_START_REL + EXEC_DURATIONS.reduce((sum, d) => sum + d, 0); // 46.00s（絕對 49.00s）
+const FINALE_START_REL = EXEC_START_REL + EXEC_DURATIONS.reduce((sum, d) => sum + d, 0); // 48.00s（絕對 51.00s）
 const FINALE_DURATION = 4.5;
-const TOTAL_DURATION = FINALE_START_REL + FINALE_DURATION + OPENING_OFFSET; // 53.50 秒
+const TOTAL_DURATION = FINALE_START_REL + FINALE_DURATION + OPENING_OFFSET; // 55.50 秒
 const BRAND_RED = '#E60012';
 const BRAND_BLUE = '#1D2088';
 const INK_NAVY = '#141840';
@@ -2791,7 +2791,7 @@ export default function OpeningVideoApp() {
     >
       <audio
         ref={audioRef}
-        src={withBase('assets/opening/christmas_runway_bgm.mp3?v=10')}
+        src={withBase('assets/opening/christmas_runway_bgm.mp3?v=11')}
         muted={isMuted}
         preload="auto"
       />
