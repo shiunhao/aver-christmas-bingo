@@ -17,7 +17,7 @@ os.makedirs(OUT_ASSET_DIR, exist_ok=True)
 
 SR = 44100
 OPENING_OFFSET = 3.0
-DURATION = 49.0 + OPENING_OFFSET  # 52.00 秒（每位長官 6.50s × 6 + 前後片頭尾）
+DURATION = 50.5 + OPENING_OFFSET  # 53.50 秒（第 2 位郭昱廷 8.00s，其餘 5 位 6.50s + 前後片頭尾）
 N_SAMPLES = int(SR * DURATION)
 
 left = np.zeros(N_SAMPLES, dtype=np.float64)
@@ -183,7 +183,7 @@ for base_t, phrase, octave_shift in [(OFF + 2.5, chorus_phrase_A, 0), (OFF + 18.
         add_bell_note(st, dur, mn + octave_shift, vel=0.21, pan=-0.12)
         add_bell_note(st, dur * 0.6, mn + 12, vel=0.055, pan=0.18)
 
-# 新增 3 小節歡慶高潮變奏過門（rel 34.5s ~ 40.5s，對應延長 +6.00s 停留時間）
+# 新增 3.75 小節歡慶高潮變奏過門（rel 34.5s ~ 42.0s，對應第 2 位延長至 8.00s）
 extension_notes = [
     # Bar 16 (34.5..36.5, Gmaj7)
     (34.5, 0.45, 71), (35.0, 0.45, 74), (35.5, 0.45, 79), (36.0, 0.45, 78),
@@ -191,28 +191,30 @@ extension_notes = [
     (36.5, 0.45, 76), (37.0, 0.45, 79), (37.5, 0.45, 76), (38.0, 0.45, 72),
     # Bar 18 (38.5..40.5, Em7)
     (38.5, 0.45, 74), (39.0, 0.45, 71), (39.5, 0.45, 76), (40.0, 0.45, 74),
+    # Extra 1.5s lift (40.5..42.0, Am7 -> D7)
+    (40.5, 0.45, 72), (41.0, 0.45, 74), (41.5, 0.45, 76),
 ]
 for st, dur, mn in extension_notes:
     add_bell_note(OFF + st, dur, mn, vel=0.20, pan=-0.08)
     add_bell_note(OFF + st, dur * 0.55, mn + 12, vel=0.045, pan=0.16)
 
-# 原 2 小節收尾過門 Bridge 順移至 rel 40.5s ~ 44.5s（Gmaj7 -> D7 圓滿匯入壓軸終曲）
+# 原 2 小節收尾過門 Bridge 順移至 rel 42.0s ~ 46.0s（Gmaj7 -> D7 圓滿匯入壓軸終曲）
 bridge_notes = [
-    (40.5, 0.45, 71), (41.0, 0.45, 74), (41.5, 0.45, 79), (42.0, 0.9, 78),
-    (43.0, 0.45, 76), (43.5, 0.45, 74), (44.0, 0.5, 78),
+    (42.0, 0.45, 71), (42.5, 0.45, 74), (43.0, 0.45, 79), (43.5, 0.9, 78),
+    (44.5, 0.45, 76), (45.0, 0.45, 74), (45.5, 0.5, 78),
 ]
 for st, dur, mn in bridge_notes:
     add_bell_note(OFF + st, dur, mn, vel=0.21, pan=0.05)
 
-# 壓軸終曲 Finale Melody 準時於 rel 44.5s（絕對 47.50s）切入
+# 壓軸終曲 Finale Melody 準時於 rel 46.0s（絕對 49.00s）切入
 finale_melody = [
-    (44.5, 0.45, 79), (45.0, 0.45, 79), (45.5, 0.75, 79),
-    (46.25, 0.25, 81), (46.5, 0.5, 79), (47.0, 1.6, 83),
+    (46.0, 0.45, 79), (46.5, 0.45, 79), (47.0, 0.75, 79),
+    (47.75, 0.25, 81), (48.0, 0.5, 79), (48.5, 1.6, 83),
 ]
 for st, dur, mn in finale_melody:
     add_bell_note(OFF + st, dur, mn, vel=0.23, pan=0.0)
-add_warm_chord(OFF + 44.5, 2.0, [55, 62, 67, 71, 74], vel=0.085)
-add_warm_chord(OFF + 46.5, 2.3, [43, 55, 62, 66, 71, 74], vel=0.095)
+add_warm_chord(OFF + 46.0, 2.0, [55, 62, 67, 71, 74], vel=0.085)
+add_warm_chord(OFF + 48.0, 2.3, [43, 55, 62, 66, 71, 74], vel=0.095)
 
 # 逐小節精準配置 21 小節和弦（bar 0..20，覆蓋 rel 2.5s ~ 44.5s）
 chord_table_21 = [
@@ -238,14 +240,9 @@ chord_table_21 = [
     [55, 62, 66, 71],  # 16: Gmaj7
     [48, 55, 60, 64],  # 17: Cmaj7
     [52, 59, 64, 67],  # 18: Em7
-    # Bridge 2 bars (bar 19..20)
-    [55, 62, 66, 71],  # 19: Gmaj7
-    [50, 57, 60, 66],  # 20: D7 -> 完美解決至 44.5s 終曲 G
 ]
-for bar_idx in range(21):
+for bar_idx in range(19):
     bar_start = OFF + 2.5 + bar_idx * 2.0
-    if bar_start >= OFF + 44.5:
-        break
     ch = chord_table_21[bar_idx]
     add_warm_chord(bar_start, 1.9, ch, vel=0.07)
     for b in range(4):
@@ -257,13 +254,36 @@ for bar_idx in range(21):
         else:
             add_crisp_snap(bt, vel=0.095)
 
-for bt in [44.5, 45.0, 45.5, 46.0, 46.5, 47.0]:
-    add_sleigh_bell(OFF + bt, vel=0.058, pan=0.1)
-add_kick(OFF + 44.5, vel=0.26)
-add_kick(OFF + 46.5, vel=0.22)
+# 1.5s 過門連接 (rel 40.5..42.0) + Bridge 2 bars (rel 42.0..46.0)
+add_warm_chord(OFF + 40.5, 1.45, [45, 57, 60, 64], vel=0.07)
+for b in range(3):
+    bt = OFF + 40.5 + b * 0.5
+    add_sleigh_bell(bt, vel=0.062, pan=0.2 if b % 2 == 0 else -0.2)
+    add_sleigh_bell(bt + 0.25, vel=0.032, pan=-0.15 if b % 2 == 0 else 0.15)
+    if b in (0, 2):
+        add_kick(bt, vel=0.25)
+    else:
+        add_crisp_snap(bt, vel=0.095)
 
-# 全部 8 道切幕轉場音效對位新 6.50s 單幕時間軸
-wipe_times = [2.15, 5.25, 11.75, 18.25, 24.75, 31.25, 37.75, 44.45]
+for idx_b, ch in enumerate([[55, 62, 66, 71], [50, 57, 60, 66]]):
+    bar_start = OFF + 42.0 + idx_b * 2.0
+    add_warm_chord(bar_start, 1.9, ch, vel=0.07)
+    for b in range(4):
+        bt = bar_start + b * 0.5
+        add_sleigh_bell(bt, vel=0.062, pan=0.22 if b % 2 == 0 else -0.22)
+        add_sleigh_bell(bt + 0.25, vel=0.032, pan=-0.15 if b % 2 == 0 else 0.15)
+        if b in (0, 2):
+            add_kick(bt, vel=0.25)
+        else:
+            add_crisp_snap(bt, vel=0.095)
+
+for bt in [46.0, 46.5, 47.0, 47.5, 48.0, 48.5]:
+    add_sleigh_bell(OFF + bt, vel=0.058, pan=0.1)
+add_kick(OFF + 46.0, vel=0.26)
+add_kick(OFF + 48.0, vel=0.22)
+
+# 全部 8 道切幕轉場音效精準對位新時間軸（第 2 位郭昱廷 8.00s，其餘 5 位 6.50s）
+wipe_times = [2.15, 5.25, 11.75, 19.75, 26.25, 32.75, 39.25, 45.95]
 for wt in wipe_times:
     add_colorblock_whoosh(OFF + wt, intensity=0.085)
 

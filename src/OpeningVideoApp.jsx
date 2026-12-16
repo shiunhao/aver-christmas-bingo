@@ -16,9 +16,15 @@ import {
 const OPENING_OFFSET = 3.0;
 const EXEC_START_REL = 5.5;
 const EXEC_DURATION = 6.5;
-const FINALE_START_REL = EXEC_START_REL + EXEC_DURATION * 6; // 44.50s（絕對 47.50s）
+// 各長官單幕停留秒數：第 2 位（郭昱廷）專屬延長至 8.00 秒，其餘 5 位維持 6.50 秒
+const EXEC_DURATIONS = [6.5, 8.0, 6.5, 6.5, 6.5, 6.5];
+const EXEC_START_OFFSETS = EXEC_DURATIONS.reduce((acc, dur, i) => {
+  acc.push(i === 0 ? EXEC_START_REL : acc[i - 1] + EXEC_DURATIONS[i - 1]);
+  return acc;
+}, []);
+const FINALE_START_REL = EXEC_START_REL + EXEC_DURATIONS.reduce((sum, d) => sum + d, 0); // 46.00s（絕對 49.00s）
 const FINALE_DURATION = 4.5;
-const TOTAL_DURATION = FINALE_START_REL + FINALE_DURATION + OPENING_OFFSET; // 52.00 秒
+const TOTAL_DURATION = FINALE_START_REL + FINALE_DURATION + OPENING_OFFSET; // 53.50 秒
 const BRAND_RED = '#E60012';
 const BRAND_BLUE = '#1D2088';
 const INK_NAVY = '#141840';
@@ -1453,14 +1459,14 @@ function Scene01StaggeredIntro({ t, executives }) {
 /**
  * 第二、三幕（8.50s ~ 47.50s，每位 6.50s）：六位主管個人祝福舞台
  */
-function Scene02And03SingleExecutive({ localT, exec, index }) {
+function Scene02And03SingleExecutive({ localT, exec, index, duration = EXEC_DURATION }) {
   const enterShrink = easeOutExpo(prog(localT, 0.0, 0.64));
   const line1P = easeOutExpo(prog(localT, 0.34, 0.52));
   const line2P = easeOutExpo(prog(localT, 0.48, 0.52));
   const sigP = easeOutExpo(prog(localT, 0.64, 0.48));
-  const portraitZoom = 1.035 - 0.035 * easeOutCubic(prog(localT, 0.0, 5.8));
+  const portraitZoom = 1.035 - 0.035 * easeOutCubic(prog(localT, 0.0, Math.max(4.5, duration - 0.7)));
 
-  const exitWipe = easeInOutQuart(prog(localT, 5.98, 0.52));
+  const exitWipe = easeInOutQuart(prog(localT, Math.max(0.5, duration - 0.52), 0.52));
   const wipeFromRight = index % 2 === 0;
 
   const renderExitWipe = () => {
@@ -2721,9 +2727,22 @@ export default function OpeningVideoApp() {
       return <Scene01StaggeredIntro t={relT} executives={executives} />;
     }
     if (relT < FINALE_START_REL) {
-      const idx = Math.min(5, Math.floor((relT - EXEC_START_REL) / EXEC_DURATION));
-      const localT = relT - (EXEC_START_REL + idx * EXEC_DURATION);
-      return <Scene02And03SingleExecutive localT={localT} exec={executives[idx]} index={idx} />;
+      let idx = EXEC_DURATIONS.length - 1;
+      for (let i = 0; i < EXEC_DURATIONS.length; i += 1) {
+        if (relT < EXEC_START_OFFSETS[i] + EXEC_DURATIONS[i]) {
+          idx = i;
+          break;
+        }
+      }
+      const localT = relT - EXEC_START_OFFSETS[idx];
+      return (
+        <Scene02And03SingleExecutive
+          localT={localT}
+          exec={executives[idx]}
+          index={idx}
+          duration={EXEC_DURATIONS[idx]}
+        />
+      );
     }
     return <Scene04Finale t={relT} executives={executives} />;
   };
@@ -2772,7 +2791,7 @@ export default function OpeningVideoApp() {
     >
       <audio
         ref={audioRef}
-        src={withBase('assets/opening/christmas_runway_bgm.mp3?v=9')}
+        src={withBase('assets/opening/christmas_runway_bgm.mp3?v=10')}
         muted={isMuted}
         preload="auto"
       />
