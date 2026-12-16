@@ -10,6 +10,8 @@
   var TYPE = 'aver-xmas-wish-backup';
   var DBN = 'xmasArt', ST = 'art';
   var SEED_KEY = 'aver_xmas_official_seed_v1';
+  var RESET_TAG_KEY = 'aver_xmas_blessing_reset_tag';
+  var RESET_TAG_VAL = '20261216_1140';
   var OFFICIAL_SEED_URL = './data/blessing_official_2026.json?v=20261215';
   var IMG_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
@@ -136,13 +138,18 @@
 
     var seedVer = String(seed.seedVersion || '2026-12-15');
     var appliedVer = '';
-    try { appliedVer = localStorage.getItem(SEED_KEY) || ''; } catch (e) {}
+    var needFreshReset = false;
+    try {
+      appliedVer = localStorage.getItem(SEED_KEY) || '';
+      needFreshReset = localStorage.getItem(RESET_TAG_KEY) !== RESET_TAG_VAL;
+    } catch (e) {}
 
     var drawnCount = Array.isArray(db.cards)
       ? db.cards.filter(function (c) { return c && c.drawn; }).length
       : 0;
 
     var shouldReplaceCards = force
+      || needFreshReset
       || db.isDemo === true
       || !Array.isArray(db.cards)
       || db.cards.length === 0
@@ -197,7 +204,10 @@
     if (isFinite(q) && q >= 1) db.quota = Math.min(q, 9999);
 
     window.__XMAS.save();
-    try { localStorage.setItem(SEED_KEY, seedVer); } catch (e) {}
+    try {
+      localStorage.setItem(SEED_KEY, seedVer);
+      localStorage.setItem(RESET_TAG_KEY, RESET_TAG_VAL);
+    } catch (e) {}
     if (window.__XMAS.toIdle) window.__XMAS.toIdle();
     if (window.__XMAS.refresh) window.__XMAS.refresh();
 
