@@ -1676,8 +1676,9 @@ function Scene02And03SingleExecutive({ localT, exec, index }) {
             >
               {exec.name}
             </div>
-            <svg width="200" height="12" viewBox="0 0 200 12" shapeRendering="geometricPrecision">
-              <line x1="0" y1="6" x2={180 * sigP} y2="6" stroke={BRAND_RED} strokeWidth="2.5" />
+            <svg width="200" height="14" viewBox="0 0 200 14" shapeRendering="geometricPrecision">
+              <line x1="0" y1="7" x2={180 * sigP} y2="7" stroke={BRAND_RED} strokeWidth="2.5" />
+              {sigP > 0.05 && <rect x={180 * sigP - 5} y="2" width="10" height="10" fill={BRAND_RED} />}
             </svg>
           </div>
         </div>
