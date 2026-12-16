@@ -408,7 +408,7 @@
       }
       var out = mk('btnBackupOut', '📦 完整備份（含手繪圖）', '名單、中獎紀錄、手繪圖包成一個檔案，可拿到別台電腦匯入', doExport);
       var inn = mk('btnBackupIn', '📥 匯入完整備份', '選擇先前匯出的完整備份檔（.json）', function () { picker.click(); });
-      var rst = mk('btnRestoreOfficial', '🎄 還原官方正式名單 (438)', '一鍵還原 2026 官方 438 位同仁正式名單與 4 張手繪圖', doRestoreOfficial);
+      var rst = mk('btnRestoreOfficial', '🎄 還原官方正式名單', '一鍵還原 2026 官方正式名單與手繪圖', doRestoreOfficial);
       anchor.parentNode.insertBefore(out, anchor.nextSibling);
       anchor.parentNode.insertBefore(inn, out.nextSibling);
       anchor.parentNode.insertBefore(rst, inn.nextSibling);

@@ -567,7 +567,7 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
 
     <!-- ===== 頂部工具列 ===== -->
     <div class="toolbar">
-      <button class="tool-btn t-roster" id="btnRoster"><span class="ico">🎁</span>名單 (0)</button>
+      <button class="tool-btn t-roster" id="btnRoster"><span class="ico">🎁</span>名單</button>
       <button class="tool-btn t-record" id="btnRecord"><span class="ico">🎉</span>紀錄 (0)</button>
       <button class="tool-btn t-redraw" id="btnRedraw" hidden><span class="ico">↻</span>重抽</button>
       <button class="tool-btn t-music" id="btnMusic"><span class="ico">🎶</span>音樂</button>
@@ -635,9 +635,9 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
 
           <div class="tabs">
             <button class="tab active">📂 匯入檔案 / Excel 貼上</button>
-            <button class="tab" id="tabListLabel">卡片清單與補登 (0)</button>
+            <button class="tab" id="tabListLabel">卡片清單與補登</button>
             <div class="stat-chips">
-              <span class="chip" id="chipTotal">總份數：0</span>
+              <span class="chip" id="chipTotal" hidden></span>
               <span class="chip green" id="chipRemain">待抽：0</span>
               <label class="chip quota" title="整場預計抽出幾位。名單人數比這個多也沒關係，抽滿就停">預計抽出 <input type="number" id="quotaInput" min="1" max="9999" value="30" inputmode="numeric"> 位</label>
             </div>
@@ -4270,12 +4270,13 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
 
   function refreshChips() {
     var total = DB.cards.length, remain = remainCount(), drawn = total - remain;
-    $('#chipTotal').textContent = '總份數：' + total;
+    var chipTotal = $('#chipTotal');
+    if (chipTotal) chipTotal.hidden = true;
     $('#chipRemain').textContent = '待抽：' + drawsLeft();
     var qi = $('#quotaInput');
     if (qi && document.activeElement !== qi) qi.value = DB.quota;
-    $('#tabListLabel').textContent = '卡片清單與補登 (' + total + ')';
-    $('#btnRoster').innerHTML = '<span class="ico">🎁</span>名單 (' + total + ')';
+    $('#tabListLabel').textContent = '卡片清單與補登';
+    $('#btnRoster').innerHTML = '<span class="ico">🎁</span>名單';
     $('#btnRecord').innerHTML = '<span class="ico">🎉</span>紀錄 (' + drawn + ')';
     $('#recTitle').textContent = '幸運中獎同仁紀錄（已抽出 ' + drawn + ' / ' + Math.min(DB.quota, total) + '）';
     $$('.badge-demo').forEach(function (b) { b.hidden = !DB.isDemo; });
@@ -4379,8 +4380,7 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
         + '</div>';
     }).join('');
     if (list.length > shown.length) {
-      html += '<div class="load-more"><button class="btn-plain" id="btnMore">顯示更多（已顯示 '
-        + shown.length + ' / ' + list.length + '）</button></div>';
+      html += '<div class="load-more"><button class="btn-plain" id="btnMore">顯示更多</button></div>';
     }
     box.innerHTML = html;
   }
@@ -5241,6 +5241,6 @@ textarea.paste-area::placeholder, .fld::placeholder { color: #7f8cc4; }
 </script>
 
 <!-- 完整備份（名單＋中獎紀錄＋手繪圖）的匯出、匯入與官方正式名單自動預載 -->
-<script src="./assets/blessing_v2/backup.js?v=3"></script>
+<script src="./assets/blessing_v2/backup.js?v=4"></script>
 </body>
 </html>
