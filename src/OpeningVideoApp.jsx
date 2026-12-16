@@ -41,7 +41,7 @@ const DEFAULT_EXECUTIVES = [
   },
   {
     id: '02',
-    name: '郭育廷',
+    name: '郭昱廷',
     sceneNote: '聖誕親筆祝福',
     line1: '願過去的一年努力成為未來的力量、',
     line2: '願所有的付出迎來美好的收穫。\n祝大家聖誕快樂，新的一年更加精采!',
